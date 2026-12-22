@@ -402,3 +402,8 @@ Die früheren Garage-Upgrades (Motor/Reifen/Bremsen Stufe 0–3, Einstellung `up
 - `online.js` `rennenAufbauen` setzt `spiel.einstellungen.raumOnline = true` (nur lokal, wird nicht gesendet). `main.js` `streckeSzeneBauen` fragt den Fahr-Zauber über `R.SpassZauber.zauberFuer(e)`: **online zählt nur `e.zauber` (vom Server bestätigt)**, nie der lokale Menü-Schalter; offline gilt der lokale Schalter wie bisher. Vorher baute ein Gast mit lokal ausgeschaltetem Fahr-Zauber in einem Raum mit Zauber eine andere Strecke als der Server (und umgekehrt).
 - Die übrigen streckenrelevanten Werte (`spass`, `loopMag`, `welt`, `variante`, `hindernisMenge`, `zufall`-Seed, `tempoKlasse`, Wetter/Tageszeit) kamen schon aus dem Raum; `streckeSzeneBauen` liest keinen lokalen Speicher mehr (geprüft in `tests/test_r4.js` F).
 
+
+## 22.12.2026: LKW-Räume und Handschaltung online (additiv, abwärtskompatibel)
+- `hallo` meldet `lkw: true` und `hs: true`. `raumErstellen`/`raumBeitreten` mit `lkw: true` = LKW-Raum (Auto-, Motorrad- und LKW-Räume sind getrennt). Felder: Kopf von `server/lkwSim.js`.
+- Handschaltung (alle Raumarten): `geladen.hs = [Schaltzeit s, Übersetzung Gang 1 … n]` schaltet sie für diesen Spieler ein; `eingabe.u = 1 | -1` = hoch/runter; `ich.hg = [Gang, Schaltpause, Schub, Wunsch]` für die Vorhersage. Ohne `hs` rechnet alles bitgleich wie vorher.
+- LKW: `eingabe.k` = Wasser gehalten, `eingabe.d` = Hupe → Ereignis `hupe` an alle.

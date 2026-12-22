@@ -46,6 +46,10 @@
   const TRENN_AUFHOL = 4;   // m/s, v28c
   const TRENN_MAX = 8;         // v28c: m – größter Anzeige-Versatz von trennen() (Rempeln bei 200 ms Ping braucht bis ~5 m), darüber nichts tun
 
+  // 22.12.: Zusätze zur Vorhersage (Handschaltung, LKW): Liste aus { vor(V, e, live), nach(V, e), laden(V, ich) }. Leer = bitgleich wie vorher.
+  const ZUSATZ = (R.NetzZusatz = R.NetzZusatz || []);
+  const zusatz = (was, a, b, c) => { for (const z of ZUSATZ) if (z[was]) z[was](a, b, c); };
+
   class NetzVorhersage {
     /**
      * @param {object} opt { strecke, auto (Katalog), tempoKlasse, fahrhilfe, umwelt () => Umwelt|undefined,
@@ -102,13 +106,14 @@
 
     /** Ein vorhergesagter Schritt. s = { gas, bremse, lenkung } (bereits wie gesendet quantisiert). */
     schritt(n, s, ctx) {
-      this.offen.push({ n, s: { gas: s.gas, bremse: s.bremse, lenkung: s.lenkung }, cd: !!ctx.countdown, ziel: !!ctx.imZiel, d: !!ctx.dach });
+      this.offen.push({ n, s: { gas: s.gas, bremse: s.bremse, lenkung: s.lenkung }, cd: !!ctx.countdown, ziel: !!ctx.imZiel, d: !!ctx.dach, k: !!ctx.k, u: ctx.u || 0 });
       if (this.offen.length > 240) this.offen.shift();
       if (!this.sonder) this._rechnen(this.offen[this.offen.length - 1], true);
     }
 
     /** Ein Schritt wie main.js physikSchritt (nur dieses Auto). live = neuer Schritt (nicht Replay). */
     _rechnen(e, live) {
+      if (ZUSATZ.length) zusatz('vor', this, e, live);
       const v = this.vp, st = this.strecke, dt = R.config.physik.schritt;
       const kz = this.kz, az = this.az, fz = this.fz, lp = this.lp;
       let s = e.s;
@@ -140,6 +145,7 @@
       if (this.kollisionen && this._ref) this._autoAuto(e, live);
       if (R.Kollisionen.pflanzen) R.Kollisionen.pflanzen(this._liste, st, { dt, countdown: e.cd });
       if (!v.imLooping) v.y = fz ? R.Schanzen.hoehe(fz, v, st, this.idx) : st.hoeheAn(v.x, v.z, this.idx);
+      if (ZUSATZ.length) zusatz('nach', this, e);
       // Polizei-Anhaltung zählt wie im Server (world/polizei.js schritt) nach jedem Schritt um dt herunter
       if (this.polizeiRest > 0) { this.polizeiRest -= dt; if (this.polizeiRest <= 1e-9) this.polizeiRest = 0; }
     }
@@ -321,6 +327,7 @@
       this.hart = false;
       const v = this.vp;
       R.Netz.fahrzeugSchreiben(v, ich.v);
+      if (ZUSATZ.length) zusatz('laden', this, ich);
       if (this.svAn) { v.imFlug = !!(this.fz && this.fz.aktiv); v.imLooping = !!(this.lp && (this.lp.aktiv || this.lp.fallen)); }
       if (this.strecke.spass && this.strecke.spass.s8 && R.Moto && R.Moto.s8) R.Moto.s8.drinSetzen(this.s8z || (this.s8z = R.Moto.s8.zNeu()), v, this.strecke);   // S8: Trefferkreis der Kistenstapel aus der Server-Position
       this.idx = ich.idx;

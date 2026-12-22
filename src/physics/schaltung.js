@@ -1,6 +1,6 @@
 // ============================================================
 // Handschaltung (22.12.) – Wahl je Spieler „Automatik“ oder „Selber schalten“, für Autorennen, Motorrad, Monster Show und LKW. Add-on, lädt ganz am Ende.
-//   Automatik (Standard) = vehicle.schalt fehlt → alles rechnet bitgleich wie vorher. Nur offline (online rechnet der Server), Computerfahrer nie.
+//   Automatik (Standard) = vehicle.schalt fehlt → alles rechnet bitgleich wie vorher. Offline und online (der Server rechnet mit), Computerfahrer nie.
 //   Kern: je Gang ein Tempobereich (Übersetzungen aus src/ui/cockpit.js). Zu niedrig = zieht schlecht, grüner Bereich = volle Kraft, darüber = Begrenzer.
 //   Im grünen Bereich hochgeschaltet = „Perfekt!“ mit kurzem Schub. Zu früh herunter geht nicht (Motor schützt sich). Im Stand springt der 1. Gang von selbst ein.
 //   Tasten: allein X hoch / Y runter oder . hoch / , runter · zu zweit rechts (Pfeile) . und , · links (WASD) X und Y
@@ -35,6 +35,12 @@
     k.x = S.anteil(k, k.gang, v.vLaengs, d.vMax);
   }
   { const P = R.Vehicle.prototype, alt = P.schritt; P.schritt = function (dt, s, hilfe, umwelt) { return this.schalt ? schritt(this, dt, s, hilfe, umwelt, alt) : alt.call(this, dt, s, hilfe, umwelt); }; }
+  // Online: der Server schaltet mit (Eingabe-Bit u, ich.hg), die Vorhersage rechnet genauso
+  S.zusatz = {
+    vor(V, e) { if (e.u && V.vp.schalt) S.schalten(V.vp, e.u); },
+    laden(V, ich) { const k = V.vp.schalt; if (!k) return; if (!ich.hg) { k.fehlt = (k.fehlt || 0) + 1; return; } k.fehlt = 0; k.gang = ich.hg[0]; k.pause = ich.hg[1]; k.schub = ich.hg[2]; k.wunsch = ich.hg[3]; },
+  };
+  if (R.NetzVorhersage && R.NetzZusatz) R.NetzZusatz.push(S.zusatz);
   if (!R.Spiel || !R.Menue || typeof document === 'undefined') return;
 
   // ---------- Einstellung je Spieler ----------
@@ -74,38 +80,54 @@
   let anz = [], tasten = [];
   const weg = () => { anz.forEach((a) => a.el.remove()); anz = []; tasten.forEach((b) => b.remove()); tasten = []; };
   const mensch = (sp, i) => { const f = sp.fahrzeuge[i]; return f && f.istSpieler && !f.autopilot && !f.ausgeschieden && f.vehicle.schalt ? f : null; };
-  huelle('rennenStarten', function (alt) {
-    const r = alt(); weg(); if (this.zustand !== 'rennen') return r; const n = this.kameras.length;
-    for (let i = 0; i < n; i++) { const f = this.fahrzeuge[i]; if (!f || !S.hand[i]) continue; const m = R.cockpit && R.cockpit.motor ? R.cockpit.motor(f.auto) : null; f.vehicle.schalt = S.neu(m && m.uebers, LKW ? 0.32 : MONSTER ? 0.22 : 0.16);
+  /** Wagen hinter Anzeige i (online ist die einzige Anzeige der eigene Platz im Feld). */
+  const wagen = (sp, i) => sp.fahrzeuge[sp.zustand === 'online' && sp.online ? sp.online.du : i], faehrt = (sp) => !!sp && (sp.zustand === 'rennen' || sp.zustand === 'online');
+  huelle('rennenStarten', function (alt) { const r = alt(); weg(); if (this.zustand === 'rennen') aufbauen(this); return r; });
+  function aufbauen(sp) { bauen.call(sp); }
+  function bauen() {
+    const n = this.kameras.length;
+    for (let i = 0; i < n; i++) { const f = wagen(this, i); if (!f || !S.hand[i]) continue; const m = R.cockpit && R.cockpit.motor ? R.cockpit.motor(f.auto) : null; f.vehicle.schalt = S.neu(m && m.uebers, LKW ? 0.32 : MONSTER ? 0.22 : 0.16);
       const h = this.huds[i], el = document.createElement('div'); el.className = 'gs-anz'; el.innerHTML = `<b>1</b><span class="gs-saeule"><i></i></span><small>${n > 1 && i === 0 ? '. hoch &nbsp; , runter' : 'X hoch &nbsp; Y runter'}</small>`; (h && h.el ? h.el : document.body).appendChild(el); anz.push({ el, i, b: el.querySelector('b'), s: el.querySelector('i') }); }
     if (S.hand[0] && n === 1 && R.Touch && R.Touch.an && R.Touch.an()) [['▲', 1, 74], ['▼', -1, 0]].forEach(([t, um, y]) => { const b = document.createElement('button'); b.className = 'gs-touch'; b.textContent = t; b.setAttribute('aria-label', um > 0 ? 'Hochschalten' : 'Herunterschalten'); b.style.bottom = `calc(44% + ${y}px)`; b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); los(0, um); }); document.body.appendChild(b); tasten.push(b); });
-    return r;
-  });
+  }
   huelle('szeneAbbauen', function (alt) { weg(); return alt(); });
-  function los(i, um) { const sp = R.spiel; if (!sp || sp.zustand !== 'rennen' || sp.pausiert) return; const f = mensch(sp, i); if (f) S.schalten(f.vehicle, um); }
+  let warte = [];
+  function los(i, um) { const sp = R.spiel; if (!faehrt(sp) || sp.pausiert) return; if (sp.zustand === 'online') { if (sp.online && sp.online.phase === 'rennen' && !sp.online.dialog && wagen(sp, 0).vehicle.schalt && warte.length < 4) warte.push(um); return; } const f = mensch(sp, i); if (f) S.schalten(f.vehicle, um); }
   const TASTEN = { KeyX: [1, 1], KeyZ: [1, -1], KeyY: [1, -1], Period: [0, 1], Comma: [0, -1] };      // KeyZ = Taste „Y“ auf deutschen Tastaturen
-  window.addEventListener('keydown', (e) => { const t = TASTEN[e.code]; if (!t || e.repeat || e.metaKey || e.ctrlKey) return; const sp = R.spiel; if (sp && sp.zustand === 'rennen') los(sp.kameras.length < 2 ? 0 : t[0], t[1]); });
+  window.addEventListener('keydown', (e) => { const t = TASTEN[e.code]; if (!t || e.repeat || e.metaKey || e.ctrlKey) return; const sp = R.spiel; if (faehrt(sp)) los(sp.kameras.length < 2 ? 0 : t[0], t[1]); });
 
   const ton = (fn) => { try { const A = R.Audio; if (A && A._bereit && A._bereit()) fn(A); } catch (e) { /* nur Ton */ } };
   huelle('physikSchritt', function (alt) {
-    alt(); if (this.zustand !== 'rennen') return;
-    for (let i = 0; i < this.kameras.length; i++) { const f = this.fahrzeuge[i], k = f && f.vehicle.schalt; if (!k || !k.ereignis) continue; const e = k.ereignis; k.ereignis = null; if (f.autopilot) continue;
+    alt(); if (!faehrt(this)) return;
+    for (let i = 0; i < this.kameras.length; i++) { const f = wagen(this, i), k = f && f.vehicle.schalt; if (!k || !k.ereignis) continue; const e = k.ereignis; k.ereignis = null; if (f.autopilot) continue; if (this.zustand === 'online') { const j = performance.now(); if (e === k.letztE && j - k.letztT < 450) continue; k.letztE = e; k.letztT = j; }      // Nachrechnen meldet dasselbe noch einmal
+      const nr = this.fahrzeuge.indexOf(f);
       if (e === 'perfekt') { this._meldung(i, '⚡ Perfekt geschaltet!', 750); ton((A) => A._ton(660, 990, 0.14, 'triangle', 0.16, 0)); } else if (e === 'zuSchnell') this._meldung(i, '✋ Erst bremsen, dann runter!', 900);
-      if (e !== 'zuSchnell') ton((A) => { A._stoss(0.07, 0.28, 'bandpass', LKW ? 420 : 900, 260, 2); const q = A._stimmen && A._stimmen.get(i); if (q) { if (e === 'runter') q.blip = 0.1; else q.dip = k.zeit; } }); }
+      if (e !== 'zuSchnell') ton((A) => { A._stoss(0.07, 0.28, 'bandpass', LKW ? 420 : 900, 260, 2); const q = A._stimmen && A._stimmen.get(nr); if (q) { if (e === 'runter') q.blip = 0.1; else q.dip = k.zeit; } }); }
   });
+  // ---------- Online ----------
+  S.online = {
+    /** Nach dem Aufbau des Online-Rennens: will der Spieler selbst schalten, bekommt der Server Schaltzeit und Übersetzungen mit der geladen-Nachricht. */
+    aufbau(ui, msg) {
+      weg(); warte = []; const f = ui.spiel.fahrzeuge[ui.du], V = ui.vorhersage; if (!S.hand[0] || !f || !V || !ui.serverHs) return;
+      bauen.call(ui.spiel); const k = f.vehicle.schalt; if (!k) return; V.vp.schalt = k; msg.hs = [k.zeit].concat(k.u);      // Anzeige-Wagen und Vorhersage teilen sich den Gang
+    },
+    eingabe(ui, msg) { if (warte.length) msg.u = warte.shift(); },
+  };
+  // Lobby: Zeile „Schaltung“ unter „Deine Wahl“ (gilt nur für das eigene Fahrzeug)
+  if (R.Online && R.Online.Bildschirm) { const B = R.Online.Bildschirm.prototype, z = B.zeichnen; B.zeichnen = function () { const r = z.apply(this, arguments); try { if (this.ansicht === 'lobby' && this.serverHs && this.wurzel) { const wo = Array.from(this.wurzel.querySelectorAll('.on-zeile')).filter((e) => /Fahrhilfe/.test(e.textContent)).pop(); if (wo) { const d = document.createElement('div'); d.className = 'on-zeile'; d.innerHTML = `<div class="on-label">🕹️ Schaltung</div><div class="on-werte"><span class="pille${S.hand[0] ? '' : ' aktiv'}" data-gso="0">Automatik</span><span class="pille${S.hand[0] ? ' aktiv' : ''}" data-gso="1">Selber schalten</span></div>`; d.addEventListener('click', (e) => { const q = e.target.closest('[data-gso]'); if (!q) return; e.stopPropagation(); S.setzen(0, q.dataset.gso === '1'); this.zeichnen(); }); wo.after(d); } } } catch (e) { /* nur Optik */ } return r; }; }
   // Autopilot (Tests, Zuschauen) fährt immer Automatik
   huelle('autopilot', function (alt, i, an) { const f = this.fahrzeuge.find((x) => x.istSpieler && x.spielerNr === i); if (f && an !== false) f.vehicle.schalt = null; return alt(); });
   huelle('zeichnen', function (alt) {
-    anz.forEach((a) => { const f = this.fahrzeuge[a.i], k = f && f.vehicle.schalt; if (!k) { if (a.z !== 'weg') { a.z = 'weg'; a.el.style.display = 'none'; } return; }
+    anz.forEach((a) => { const f = wagen(this, a.i), k = f && f.vehicle.schalt; if (!k) { if (a.z !== 'weg') { a.z = 'weg'; a.el.style.display = 'none'; } return; }
       const x = Math.round(klemm(k.x, 0, 1.15) * 50) / 50, oben = k.gang === k.u.length, z = x > W.gruenBis && !oben ? 'rot' : x >= W.gruenAb && !oben ? 'gruen' : '', g = f.vehicle.vLaengs < -0.5 ? 'R' : String(k.gang);
       if (a.x !== x) { a.x = x; a.s.style.transform = `scaleY(${1 - x / 1.15})`; } if (a.g !== g) { a.g = g; a.b.textContent = g; } if (a.z !== z) { a.z = z; a.el.className = 'gs-anz ' + z; } });
     return alt();
   });
   // ---------- Instrumente und Motorklang folgen dem gewählten Gang ----------
-  const beiTempo = (auto, v) => { const sp = R.spiel; if (!sp || sp.zustand !== 'rennen') return null; for (let i = 0; i < sp.kameras.length; i++) { const f = sp.fahrzeuge[i]; if (f && f.vehicle.schalt && f.auto === auto && f.vehicle.vLaengs === v) return f.vehicle.schalt; } return null; };
+  const beiTempo = (auto, v) => { const sp = R.spiel; if (!faehrt(sp)) return null; for (let i = 0; i < sp.kameras.length; i++) { const f = wagen(sp, i); if (f && f.vehicle.schalt && f.auto === auto && f.vehicle.vLaengs === v) return f.vehicle.schalt; } return null; };
   if (R.cockpit && R.cockpit.getriebe) { const alt = R.cockpit.getriebe; R.cockpit.getriebe = function (auto, v, vMax) { const r = alt.apply(this, arguments), k = beiTempo(auto, v); if (!k) return r; r.rpm = klemm(k.x * r.rot, r.leerlauf, r.begr); r.anteil = r.rpm / r.rot; r.gang = v < -0.5 ? -1 : k.gang; r.hand = true; return r; }; }
   if (R.Audio && R.Audio.motorUpdate) { const alt = R.Audio.motorUpdate; R.Audio.motorUpdate = function (id, d) {
-    const sp = R.spiel, f = sp && sp.zustand === 'rennen' && typeof id === 'number' && id < sp.kameras.length ? sp.fahrzeuge[id] : null, k = f && f.vehicle.schalt, q = k && this._stimmen && this._stimmen.get(id); if (!q || !d || !q.profil) return alt.apply(this, arguments);
+    const sp = R.spiel, f = faehrt(sp) && typeof id === 'number' && (sp.zustand === 'online' ? sp.online && id === sp.online.du : id < sp.kameras.length) ? sp.fahrzeuge[id] : null, k = f && f.vehicle.schalt, q = k && this._stimmen && this._stimmen.get(id); if (!q || !d || !q.profil) return alt.apply(this, arguments);
     const p = q.profil, gas = d.gas || 0, war = d.drehzahl; let ziel = p.leerlauf + (p.rpmMax * 0.97 - p.leerlauf) * klemm(k.x, 0, 1.03); if (k.gang === 1) ziel = Math.max(ziel, p.leerlauf + (p.startRpm - p.leerlauf) * gas); if (k.x > 1 && k.gang < k.u.length) ziel -= (Math.floor(performance.now() / 45) % 2) * p.rpmMax * 0.05;      // Begrenzer rattert
     f._hr = f._hr ? f._hr + (ziel - f._hr) * Math.min(1, (d.dt || 0.016) * 14) : ziel; d.drehzahl = f._hr; const r = alt.apply(this, arguments); d.drehzahl = war; return r; }; }
 })();

@@ -27,7 +27,7 @@
     return e;
   }
   /** M4: Motorrad-Modus (Motorrad.html setzt window.MOTORRAD, src/moto/motoOnline.js stellt R.Moto.online bereit). Im Autorennen immer null → alles wie bisher. */
-  const MO = () => (window.MOTORRAD === true && R.Moto && R.Moto.online ? R.Moto.online : null);
+  const MO = () => (window.LKW === true && R.LKW && R.LKW.online ? R.LKW.online : window.MOTORRAD === true && R.Moto && R.Moto.online ? R.Moto.online : null);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const HEX = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
   /**
@@ -216,6 +216,7 @@
     async _verbinden() {
       const v = new R.NetzVerbindung();
       v.bei('raum', (m) => { this.istHost = !!m.host; this.ichId = m.du; this.raumCode = m.code; });
+      v.bei('hallo', (m) => { this.serverHs = m.hs === true; });      // 22.12.: Server kann Handschaltung
       v.bei('hallo', (m) => { if (m.v >= 3) v.senden({ t: 'schalterFrage' }); });          // Protokoll 3: Internet-Schalter (alter Server → keine Abfrage)
       if (MO()) MO().verbindung(this, v);          // M4: merkt sich, ob der Server Motorrad-Räume kann (hallo.moto)
       v.bei('schalter', (m) => this.schalterEmpfangen(m));
@@ -242,7 +243,7 @@
       this.ansicht = 'verbinden'; this.hinweis = ''; this.zeichnen();
       try {
         const v = await this.verbindung();
-        if (MO() && !(await MO().serverKannMotorrad(this))) { this.ansicht = 'start'; this.hinweis = 'Dieser Server kann noch kein Motorrad online 😕'; this.zeichnen(); return; }
+        if (MO() && !(await MO().serverKannMotorrad(this))) { this.ansicht = 'start'; this.hinweis = MO().kannNicht || 'Dieser Server kann noch kein Motorrad online 😕'; this.zeichnen(); return; }
         const e = this.spiel.einstellungen;
         const msg = Object.assign({ t: 'raumErstellen', einstellungen: { streckeId: e.streckeId, welt: e.welt, variante: e.variante, runden: e.runden,
           gegner: e.gegner, schwierigkeit: e.schwierigkeit, tempoKlasse: e.tempoKlasse, jahreszeit: e.jahreszeit, wetter: e.wetter,
@@ -265,7 +266,7 @@
       this.ansicht = 'verbinden'; this.hinweis = ''; this.zeichnen();
       try {
         const v = await this.verbindung();
-        if (MO() && !(await MO().serverKannMotorrad(this))) { this.ansicht = 'code'; this.hinweis = 'Dieser Server kann noch kein Motorrad online 😕'; this.zeichnen(); return; }
+        if (MO() && !(await MO().serverKannMotorrad(this))) { this.ansicht = 'code'; this.hinweis = MO().kannNicht || 'Dieser Server kann noch kein Motorrad online 😕'; this.zeichnen(); return; }
         const msg = Object.assign({ t: 'raumBeitreten', code }, this.meineWahl());
         if (MO()) MO().nachrichtAnpassen(msg, this.spiel.einstellungen);          // M4: moto:true (Motorrad-Räume getrennt von Auto-Räumen)
         v.senden(msg);
@@ -927,7 +928,9 @@
         // v22 (additiv, Protokoll-Version bleibt 4): Münzen-Guthaben des eigenen Fahrers (Garage-Konto) melden – der Server braucht es nur zum Freikaufen bei der Polizei
         let k = 0;
         try { const nm = spiel.rennen.teilnehmer[du].name; if (R.Garage && nm) k = R.Garage.konto(nm); } catch (err) { k = 0; }
-        this.verb.senden({ t: 'geladen', k: Math.max(0, Math.min(99999, Math.floor(k) || 0)) });
+        const gel = { t: 'geladen', k: Math.max(0, Math.min(99999, Math.floor(k) || 0)) };
+        if (R.Schaltung && R.Schaltung.online) { try { R.Schaltung.online.aufbau(this, gel); } catch (err) { console.error('Schaltung online:', err); } }      // 22.12.
+        this.verb.senden(gel);
       }
     }
 
@@ -1190,10 +1193,11 @@
           if (this.freikaufFlag) msg.f = 1;
           if (this.dachFlag) msg.d = 1;                      // v24: Dach-Geste (↑+↓ im Stand) – der Server entscheidet, die Vorhersage rechnet mit
           if (MO() && !this.dialog) MO().eingabe(this, msg);          // M4: Trick-Taste (Bit k)
+          if (R.Schaltung && R.Schaltung.online && !this.dialog) R.Schaltung.online.eingabe(this, msg);      // 22.12.: Gangwechsel (u = 1 hoch, −1 runter)
           const dachGeste = this.dachFlag;
           this.itemFlag = this.resetFlag = this.freikaufFlag = this.dachFlag = false;
           this.verb.senden(msg);
-          V.schritt(this.n, sd, { countdown: r.zustand === 'countdown', imZiel: meinT.imZiel, dach: dachGeste });
+          V.schritt(this.n, sd, { countdown: r.zustand === 'countdown', imZiel: meinT.imZiel, dach: dachGeste, k: msg.k === 1, u: msg.u || 0 });
         }
       }
       const tick = this.verb ? this.verb.serverTick() : null;

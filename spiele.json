@@ -446,6 +446,11 @@
     "src/ui/garage.js",
     "src/spass/spassTuning.js",
     "src/ui/menu.js",
+    "src/net/protokoll.js",
+    "src/net/qr.js",
+    "src/net/client.js",
+    "src/net/vorhersage.js",
+    "src/net/online.js",
     "src/world/themenS5.js",
     "src/cars/bau.js",
     "src/truck/lkwKern.js",
@@ -464,9 +469,10 @@
     "src/pimp/halle.js",
     "src/pimp/ui.js",
     "src/physics/schaltung.js",
+    "src/truck/lkwOnline.js",
     "src/spass/zeitlupe.js"
    ],
-   "tests": {"node": ["test_lkw.js", "test_modi.js"]}
+   "tests": {"node": ["test_lkw.js", "test_lkw_netz.js", "test_modi.js"]}
   },
   "radwelt": {
    "status": "KEIN baubares Spiel in diesem Repo: Radwelt bleibt eigenes Repo (newweight/radwelt, lokal /home/claude/radwelt); Grafik wird per Übernahme-Skript in die Radwelt kopiert. Hier nur das Profil (leere Erlaubt-Liste) für Kern-Dateien, die dorthin kopiert werden, und die Golden-Referenz tests/golden/radwelt.json.",

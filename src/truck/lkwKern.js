@@ -33,6 +33,8 @@
     return best;
   }
 
+  function steigung(st, v, idx) { const sx = -Math.sin(v.heading), sz = -Math.cos(v.heading); return Math.max(-0.2, Math.min(0.2, (st.hoeheAn(v.x + sx * 4, v.z + sz * 4, idx) - st.hoeheAn(v.x - sx * 4, v.z - sz * 4, idx)) / 8)) || 0; }
+
   /** Ein Fahrschritt: fahren = Original-schritt von Vehicle. ein.wasser = Taste „Wasser“. */
   function schritt(v, dt, s, hilfe, umwelt, fahren, wasserTaste) {
     const k = v.lkw, d = v.daten, vMax = d.vMax, vor = v.vLaengs, u = k._u;
@@ -63,6 +65,12 @@
   }
   L.Kern = { W, neu, sog, schritt, bremsKraft,
     runde(k) { k.wasser = Math.min(1, k.wasser + W.wasserRunde); },
+    /** Vor jedem Physikschritt: Steigung, Windschatten, Wasser-Taste (taste(f, i, k) → bool). Gleich im Browser und im Server. */
+    umgebung(sp, dt, taste) {
+      const alle = sp._lkwAlle || (sp._lkwAlle = []); alle.length = 0; sp.fahrzeuge.forEach((f) => { if (f.vehicle.lkw && !f.ausgeschieden) alle.push(f.vehicle); });
+      sp.fahrzeuge.forEach((f, i) => { const v = f.vehicle, k = v.lkw; if (!k || f.ausgeschieden) return; k.steigung = steigung(sp.strecke, v, f.index); k.sog += (sog(v, alle) - k.sog) * Math.min(1, dt * 3); k.taste = taste(f, i, k); k.ka = k.kipp; });
+    },
+    steigung: (st, v, idx) => steigung(st, v, idx),
     /** Computerfahrer: kühlt rechtzeitig, spart aber Wasser. */
     kiWasser: (k) => k.hitze > (k.spritzt ? 0.2 : 0.46) };
 

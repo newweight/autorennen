@@ -25,8 +25,9 @@
     } catch (e) { /* nur Optik */ }
     return r;
   };
+  L.onlineOrig = { htmlOnlineKarte: M.htmlOnlineKarte, onlineOeffnen: M.onlineOeffnen };      // lkwOnline.js stellt sie wieder her
   M.htmlOnlineKarte = () => ''; M.onlineOeffnen = () => {};
-  M.modusKarte = function (k) { if (k === 'online') { const e = this.e || {}; return modusKarte.call(this, (e.spielart || 'rennen') === 'rennen' && e.modus !== 'zwei' ? 'elimination' : 'solo'); } return modusKarte.apply(this, arguments); };
+  M.modusKarte = function (k) { if (k === 'online' && !L.onlineAn) { const e = this.e || {}; return modusKarte.call(this, (e.spielart || 'rennen') === 'rennen' && e.modus !== 'zwei' ? 'elimination' : 'solo'); } return modusKarte.apply(this, arguments); };
 
   // ---------- Tasten: gehalten = Wasser, gedrückt = Hupe ----------
   const WASSER = ['Space', 'KeyE'], HUPE = ['ShiftRight', 'KeyQ'], an = [false, false], tipp = [false, false];
@@ -35,10 +36,17 @@
   window.addEventListener('keyup', (e) => { const i = nr(e.code, WASSER); if (i >= 0) an[i] = false; }); window.addEventListener('blur', () => { an[0] = an[1] = false; });
   P.itemEinsetzen = function () { /* Leertaste ist hier Wasser */ };
   const ton = (fn) => { try { const A = R.Audio; if (A && A._bereit && A._bereit()) fn(A); } catch (e) { /* nur Ton */ } };
+  /** Wagen hinter Anzeige i (online ist die einzige Anzeige der eigene Platz im Feld). */
+  L.wagen = (sp, i) => sp.fahrzeuge[sp.zustand === 'online' && sp.online ? sp.online.du : i];
+  L.wasser = () => an[0] || an[1] || tipp[0];
+  function hupTon(id, laut) {
+    const h = { 'lkw-kipper': 1, 'lkw-koffer': 1.19, 'lkw-tank': 1.12, 'lkw-holz': 0.94, 'lkw-sattel': 0.84 }[id] || 1;
+    ton((A) => { [[146, 0.3], [185, 0.26], [220, 0.22]].forEach(([q, g]) => { A._ton(q * h * 0.96, q * h, 0.85, 'sawtooth', g * 0.55 * laut, 0); A._ton(q * h * 1.004, q * h * 1.004, 0.85, 'square', g * 0.16 * laut, 0.01); }); });
+  }
   function hupen(i) {
+    if (R.spiel && R.spiel.zustand === 'online') { if (L.online) L.online.hupen(R.spiel); return; }
     const sp = R.spiel, f = sp && sp.zustand === 'rennen' && !sp.pausiert && sp.fahrzeuge[i]; if (!f || !f.vehicle.lkw || f.ausgeschieden) return; const t = performance.now(); if (t - (f._hupe || -9e9) < 700) return; f._hupe = t;
-    const h = { 'lkw-kipper': 1, 'lkw-koffer': 1.19, 'lkw-tank': 1.12, 'lkw-holz': 0.94, 'lkw-sattel': 0.84 }[f.auto.id] || 1;
-    ton((A) => { [[146, 0.3], [185, 0.26], [220, 0.22]].forEach(([q, g]) => { A._ton(q * h * 0.96, q * h, 0.85, 'sawtooth', g * 0.55, 0); A._ton(q * h * 1.004, q * h * 1.004, 0.85, 'square', g * 0.16, 0.01); }); });
+    hupTon(f.auto.id, 1);
     const v = f.vehicle, sx = -Math.sin(v.heading), sz = -Math.cos(v.heading); let weg = 0;
     if (sp.tiere && sp.tiere._erschrecken) (sp.tiere.tiere || []).forEach((q) => { try { const s = sp.tiere.slots[q.slot], dx = s.x - v.x, dz = s.z - v.z; if (q.zustand !== 'flieht' && Math.hypot(dx, dz) < 70 && dx * sx + dz * sz > -4) { sp.tiere._erschrecken(q, v); weg++; } } catch (e) { /* egal */ } });
     if (weg) sp._meldung(i, '📯 Platz da!', 1100);
@@ -51,14 +59,10 @@
   ['zuruecksetzen'].forEach((n) => huelle(n, function (alt, i) { const r = alt(), k = this.fahrzeuge[i] && this.fahrzeuge[i].vehicle.lkw; if (k) { k.kipp = k.kippV = k.sog = 0; k.hitze *= 0.5; } return r; }));
   // Startplätze: LKW sind lang, die Reihen stehen weiter auseinander
   R.Strecke.prototype.startpositionen = function (n) { return Array.from({ length: n }, (_, i) => { const links = i % 2 === 1, p = this.spline.punktBei(-(9 + Math.floor(i / 2) * 13 + (links ? 6.5 : 0))), q = links ? -3.2 : 3.2; return { x: p.x + p.nx * q, z: p.z + p.nz * q, heading: Math.atan2(-p.tx, -p.tz) }; }); };
-  const _alle = [];
   huelle('physikSchritt', function (alt, dt) {
     if (this.zustand === 'rennen' && this.strecke) {
-      _alle.length = 0; this.fahrzeuge.forEach((f) => { if (f.vehicle.lkw && !f.ausgeschieden) _alle.push(f.vehicle); });
       const los = this.rennen && this.rennen.gasErlaubt;
-      this.fahrzeuge.forEach((f, i) => { const v = f.vehicle, k = v.lkw; if (!k || f.ausgeschieden) return; const sx = -Math.sin(v.heading), sz = -Math.cos(v.heading), st = this.strecke;
-        k.steigung = Math.max(-0.2, Math.min(0.2, (st.hoeheAn(v.x + sx * 4, v.z + sz * 4, f.index) - st.hoeheAn(v.x - sx * 4, v.z - sz * 4, f.index)) / 8)) || 0; k.sog += (K.sog(v, _alle) - k.sog) * Math.min(1, dt * 3);
-        k.taste = los && (i < this.kameras.length && !f.autopilot ? an[i] || tipp[i] : K.kiWasser(k)); k.ka = k.kipp; });
+      K.umgebung(this, dt, (f, i, k) => los && (i < this.kameras.length && !f.autopilot ? an[i] || tipp[i] : K.kiWasser(k)));
     }
     alt();
     if (this.zustand !== 'rennen') return;
@@ -102,9 +106,10 @@
   }
   huelle('szeneAbbauen', function (alt) { weg(); return alt(); });
   huelle('zeichnen', function (alt) {
-    anz.forEach((a) => { const f = this.fahrzeuge[a.i], k = f && f.vehicle.lkw; if (!k) return; const h = Math.round(k.hitze * 50) / 50, w = Math.round(k.wasser * 50) / 50, z = (k.hitze > K.W.heissAb ? 'heiss ' : '') + (Math.abs(k.kipp) > 1.03 ? 'kipp' : ''); if (a._h !== h) { a._h = h; a.h.style.transform = `scaleX(${h})`; a.h.style.background = h > 0.6 ? '#ff5a2a' : h > 0.38 ? '#ffc21a' : '#4bc26a'; } if (a._w !== w) { a._w = w; a.w.style.transform = `scaleX(${w})`; } if (a._z !== z) { a._z = z; a.el.className = 'lk-anz ' + z; } });
+    anz.forEach((a) => { const f = L.wagen(this, a.i), k = f && f.vehicle.lkw; if (!k) return; const h = Math.round(k.hitze * 50) / 50, w = Math.round(k.wasser * 50) / 50, z = (k.hitze > K.W.heissAb ? 'heiss ' : '') + (Math.abs(k.kipp) > 1.03 ? 'kipp' : ''); if (a._h !== h) { a._h = h; a.h.style.transform = `scaleX(${h})`; a.h.style.background = h > 0.6 ? '#ff5a2a' : h > 0.38 ? '#ffc21a' : '#4bc26a'; } if (a._w !== w) { a._w = w; a.w.style.transform = `scaleX(${w})`; } if (a._z !== z) { a._z = z; a.el.className = 'lk-anz ' + z; } });
     return alt();
   });
   if (L.sattelStart) L.sattelStart();
+  L.anzeigeBauen = anzeigeBauen; L.hupTon = hupTon;
   L.test = { an, hupen };
 })();
