@@ -15,7 +15,7 @@
 
   // ---------- Hindernis-Arten ----------
   const ART = {
-    auto: { L: 3.7, B: 1.65, H: 1.15, punkte: 100, skal: 0.86 }, bus: { L: 8.4, B: 2.0, H: 1.9, punkte: 300, skal: 0.8 },
+    auto: { L: 4.5 * MASS, B: 1.85 * MASS, H: 1.48 * MASS, punkte: 100 }, bus: { L: 11 * MASS, B: 2.55 * MASS, H: 3.0 * MASS, punkte: 300 },      // gleicher Maßstab wie die Trucks (Stadion : Strecke = 1 : MASS)
     kiste: { L: 1.5, B: 3.4, H: 2.4, punkte: 80, bricht: true, teile: [0xb9814a, 0x8a5a2c, 0xd9a566] },
     stamm: { L: 1.1, B: 11, H: 0.95, punkte: 0, hart: true, hopp: 6.2 }, schlamm: { L: 7, B: 5, H: 0, punkte: 0, flach: true },
   };
@@ -86,7 +86,7 @@
   const bus = {};
   function formen(th) {
     const T = THEMA[th] || THEMA.wiese, b = (fn) => { const q = new Bau(); fn(q); return q.geo(); };
-    return { auto: M.welt.schrott('auto').scale(ART.auto.skal, ART.auto.skal, ART.auto.skal), bus: M.welt.schrott('bus').scale(ART.bus.skal, ART.bus.skal, ART.bus.skal), thema: b(T[2]),
+    return { thema: b(T[2]),
       kiste: b((q) => { [[-1.12, 0.55, 0], [0, 0.55, 0.05], [1.12, 0.55, -0.04], [-0.56, 1.65, 0.03], [0.58, 1.65, -0.03]].forEach(([x, y, zz], i) => { q.box(i % 2 ? 0xb9814a : 0xc8925a, 1.05, 1.05, 1.05, x, y, zz); q.paar((s) => { q.box(0x7a4f27, 1.09, 0.14, 1.09, x, y + s * 0.45, zz); q.box(0x7a4f27, 0.14, 1.07, 1.09, x + s * 0.46, y, zz); }); }); }),
       stamm: b((q) => { q.rohr(0x6b4526, 0.52, 1, 0, 0.45, 0, 0, 0, Math.PI / 2, 14); q.paar((s) => q.rohr(0xe0b67c, 0.44, 0.01, s * 0.502, 0.45, 0, 0, 0, Math.PI / 2, 14)); [-0.3, 0.05, 0.33].forEach((x, i) => q.box(i % 2 ? 0x3f7c3a : 0x59983f, 0.09, 0.12, 0.7, x, 0.95, 0)); }) };
   }
@@ -98,8 +98,9 @@
       const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: M.welt.bodenTextur(), vertexColors: true, side: THREE.DoubleSide })); m.receiveShadow = m.castShadow = true; m.name = 'MonsterRampen'; g.add(m); }
     // Hindernisse (je Art 1 Instanz-Mesh)
     w.netze = {}; const fo = formen(th), farbe = new THREE.Color();
+    ['auto', 'bus'].forEach((t) => M.schrott.VARIANTEN[t].forEach((v) => { const l = w.autos.filter((a) => a.typ === t && M.schrott.variante(t, a.nr) === v); if (!l.length) return; const im = M.schrott.netz(v, l.length, MASS); im.castShadow = im.receiveShadow = true; l.forEach((a, i) => im.setColorAt(i, farbe.setHex(v === 'schulbus' ? 0xffb414 : v === 'stadtbus' ? [0xd8372b, 0x2f77d0][i % 2] : M.welt.LACK[(a.nr * 5) % M.welt.LACK.length]))); w.netze[v] = { im, l }; g.add(im); }));
     Object.keys(fo).forEach((t) => { const l = w.autos.filter((a) => a.typ === t); if (!l.length) { fo[t].dispose(); return; } const im = new THREE.InstancedMesh(fo[t], new THREE.MeshLambertMaterial({ vertexColors: true }), l.length); im.frustumCulled = false; im.castShadow = im.receiveShadow = true; im.name = 'Monster_' + t;
-      l.forEach((a, i) => im.setColorAt(i, farbe.setHex(t === 'auto' ? M.welt.LACK[a.nr % M.welt.LACK.length] : t === 'bus' ? [0xffc21a, 0xff7a2a][i % 2] : 0xffffff))); w.netze[t] = { im, l }; g.add(im); });
+      l.forEach((a, i) => im.setColorAt(i, farbe.setHex(0xffffff))); w.netze[t] = { im, l }; g.add(im); });
     const sl = w.autos.filter((a) => a.typ === 'schlamm'); w.autos = w.autos.filter((a) => a.typ !== 'schlamm'); w.autos.forEach((a, i) => { a.nr = i; }); w.schlamm = sl;
     if (sl.length) { const c = new THREE.CircleGeometry(1, 26); c.rotateX(-Math.PI / 2); const q = c.attributes.position; for (let i = 1; i < q.count; i++) { const a = Math.atan2(q.getZ(i), q.getX(i)), f = 0.86 + 0.14 * Math.sin(a * 5 + 1); q.setX(i, q.getX(i) * f); q.setZ(i, q.getZ(i) * f); }
       const im = new THREE.InstancedMesh(c, new THREE.MeshPhongMaterial({ color: th === 'alpen' ? 0x9fc4dd : th === 'ozean' ? 0x2f6f5c : 0x4a2f18, specular: 0x887766, shininess: 60, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), sl.length), m = new THREE.Matrix4(); sl.forEach((a, i) => im.setMatrixAt(i, m.compose(new THREE.Vector3(a.x, a.y + 0.11, a.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(a.neig, a.kopf, 0, 'YXZ')), new THREE.Vector3(a.B / 2, 1, a.L / 2)))); im.receiveShadow = true; im.frustumCulled = false; g.add(im); }
@@ -124,7 +125,7 @@
   function zeichneDinge(w, alle) {
     Object.keys(w.netze).forEach((t) => { const N = w.netze[t]; let neu = false; N.l.forEach((a, i) => { const st = a.bricht ? (a.platt ? 1 : 0) + a.fall : a.p + a.fall; if (!alle && st === a._st) return; a._st = st; neu = true; const f = a.fall > 0 ? a.fall / A.neu.fall : 0;
       _e.set(a.neig, a.kopf - a.dreh, 0, 'YXZ'); _q.setFromEuler(_e).multiply(_q2.setFromAxisAngle(HOCH, a.dreh)); _p.set(a.x, a.y + 0.07 + f * f * 9, a.z);
-      if (a.bricht) _s.setScalar(a.platt ? 0 : 1); else if (a.hart) _s.set(a.B, 1, 1); else _s.set(1 + a.p * 0.16, 1 - a.p * 0.78, 1 + a.p * 0.07); N.im.setMatrixAt(i, _m.compose(_p, _q, _s)); }); if (neu) N.im.instanceMatrix.needsUpdate = true; });
+      if (a.bricht) _s.setScalar(a.platt ? 0 : 1); else if (a.hart) _s.set(a.B, 1, 1); else _s.set(1 + a.p * 0.16, 1 - a.p * 0.62, 1 + a.p * 0.06); N.im.setMatrixAt(i, _m.compose(_p, _q, _s)); M.schrott.druck(N.im, i, a.bricht || a.hart ? 0 : a.p); }); if (neu) N.im.instanceMatrix.needsUpdate = true; });
   }
   function truemmer(w, a, menge, farben, v) { const c = new THREE.Color(), s = v ? v.vLaengs : 0, sx = v ? -Math.sin(v.heading) : 0, sz = v ? -Math.cos(v.heading) : 0; for (let i = 0; i < menge; i++) { const n = w.tn, r = z() * 6.283, q = zw(2, 8); w.tn = (n + 1) % 130; Object.assign(w.teile[n], { t: 1.6, b: a.y, x: a.x + zw(-1, 1), y: a.y + zw(0.4, 1.8), z: a.z + zw(-1, 1), vx: Math.cos(r) * q + sx * s * 0.7, vy: zw(4, 11), vz: Math.sin(r) * q + sz * s * 0.7, d: zw(4, 13) }); w.tr.setColorAt(n, c.setHex(farben[i % farben.length])); } if (w.tr.instanceColor) w.tr.instanceColor.needsUpdate = true; }
 

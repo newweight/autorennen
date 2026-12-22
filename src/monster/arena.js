@@ -23,7 +23,7 @@
     ].flatMap(([achse, x, z, kante, laenge, breite, h]) => { const d = kante + laenge / 2; return [1, -1].map((q) => ({ typ: 'rampe', x: achse === 'x' ? x + q * d : x, z: achse === 'z' ? z + q * d : z, kopf: achse === 'z' ? (q > 0 ? 0 : Math.PI) : q * Math.PI / 2, laenge, hinten: 3, breite, h })); })
       .concat([[-36, 34, 12, 2.8], [36, -34, 12, 2.8], [54, -108, 15, 3.4], [-54, 108, 15, 3.4]].map(([x, z, q, h]) => ({ typ: 'huegel', x, z, r: q, h })),
         [[90, -46], [90, -37], [90, -28], [-90, 46], [-90, 37], [-90, 28]].map(([x, z]) => ({ typ: 'tisch', x, z, kopf: 0, laenge: 7.5, flach: 0.8, breite: 13, h: 1.05 }))),      // Buckelpisten
-    typen: { auto: { L: 4.3, B: 1.9, H: 1.35, punkte: 100 }, bus: { L: 10.5, B: 2.5, H: 2.5, punkte: 300 } },
+    typen: { auto: { L: 4.5, B: 1.85, H: 1.48, punkte: 100 }, bus: { L: 11, B: 2.55, H: 3.0, punkte: 300 } },
     autos: [
       ['auto', -40, -62.5, 90], ['auto', -40, -67.5, 90], ['auto', -40, -72.5, 90], ['auto', -40, -77.5, 90], ['auto', -40, -82.5, 90], ['auto', -40, -87.5, 90],
       ['bus', 40, 80, 90], ['bus', 40, 70, 90],

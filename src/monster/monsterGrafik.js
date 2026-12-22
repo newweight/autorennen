@@ -43,7 +43,7 @@
     const st = sp._mg = { P, W, merk: [], spuren: null, neu: 0, letzte: [null, null], lampen: [], acc: [0, 0, 0, 0], t0: 0 }, env = sp._g1 && sp._g1.envTex;
     const tausch = (o, neu, wirft, empf) => { st.merk.push({ o, mat: o.material, c: o.castShadow, r: o.receiveShadow }); if (neu) o.material = neu; o.castShadow = wirft; o.receiveShadow = empf; };
     const T = erde(); W.erde.forEach((o) => tausch(o, M.stadion.erdig(new THREE.MeshStandardMaterial({ map: T.map, bumpMap: T.bump, bumpScale: P.bump, vertexColors: o.material.vertexColors, side: o.material.side, roughness: 0.96, metalness: 0 })), o !== W.erde[0], true)); M.stadion.dichte(W.stadion, stufe);
-    Object.keys(W.autos).forEach((k) => tausch(W.autos[k], new THREE.MeshStandardMaterial({ vertexColors: true, roughness: stufe === 'ultra' ? 0.24 : 0.36, metalness: 0.25, envMap: env, envMapIntensity: stufe === 'ultra' ? 0.4 : 0.35 }), true, true));
+    Object.keys(W.autos).forEach((k) => tausch(W.autos[k], M.schrott.blech(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: stufe === 'ultra' ? 0.24 : 0.36, metalness: 0.25, envMap: env, envMapIntensity: stufe === 'ultra' ? 0.75 : 0.6 })), true, true));
     W.gefahr.wirft.forEach((o) => tausch(o, null, true, false)); if (W.fest) tausch(W.fest.F.rumpf, null, true, false); tausch(W.tr, null, true, false);
     // Schatten: ganze Arena, Licht steht fest über der Mitte
     const s = sp.sonne, k = s.shadow.camera, W1 = A.wand + 22, L1 = A.wand + A.halb + 10; s.shadow.mapSize.set(P.karte, P.karte); k.left = -W1; k.right = W1; k.top = L1; k.bottom = -L1; k.near = 60; k.far = 620; k.updateProjectionMatrix(); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.12; if (s.shadow.map) { s.shadow.map.dispose(); s.shadow.map = null; }

@@ -22,7 +22,7 @@
     dino: { x: 0, z: -118, r: 6.2, leben: 6, weit: 25, breit: 0.27, dreh: 0.75, takt: 5.4, warn: 1.0, feuer: 1.9, schaden: 24, wieder: 30, sicht: 62 },
     bombe: { takt: 8, menge: 4, warn: 1.7, r: 3.6, schaden: 18 },
     ringe: [{ x: 64, y: 6.6, z: 0, r: 4.3 }, { x: -64, y: 6.6, z: 0, r: 4.3 }],
-    kisten: [[-40, 66], [40, -66], [0, 100], [0, -92], [96, 20], [-96, -30]], kiste: { heilt: 45, wieder: 16, r: 3.4 },
+    kisten: [[-40, 66], [40, -66], [0, 100], [0, -92], [96, 20], [-96, -30]], kiste: { heilt: 45, wieder: 16, r: 4.4, schild: 5, voll: 200 },
   };
   for (let i = 0; i < 5; i++) [-7.5, 7.5].forEach((x) => G.duesen.push({ x, z: 80 + i * 10, p: i * 0.5 }));
 
@@ -35,13 +35,13 @@
   function vorbereiten(w, menschen, saat) {
     w.menschen = menschen; w.saat = saat || 4711; w.grund = '';
     w.gef = { bomben: [], bt: 6, dino: { leben: G.dino.leben, kopf: PI, t: 0, tot: 0, feuer: 0, zuck: 0 }, kisten: G.kisten.map(() => 0) };
-    w.trucks.forEach((k, i) => Object.assign(k, { kraft: i < menschen ? G.kraft : G.kraftKi, leben: i < menschen ? G.leben : G.lebenKi, schutz: 2, sperre: {}, brennt: 0, sturz: null, ko: null, raus: false, sicher: [], st: 0, wer: -1, werT: 0, siege: 0, ki: i < menschen ? null : { plan: null, t: 0, steh: 0, rueck: 0 }, kippe: 0 }));
+    w.trucks.forEach((k, i) => Object.assign(k, { kraft: i < menschen ? G.kraft : G.kraftKi, leben: i < menschen ? G.leben : G.lebenKi, schutz: 2, schild: 0, sperre: {}, brennt: 0, sturz: null, ko: null, raus: false, sicher: [], st: 0, wer: -1, werT: 0, siege: 0, ki: i < menschen ? null : { plan: null, t: 0, steh: 0, rueck: 0 }, kippe: 0 }));
     return w;
   }
   const melde = (w, k, art, x) => w.ereignisse.push(Object.assign({ art, nr: k.nr }, x));
 
   function schaden(w, k, n, art, von) {
-    if (k.schutz > 0 || k.ko || k.raus || w.vorbei) return false;
+    if (k.schutz > 0 || k.schild > 0 || k.ko || k.raus || w.vorbei) return false;
     if (von !== undefined) { k.wer = von; k.werT = 4; }
     const vor = k.kraft; k.kraft = Math.max(0, k.kraft - n); melde(w, k, 'schaden', { von: art, menge: n, teil: Math.floor(vor / 34) > Math.floor(k.kraft / 34) });
     if (k.kraft <= 0) {
@@ -54,7 +54,7 @@
   function absetzen(w, k, v) {
     const s = k.sicher[0] || (() => { const q = A.start[k.nr % A.start.length]; return [A.mx + q[0], A.mz + q[1], q[2]]; })();
     v.setzen(s[0], s[1], s[2]); const h = M.hoeheHuegel(s[0], s[1]);
-    Object.assign(k, { y: h + 9, vy: 0, gH: h, gA: 0, luft: true, luftT: 0, nick: 0, wank: 0, trick: null, trickW: 0, tricks: 0, sturz: null, ko: null, kippe: 0, brennt: 0, schutz: G.schutz, sicher: [], abgesetzt: true });
+    Object.assign(k, { y: h + 9, vy: 0, gH: h, gA: 0, luft: true, luftT: 0, nick: 0, wank: 0, trick: null, trickW: 0, tricks: 0, sturz: null, ko: null, kippe: 0, brennt: 0, schild: 0, schutz: G.schutz, sicher: [], abgesetzt: true });
     if (k.ki) { k.ki.plan = null; k.ki.steh = 0; k.ki.rueck = 0; } melde(w, k, 'neuDa');
   }
 
@@ -65,7 +65,7 @@
       const X = v.x - A.mx, Z = v.z - A.mz, i = 1.9; if (g.r) { const d = Math.hypot(X - g.x, Z - g.z), m = g.r - 2.6; if (d > m) { v.x = A.mx + g.x + (X - g.x) * m / d; v.z = A.mz + g.z + (Z - g.z) * m / d; } } else { v.x = A.mx + klemm(X, g.x - g.b / 2 + i, g.x + g.b / 2 - i); v.z = A.mz + klemm(Z, g.z - g.l / 2 + i + 0.6, g.z + g.l / 2 - i - 0.6); }
       const q = Math.min(1, S.t / (g.art === 'stachel' ? 0.35 : 0.9)); k.y = S.y0 + (-g.tief + (g.art === 'wasser' ? 0.5 : g.art === 'lava' ? 0.2 : 1.1) - S.y0) * q * q + (g.art === 'wasser' ? Math.sin(S.t * 7) * 0.12 : 0);
       k.nick += (-0.3 - k.nick) * Math.min(1, dt * 5); k.wank += (S.seite * 0.3 - k.wank) * Math.min(1, dt * 4); k.gH = k.gA = 0; k.feder *= 0.9;
-      if (S.t > 1.25) { k.sturz = null; k.schutz = 0; schaden(w, k, g.schaden, g.art); if (k.ko) { k.ko.t = 1.2; k.ko.grube = true; k.kippe = 0; } else absetzen(w, k, v); }
+      if (S.t > 1.25) { k.sturz = null; k.schutz = 0; k.schild = 0; schaden(w, k, g.schaden, g.art); if (k.ko) { k.ko.t = 1.2; k.ko.grube = true; k.kippe = 0; } else absetzen(w, k, v); }
       return true;
     }
     if (k.ko || k.raus) {
@@ -89,7 +89,7 @@
   /** Nach M.schritt: ein Truck gegen alle Gefahren. */
   function truck(w, k, v, dt) {
     const X = v.x - A.mx, Z = v.z - A.mz, t = w.zeit, S = k.sperre, tief = k.y < 0.7 && k.gH < 0.5, F = w.gef;
-    k.schutz = Math.max(0, k.schutz - dt); k.werT = Math.max(0, k.werT - dt); if (!k.luft) k.abgesetzt = false; for (const n in S) S[n] = Math.max(0, S[n] - dt);
+    k.schutz = Math.max(0, k.schutz - dt); k.schild = Math.max(0, (k.schild || 0) - dt); k.werT = Math.max(0, k.werT - dt); if (!k.luft) k.abgesetzt = false; for (const n in S) S[n] = Math.max(0, S[n] - dt);
     // Gruben
     const g = tief && !w.vorbei ? grubeBei(X, Z, -0.5) : null;
     if (g) { k.sturz = { t: 0, g, y0: k.y, seite: k.nr % 2 ? 1 : -1 }; k.trick = null; k.trickW = 0; k.tricks = 0; v.vLaengs *= 0.4; melde(w, k, 'sturz', { grube: g.art }); return; }
@@ -114,7 +114,7 @@
     if (k.luft && k.zAlt !== undefined) for (const r of G.ringe) if ((k.zAlt - r.z) * (Z - r.z) <= 0 && k.zAlt !== Z && Math.hypot(X - r.x, k.y + 1.9 - r.y) < r.r && !S.ring) { S.ring = 1; k.punkte += 400; melde(w, k, 'ring', { punkte: 400 }); }
     k.zAlt = Z;
     // Werkzeugkisten
-    G.kisten.forEach((c, i) => { if (F.kisten[i] <= 0 && k.y < 4 && k.kraft < G.kraft && Math.hypot(X - c[0], Z - c[1]) < G.kiste.r) { F.kisten[i] = G.kiste.wieder; k.kraft = Math.min(G.kraft, k.kraft + G.kiste.heilt); k.brennt = 0; melde(w, k, 'repariert', { kiste: i }); } });
+    G.kisten.forEach((c, i) => { if (F.kisten[i] <= 0 && k.y < 6 && Math.hypot(X - c[0], Z - c[1]) < G.kiste.r) { const max = k.ki ? G.kraftKi : G.kraft, voll = k.kraft >= max - 0.5; F.kisten[i] = G.kiste.wieder; k.kraft = Math.max(k.kraft, Math.min(max, k.kraft + G.kiste.heilt)); k.brennt = 0; k.schild = G.kiste.schild; if (voll) k.punkte += G.kiste.voll; melde(w, k, 'repariert', { kiste: i, voll, punkte: voll ? G.kiste.voll : 0 }); } });      // wirkt immer: heilt, gibt eine Schutzblase, bei voller Kraft Punkte
   }
 
   /** Einmal je Physikschritt nach allen Trucks: Dino, Bomben, Kisten, Rammen, Ende der Show. vs = Vehicles. */

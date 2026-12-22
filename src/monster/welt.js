@@ -27,19 +27,6 @@
     return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, side: THREE.DoubleSide }));
   }
 
-  /** Schrottauto: weißer Lack (Instanzfarbe), dunkle Teile bleiben dunkel. Bodenmitte = Ursprung, Länge in z. */
-  function schrott(typ) {
-    const b = new Bau(), T = A.typen[typ], w = 0xffffff, d = 0x20242c, glas = 0x32465c;
-    if (typ === 'bus') {
-      b.box(w, T.B, T.H * 0.82, T.L, 0, T.H * 0.56, 0); b.box(glas, T.B + 0.04, 0.72, T.L * 0.9, 0, T.H * 0.7, 0); for (let i = 0; i < 7; i++) b.box(w, T.B + 0.06, 0.74, 0.14, 0, T.H * 0.7, -T.L * 0.42 + i * T.L * 0.14);
-      b.box(glas, T.B * 0.86, 0.9, 0.06, 0, T.H * 0.66, -T.L / 2 - 0.02); b.box(d, T.B + 0.06, 0.12, T.L + 0.04, 0, T.H * 0.36, 0);
-      [-0.33, 0.33].forEach((z) => b.paar((s) => b.rohr(d, 0.46, 0.34, s * (T.B / 2 - 0.12), 0.46, z * T.L, 0, 0, Math.PI / 2)));
-    } else {
-      b.box(w, T.B, 0.55, T.L, 0, 0.58, 0); b.box(glas, T.B * 0.82, 0.44, T.L * 0.46, 0, 1.05, 0.15); b.box(w, T.B * 0.78, 0.1, T.L * 0.36, 0, 1.3, 0.2);
-      b.paar((s) => { b.box(0xfff1b8, 0.34, 0.16, 0.05, s * 0.62, 0.66, -T.L / 2 - 0.02); b.box(0xb01818, 0.34, 0.16, 0.05, s * 0.62, 0.66, T.L / 2 + 0.02); [-0.31, 0.31].forEach((z) => b.rohr(d, 0.33, 0.24, s * (T.B / 2 - 0.06), 0.33, z * T.L, 0, 0, Math.PI / 2)); });
-    }
-    return b.geo();
-  }
   const LACK = [0xe0483a, 0x3a8fe0, 0xf0c22c, 0x4fb860, 0xe07ac0, 0xf28a30, 0x9a6ae0, 0xd8dde2, 0x36b8b8];
 
   function bauen() {
@@ -52,7 +39,8 @@
     erde.forEach((o) => { { o.updateMatrix(); o.matrixAutoUpdate = false; } });
 
     // Schrottautos + Trümmer
-    const autos = {}; Object.keys(A.typen).forEach((t) => { const nr = A.autos.map((a, i) => (a[0] === t ? i : -1)).filter((i) => i >= 0), im = new THREE.InstancedMesh(schrott(t), new THREE.MeshLambertMaterial({ vertexColors: true }), nr.length); im.frustumCulled = false; nr.forEach((i, j) => im.setColorAt(j, farbe.set(t === 'bus' ? [0xffc21a, 0xff7a2a][j % 2] : LACK[i % LACK.length]))); im.userData.nr = nr; g.add(im); autos[t] = im; });
+    const autos = {}; ['auto', 'bus'].forEach((t) => M.schrott.VARIANTEN[t].forEach((v) => { const nr = A.autos.map((a, i) => (a[0] === t && M.schrott.variante(t, i) === v ? i : -1)).filter((i) => i >= 0); if (!nr.length) return; const im = M.schrott.netz(v, nr.length);
+      nr.forEach((i, j) => im.setColorAt(j, farbe.set(v === 'schulbus' ? 0xffb414 : v === 'stadtbus' ? [0xd8372b, 0x2f77d0][i % 2] : LACK[(i * 5) % LACK.length]))); im.userData.nr = nr; g.add(im); autos[v] = im; }));
     const tr = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.12, 0.26), new THREE.MeshLambertMaterial({ color: 0xffffff }), 90); tr.frustumCulled = false; for (let i = 0; i < 90; i++) { mt.makeScale(0, 0, 0); tr.setMatrixAt(i, mt); tr.setColorAt(i, farbe.setHex(0xffffff)); } g.add(tr);
     return { gruppe: g, erde, stadion, gefahr, autos, tr, teile: Array.from({ length: 90 }, () => ({ t: 0 })), naechstes: 0, jubel: 0, zeit: 0, _pt: 0 };
   }
@@ -69,12 +57,12 @@
     W.zeit += dt; W.jubel = Math.max(0, W.jubel - dt);
     Object.keys(W.autos).forEach((t) => { const im = W.autos[t]; im.userData.nr.forEach((nr, j) => {
       const a = welt ? welt.autos[nr] : null, d = A.autos[nr], p = a ? a.p : 0, fall = a && a.fall > 0 ? a.fall / A.neu.fall : 0;
-      _e.set(0, d[3] * Math.PI / 180, p > 0.5 ? (wahl(nr) - 0.5) * 0.08 : 0); _q.setFromEuler(_e); _p.set(d[1], 0.16 + fall * fall * A.neu.hoehe, d[2]); _s.set(1 + p * 0.16, 1 - p * 0.76, 1 + p * 0.07); im.setMatrixAt(j, _m.compose(_p, _q, _s)); }); im.instanceMatrix.needsUpdate = true; });
+      _e.set(0, d[3] * Math.PI / 180, p > 0.5 ? (wahl(nr) - 0.5) * 0.08 : 0); _q.setFromEuler(_e); _p.set(d[1], 0.16 + fall * fall * A.neu.hoehe, d[2]); _s.set(1 + p * 0.16, 1 - p * 0.62, 1 + p * 0.06); im.setMatrixAt(j, _m.compose(_p, _q, _s)); M.schrott.druck(im, j, p); }); im.instanceMatrix.needsUpdate = true; });
     let lebt = false;
     W.teile.forEach((t, i) => { if (t.t <= 0 && !t.an) return; lebt = true; t.t -= dt; t.an = t.t > 0; t.vy -= 20 * dt; t.x += t.vx * dt; t.y += t.vy * dt; t.z += t.vz * dt; if (t.y < 0.25) { t.y = 0.25; t.vy *= -0.4; t.vx *= 0.6; t.vz *= 0.6; }
       const g = t.an ? Math.min(1, t.t * 2) : 0; _e.set(t.t * t.d, t.t * t.d * 0.7, 0); _q.setFromEuler(_e); _p.set(t.x, t.y, t.z); _s.set(g, g, g); W.tr.setMatrixAt(i, _m.compose(_p, _q, _s)); });
     if (lebt) W.tr.instanceMatrix.needsUpdate = true;
     M.stadion.bild(W.stadion, welt, dt, W.jubel); M.gefahrWelt.bild(W.gefahr, welt, dt);
   }
-  M.welt = { schrott, LACK, bodenTextur, bauen, bild, truemmer };
+  M.welt = { LACK, bodenTextur, bauen, bild, truemmer };
 })();
