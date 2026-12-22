@@ -21,8 +21,8 @@
   const WEITERE_SPIELE = typeof location !== 'undefined' && /^https?:$/.test(location.protocol) && window.MOTORRAD !== true   // FIX3: Motorrad-Spiel bleibt in sich geschlossen, kein Link zu anderen Spielen
     ? '<a class="weitere-spiele" href="spiele/">🎲 Weitere Spiele</a>' : '';
   // 22.12.: Monstertrucks direkt aus der Auswahl starten (eigene Seite im selben Ordner); nur im Autorennen
-  const MONSTER_KARTE = typeof window !== 'undefined' && window.MOTORRAD !== true && window.MONSTER !== true && window.RADWELT !== true
-    ? '<a class="monster-karte" href="Monster.html"><span class="mk-bild">🦖🦈🚒🐉</span><span><b>Monstertrucks</b><small>Jonas Stadion und 10 Strecken: alles plattfahren!</small></span><kbd>T</kbd></a>' : '';
+  const MONSTER_KARTE = typeof window !== 'undefined' && window.MOTORRAD !== true && window.MONSTER !== true && window.LKW !== true && window.RADWELT !== true
+    ? '<div class="andere-spiele"><a class="monster-karte" href="Monster.html"><span class="mk-bild">🦖🦈🚒🐉</span><span><b>Monstertrucks</b><small>Jonas Stadion und 10 Strecken: alles plattfahren!</small></span><kbd>T</kbd></a><a class="monster-karte lkw-karte" href="LKW.html"><span class="mk-bild">🚚📦🥛🪵</span><span><b>LKW-Rennen</b><small>Dicke Brummer, heiße Bremsen!</small></span><kbd>L</kbd></a></div>' : '';
   const SCHRITTE = [
     { id: 'modus', name: 'Modus' },
     { id: 'strecke', name: 'Strecke' },
@@ -302,6 +302,7 @@
       if (T.bestaetigen.includes(code)) { this.weiter(); return true; }
       const id = SCHRITTE[this.schritt].id;
       if (code === 'KeyT' && id === 'modus' && MONSTER_KARTE) { window.location.href = 'Monster.html'; return true; }
+      if (code === 'KeyL' && id === 'modus' && MONSTER_KARTE) { window.location.href = 'LKW.html'; return true; }
       if (code === 'KeyG' && R.Garage) { this.garageOeffnen(); return true; }   // W3-G: Taste G = Garage
       if (id === 'auto' && DREH_TASTEN[code] && R.AutoVorschau) {
         const [sp, r] = DREH_TASTEN[code];

@@ -7,7 +7,7 @@ let ok = 0, fehler = 0;
 function pruefe(name, gut, info) { console.log((gut ? 'OK   ' : 'FEHL ') + name + (info !== undefined ? '  (' + info + ')' : '')); if (gut) ok++; else fehler++; }
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'html_bauen_'));
-for (const f of ['spiele.json', 'Autorennen.html', 'Motorrad.html', 'Monster.html']) fs.copyFileSync(path.join(WURZEL, f), path.join(tmp, f));
+for (const f of ['spiele.json', 'Autorennen.html', 'Motorrad.html', 'Monster.html', 'LKW.html']) fs.copyFileSync(path.join(WURZEL, f), path.join(tmp, f));
 fs.cpSync(path.join(WURZEL, 'vendor'), path.join(tmp, 'vendor'), { recursive: true });
 fs.cpSync(path.join(WURZEL, 'src'), path.join(tmp, 'src'), { recursive: true });
 const J = JSON.parse(fs.readFileSync(path.join(WURZEL, 'spiele.json'), 'utf8'));

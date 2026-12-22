@@ -39,6 +39,7 @@
       if (window.RADWELT === true) return 'radwelt';
       if (window.MOTORRAD === true) return 'motorrad';
       if (window.MONSTER === true) return 'monster';
+      if (window.LKW === true) return 'lkw';
     }
     return 'autorennen';
   }

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Jonas LKW-Rennen</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0e183a">
+<link rel="stylesheet" href="src/ui/styles.css">
+</head>
+<body>
+<!-- Ladeanzeige: sofort sichtbar, zählt die geladenen Skripte -->
+<div id="laden" style="position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#141a33;color:#fff;font:800 24px Arial,sans-serif;text-align:center"><div style="font-size:64px">🚛</div><div>Jonas LKW-Rennen wird geladen</div><div style="width:min(420px,70vw);height:18px;border-radius:9px;background:#2a3152;overflow:hidden"><div id="laden-balken" style="width:3%;height:100%;background:#ffc21a;transition:width .15s"></div></div></div>
+<script>(function(){var n=0,t=setInterval(auf,120),a=Date.now();function auf(){var s=document.querySelectorAll('script[src]').length,r=0;try{r=performance.getEntriesByType('resource').filter(function(e){return/\.js/.test(e.name)&&e.responseEnd>0}).length}catch(e){}n=Math.max(n,Math.min(96,r/66*96));var b=document.getElementById('laden-balken');if(b)b.style.width=Math.max(3,n)+'%';var R=window.Rennspiel;if((R&&R.spiel&&R.spiel.menue&&R.spiel.menue.sichtbar!==undefined)||(document.readyState==='complete'&&Date.now()-a>15000)){clearInterval(t);var l=document.getElementById('laden');if(l)l.remove()}}})();</script>
+<canvas id="spiel"></canvas>
+<div id="ui">
+  <div id="huds"></div>
+  <div id="trenner"></div>
+  <div id="debug"></div>
+</div>
+
+<!-- Bibliothek (lokal, offline) -->
+<!-- MODULE:ANFANG -->
+<script>window.LKW = true;</script>
+<script src="vendor/three.min.js"></script>
+<script src="src/config.js"></script>
+<script src="src/kern/profilDaten.js"></script>
+<script src="src/kern/profil.js"></script>
+<script src="src/audio/motorProfile.js"></script>
+<script src="src/audio/engine.js"></script>
+<script src="src/audio/publikum.js"></script>
+<script src="src/input.js"></script>
+<script src="src/ui/touch.js"></script>
+<script src="src/physics/vehicle.js"></script>
+<script src="src/physics/collisions.js"></script>
+<script src="src/physics/schaden.js"></script>
+<script src="src/cars/carCatalog.js"></script>
+<script src="src/cars/carBuilder.js"></script>
+<script src="src/cars/dachregel.js"></script>
+<script src="src/cars/dach.js"></script>
+<script src="src/render/cameras.js"></script>
+<script src="src/track/spline.js"></script>
+<script src="src/track/trackCatalog.js"></script>
+<script src="src/track/trackBuilder.js"></script>
+<script src="src/track/zufall.js"></script>
+<script src="src/track/looping.js"></script>
+<script src="src/track/schanze.js"></script>
+<script src="src/track/trackWelten.js"></script>
+<script src="src/track/anlauf.js"></script>
+<script src="src/world/themes.js"></script>
+<script src="src/world/wetter.js"></script>
+<script src="src/world/dynamik.js"></script>
+<script src="src/world/pickups.js"></script>
+<script src="src/world/kleber.js"></script>
+<script src="src/world/abschleppwagen.js"></script>
+<script src="src/world/garage.js"></script>
+<script src="src/world/schilder.js"></script>
+<script src="src/world/tribuenen.js"></script>
+<script src="src/world/formel1.js"></script>
+<script src="src/world/muenzen.js"></script>
+<script src="src/world/feuerwerk.js"></script>
+<script src="src/race/raceManager.js"></script>
+<script src="src/race/startBoost.js"></script>
+<script src="src/race/sterne.js"></script>
+<script src="src/race/pokal.js"></script>
+<script src="src/ai/driver.js"></script>
+<script src="src/world/lichtPool.js"></script>
+<script src="src/world/polizei.js"></script>
+<script src="src/world/verkehr.js"></script>
+<script src="src/world/tiere.js"></script>
+<script src="src/ui/rueckspiegel.js"></script>
+<script src="src/render/wischer.js"></script>
+<script src="src/ui/cockpit.js"></script>
+<script src="src/ui/hud.js"></script>
+<script src="src/ui/autoVorschau.js"></script>
+<script src="src/ui/garage.js"></script>
+<script src="src/spass/spassTuning.js"></script>
+<script src="src/ui/menu.js"></script>
+<script src="src/world/themenS5.js"></script>
+<script src="src/cars/bau.js"></script>
+<script src="src/truck/lkwKern.js"></script>
+<script src="src/truck/lkwKatalog.js"></script>
+<script src="src/truck/lkwModell.js"></script>
+<script src="src/main.js"></script>
+<script src="src/grafik/grafik.js"></script>
+<script src="src/grafik/umgebung.js"></script>
+<script src="src/grafik/effekte.js"></script>
+<script src="src/truck/lkwStart.js"></script>
+<!-- Jonas Werkstatt (22.12.): Aussehen und Tuning für alle Fahrzeuge -->
+<script src="src/pimp/teile.js"></script>
+<script src="src/pimp/halle.js"></script>
+<script src="src/pimp/ui.js"></script>
+<!-- MODULE:ENDE -->
+</body>
+</html>

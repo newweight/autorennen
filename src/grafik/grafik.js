@@ -18,7 +18,7 @@
   if (!R || !R.Spiel || !R.Menue || typeof THREE === 'undefined') return;
   const MOTO = window.MOTORRAD === true;
   const MONSTER = window.MONSTER === true;      // Monster Show: eigener Speicher, Standard „Schön“ (die Arena ist leicht zu zeichnen)
-  const SCHLUESSEL = MONSTER ? 'monster.grafik.v1' : MOTO ? 'motorrad.grafik.v1' : 'rennspiel.grafik.v1';
+  const SCHLUESSEL = window.LKW === true ? 'lkw.grafik.v1' : MONSTER ? 'monster.grafik.v1' : MOTO ? 'motorrad.grafik.v1' : 'rennspiel.grafik.v1';
   const STUFEN = ['normal', 'schoen', 'ultra'];
   const NAMEN = { normal: 'Normal', schoen: 'Schön', ultra: 'Ultra' };
 
