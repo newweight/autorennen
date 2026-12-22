@@ -126,7 +126,8 @@
     {"kommentar":"Jonas Werkstatt (22.12.): Aussehen und Tuning für alle Fahrzeuge"},
     "src/pimp/teile.js",
     "src/pimp/halle.js",
-    "src/pimp/ui.js"
+    "src/pimp/ui.js",
+    "src/physics/schaltung.js"
    ]
   },
   "motorrad": {
@@ -275,7 +276,8 @@
     {"kommentar":"Jonas Werkstatt (22.12.): Aussehen und Tuning für alle Fahrzeuge"},
     "src/pimp/teile.js",
     "src/pimp/halle.js",
-    "src/pimp/ui.js"
+    "src/pimp/ui.js",
+    "src/physics/schaltung.js"
    ]
   },
   "monster": {
@@ -366,7 +368,8 @@
     {"kommentar":"Jonas Werkstatt (22.12.): Aussehen und Tuning für alle Fahrzeuge"},
     "src/pimp/teile.js",
     "src/pimp/halle.js",
-    "src/pimp/ui.js"
+    "src/pimp/ui.js",
+    "src/physics/schaltung.js"
    ]
   },
   "lkw": {
@@ -441,7 +444,8 @@
     {"kommentar": "Jonas Werkstatt (22.12.): Aussehen und Tuning für alle Fahrzeuge"},
     "src/pimp/teile.js",
     "src/pimp/halle.js",
-    "src/pimp/ui.js"
+    "src/pimp/ui.js",
+    "src/physics/schaltung.js"
    ],
    "tests": {"node": ["test_lkw.js"]}
   },

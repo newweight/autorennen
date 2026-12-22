@@ -325,7 +325,7 @@
       this.rpm += (gt.rpm - this.rpm) * (1 - Math.exp(-14 * Math.max(dt, 0.016)));
       const kmh = Math.abs(Math.round(v.vLaengs * 3.6));
       const runde = Math.min(r.runden, t.runde + 1), platz = t.imZiel && t.zielPlatz ? t.zielPlatz : t.platz, von = r.teilnehmer.length;
-      const gangText = gt.gang < 0 ? 'R' : (Math.abs(v.vLaengs) < 0.3 ? 'N' : 'D' + gt.gang);
+      const gangText = gt.gang < 0 ? 'R' : (Math.abs(v.vLaengs) < 0.3 ? 'N' : (gt.hand ? 'M' : 'D') + gt.gang);
       const rpmQ = q(this.rpm, 25);
       const maxKmh = Math.ceil(((v.daten && v.daten.vMax) || 70) * 3.6 / 40) * 40;
 

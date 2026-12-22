@@ -12,13 +12,16 @@
 
   // ---------- Menü ----------
   const M = R.Menue.prototype, zeigen = M.zeigen, zeichnen = M.zeichnen, modusKarte = M.modusKarte;
-  const TEXTE = { 'Welches Auto fährst du?': 'Welchen LKW fährst du?', 'Wählt eure Autos!': 'Wählt eure LKW!', 'Auto': 'LKW', 'Du fährst gegen die Computer-Autos': 'Du fährst gegen die Computer-LKW', '🔧 Garage – Auto aufmotzen': '🔧 Werkstatt – LKW aufmotzen', 'Garage – Auto aufmotzen': 'Werkstatt – LKW aufmotzen' };
+  const TEXTE = { 'Schnell (220–270 km/h)': 'Schnell (170 km/h)', 'Welches Auto fährst du?': 'Welchen LKW fährst du?', 'Wählt eure Autos!': 'Wählt eure LKW!', 'Auto': 'LKW', 'Du fährst gegen die Computer-Autos': 'Du fährst gegen die Computer-LKW', '🔧 Garage – Auto aufmotzen': '🔧 Werkstatt – LKW aufmotzen', 'Garage – Auto aufmotzen': 'Werkstatt – LKW aufmotzen' };
   M.zeigen = function () { heil(this.spiel && this.spiel.einstellungen); return zeigen.apply(this, arguments); };
   M.zeichnen = function () {
     heil(this.spiel && this.spiel.einstellungen); const r = zeichnen.apply(this, arguments);
     try {
       ['schaden', 'geister', 'krankenwagen', 'abschleppwagen'].forEach((z) => this.wurzel.querySelectorAll('[data-a^="wert:' + z + ':"]').forEach((el) => { const q = el.closest('.zeile'); if (q) q.style.display = 'none'; }));
+      this.wurzel.querySelectorAll('[data-a^="wert:rennautos:"], [data-a^="fokus:"]').forEach((el) => { if (/^wert/.test(el.dataset.a) || /Nur Rennautos/.test(el.textContent) && !el.classList.contains('zeile')) el.style.display = 'none'; });
       const w = document.createTreeWalker(this.wurzel, NodeFilter.SHOW_TEXT, null); for (let n = w.nextNode(); n; n = w.nextNode()) { const t = n.nodeValue.trim(); if (TEXTE[t]) n.nodeValue = n.nodeValue.replace(t, TEXTE[t]); else if (/🏎️?/.test(t)) n.nodeValue = n.nodeValue.replace(/🏎️?/g, '🚚'); }
+      // „Los geht's“ bleibt immer sichtbar: unter den (scrollbaren) Einstellungen statt darin
+      const ak = this.wurzel.querySelector('.m-start .m-aktionen'), inh = this.wurzel.querySelector('.m-inhalt'); if (ak && inh) { ak.style.cssText = 'flex:0 0 auto;align-self:center;padding:.25em .8em;border-radius:1em;background:rgba(14,24,58,.88);flex-wrap:nowrap;font-size:.8em'; inh.style.cssText = 'flex:1 1 auto;min-height:0;overflow-y:auto'; inh.after(ak); }
     } catch (e) { /* nur Optik */ }
     return r;
   };
