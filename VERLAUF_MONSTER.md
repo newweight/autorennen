@@ -26,3 +26,9 @@
 
 ## 22.12.2026 – Monstertrucks in der Auswahl des Autorennens
 - Autorennen, Schritt „Modus“: Karte „Monstertrucks“ (Klick oder Taste T) öffnet Monster.html. Dort „Zum Autorennen“ zurück. Motorrad-Menü unverändert.
+
+## 22.12.2026 – Maßstäbe geprüft
+- Stunt-Arena (Autorennen): Fahrbahn 40 → 28 m, Kamera nah und straff (nur dort, danach zurück). Auto bei 94 km/h 16 % statt rund 10 % der Bildhöhe breit.
+- Monster-Strecken: Kamera 9,5/12,5 → 7,2/8,8 m; Truck 16 % statt 13 %.
+- Alle 11 Auto-Strecken: gleicher Maßstab (Auto 1:1, Straße 12–16 m), nichts geändert. Motorrad unverändert (Stunt-Park hat weiter 40 m breite Fahrbahn).
+- Nachgeholt: test_r4 und test_spass_s6 waren seit dem Raketenstart rot (gewollte Änderung, nicht Halfpipe/Mini); Tests messen jetzt ohne Raketenstart, beide grün.

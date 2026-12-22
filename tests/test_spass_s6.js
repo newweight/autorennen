@@ -311,7 +311,10 @@ for (const [spn, moto] of [['auto', false], ['motorrad', true]]) {
   // Mini: schneller + kleiner
   R.SpassZauber.wirkungSetzen(f, 'mini');
   const tf = (id) => { const tt = neu('wiese', moto); const p = tt.st.spline.punktBei(30); tt.v.setzen(p.x, p.z, R.headingAus(p.tx, p.tz)); if (id) R.SpassZauber.wirkungSetzen(tt.f, id); let vm = 0; for (let i = 0; i < 60 * 12; i++) { const pp = tt.st.spline.punktBei(0); void pp; const n = tt.st.abfrage(tt.v.x, tt.v.z, tt.f.index); const pl = pilotBauen(R, tt.st, tt.f, tt.v)(0, 200); tt.sim.eingabeSetzen(0, { gas: 1, bremse: 0, lenkung: pl.lenkung }); tt.sim.schritt(); vm = Math.max(vm, tt.v.vLaengs); void n; } return vm; };
+  // ohne Raketenstart (22.12.): der hebt stehende Fahrzeuge vor der Schanze auf ein festes Tempo, hier geht es um das eigene Tempo
+  const mw = R.config.anlauf.menschWarten; R.config.anlauf.menschWarten = 0;
   const vNormal = tf(null), vMini = tf('mini'), vRiese = tf('riese');
+  R.config.anlauf.menschWarten = mw;
   pruefe(`F ${spn}: Mini schneller (× ${E.mini.vMax}), Riese langsamer (× ${E.riese.vMax}) bei Vollgas (12 s)`, vMini > vNormal * 1.03 && vRiese < vNormal, `normal ${vNormal.toFixed(1)}, Mini ${vMini.toFixed(1)}, Riese ${vRiese.toFixed(1)} m/s`);
   t.sim.schritt();
   pruefe(`F ${spn}: Mini kleiner (× ${E.mini.faktor}) und Zähler`, Math.abs(f.vehicle.daten.laenge / l0 - E.mini.faktor) < 1e-9 && f.vehicle._zMini === true);

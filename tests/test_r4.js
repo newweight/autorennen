@@ -45,7 +45,7 @@ function lenkungZu(Rk, st, f, v, qZiel) {
 // ---------------------------------------------------------------- A) Arena
 {
   const e = R.SpassArena.eintrag(), st = new R.Strecke(R.trackCatalog.find((t) => t.id === 'autoarena'), { spass: true, zauber: true }), z = st.spass.zauber, pe = z && z.pipe;
-  pruefe('A Arena: Eintrag (stuntBereich, leere motoFelder, 2 Schanzen 8°/12°, Stadion 40 m breit, keine Gegner-Schichten)', e.stuntBereich === true && Array.isArray(e.motoFelder) && e.motoFelder.length === 0 && e.schanzen.length === 2 && e.schanzen[0].winkel === 8 && e.schanzen[1].winkel === 12 && e.breite === 40 && e.id === 'autoarena');
+  pruefe('A Arena: Eintrag (stuntBereich, leere motoFelder, 2 Schanzen 8°/12°, Stadion 28 m breit, keine Gegner-Schichten)', e.stuntBereich === true && Array.isArray(e.motoFelder) && e.motoFelder.length === 0 && e.schanzen.length === 2 && e.schanzen[0].winkel === 8 && e.schanzen[1].winkel === 12 && e.breite === 28 && e.id === 'autoarena');
   pruefe('A Arena: Katalog ohne autoarena nach dem Laden (die Hülle trägt sie nur beim Start ein)', katalogVorher === false && katalogNachLaden === false);
   pruefe('A Arena: Halfpipe im Plan (Gerade 2, s 700–950, Radius 7, Rampen 22, Auto-Flag, vCap 26, Lage 1034 / 150..250), sonst nichts vom Zauber', !!pe && pe.s0 === 700 && pe.s1 === 950 && pe.r === 7 && pe.rampe === 22 && pe.auto === true && pe.vCap === 26 && pe.geo.zOff === 1034 && pe.geo.xMin === 150 && pe.geo.xMax === 250 && !z.magnet.length && !z.schluchten.length && !z.schienen.length && !z.extras.length);
   const sp = st.spline, proto = Object.getPrototypeOf(st), s = 825, p = sp.punktBei(s), q = 13;
@@ -62,6 +62,8 @@ function lenkungZu(Rk, st, f, v, qZiel) {
 // ---------------------------------------------------------------- B) Motorrad / Standard bitgleich
 {
   const RM = ladenMoto();
+  // Referenz stammt von vor dem Raketenstart (22.12.): im Lauf bleibt das Motorrad vor der Steilwand stehen. Hier die Halfpipe prüfen, also Raketenstart aus (menschWarten 0); er selbst: test_raketenstart.js
+  RM.config.anlauf.menschWarten = 0;
   const lauf = (pump) => {
     const t = neu('stuntpark', true, { runden: 99 }), sp = t.st.spline, pe = t.st.spass.zauber.pipe, pt = sp.punktBei(pe.s0 - 20);
     t.v.setzen(pt.x, pt.z, RM.headingAus(pt.tx, pt.tz)); t.v.vLaengs = 12; t.f.index = -1;

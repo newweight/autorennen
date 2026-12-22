@@ -1,6 +1,6 @@
 // ============================================================
 // R4 – Auto-Stunt-Arena (nur Autorennen; offline). Eigenes Gegenstück zum Motorrad-Stunt-Park, ohne eine Zeile in src/moto/ anzufassen.
-//   Strecke 'autoarena'   Stadion wie der Stunt-Park (zwei 360-m-Geraden, zwei Halbkreise R 100 m, 40 m breit, flach), auf Gerade 1 zwei Schanzen (8° / 12°),
+//   Strecke 'autoarena'   Stadion wie der Stunt-Park (zwei 360-m-Geraden, zwei Halbkreise R 100 m, 28 m breit, flach), auf Gerade 1 zwei Schanzen (8° / 12°),
 //                         auf Gerade 2 die Halfpipe (spassZauber.js, pipeAuto: 250 m lang, Radius 7 m). Katalog-Eintrag mit stuntBereich: true und motoFelder: []
 //                         (die leere Liste hält Trampolin/Kanone/Tore/Zufall/Geist fern – alle prüfen „motoFelder“).
 //   Der Eintrag steht NICHT dauerhaft in R.trackCatalog (nicht in der Streckenwahl): nur während rennenStarten (Hülle unten), danach wieder weg.
@@ -13,7 +13,9 @@
   const R = window.Rennspiel;
   if (!R || !R.config || R.SpassArena) return;
 
-  R.config.arena = { id: 'autoarena', breite: 40, gerade: 360, radius: 100, runden: 999, schanzen: [{ s: 150, winkel: 8, laenge: 10 }, { s: 240, winkel: 12, laenge: 10 }] };
+  R.config.arena = { id: 'autoarena', breite: 28,      // 22.12.: 40 → 28 m (Auto wirkte winzig); die Halfpipe braucht 2 × (6 + 7) = 26 m
+    kamera: { abstand: 6, abstandSchnell: 6.6, hoehe: 2.7, hoeheSchnell: 3, weichheit: 9 },      // näher als auf den Strecken (9/12 m)
+    gerade: 360, radius: 100, runden: 999, schanzen: [{ s: 150, winkel: 8, laenge: 10 }, { s: 240, winkel: 12, laenge: 10 }] };
   const C = () => R.config.arena;
 
   /** Mittellinie (Stadion, wie motoM3Welt.parkPunkte): Start (0,0) → −z über die Gerade, rechter Halbkreis, zurück über die zweite Gerade, zweiter Halbkreis. */
@@ -58,12 +60,14 @@
   }
 
   // Modus-Handler: Einstellungen (nur vorübergehend, spassModi sichert und stellt sie im Hauptmenü zurück)
+  let kamAlt = null;      // Kamera nur in der Arena näher, danach zurück
+  const kamNah = (an) => { const v = R.config.kamera && R.config.kamera.verfolger; if (!v) return; if (an && !kamAlt) { kamAlt = Object.assign({}, v); Object.assign(v, C().kamera); } else if (!an && kamAlt) { Object.assign(v, kamAlt); kamAlt = null; } };
   SM.registriere('arena', {
     einstellungen() {
       return { streckeId: C().id, welt: '', variante: '', gegner: 0, runden: R.config.rennen.rundenMax, polizei: false, tiere: false, krankenwagen: false, abschleppwagen: false, geisterfahrer: false, geist: false, spielart: 'rennen', spass: true, zufall: false };
     },
     start(spiel) {
-      stil(); document.body.classList.add('r4-arena');
+      stil(); document.body.classList.add('r4-arena'); kamNah(true);
       if (spiel.rennen) spiel.rennen.runden = C().runden;       // kein Rennende (die Einstellung erlaubt höchstens 10)
       spiel.s4.arena = { max: 0 };
     },
@@ -75,7 +79,7 @@
       const a = spiel.s4 && spiel.s4.arena; if (a && m > a.max) a.max = m;
       SM.hud('🎪 <b>Stunt-Arena</b><small>Halfpipe: seitlich lenken, hochschaukeln, in der Luft Tricks · höchster Punkt <b>' + (a ? a.max.toFixed(1) : '0.0') + ' m</b></small>');
     },
-    aufraeumen() { try { document.body.classList.remove('r4-arena'); } catch (e) { /* egal */ } },
+    aufraeumen() { kamNah(false); try { document.body.classList.remove('r4-arena'); } catch (e) { /* egal */ } },
   });
 
   // Hülle um rennenStarten (außen): Eintrag nur für die Dauer des Starts im Katalog, Fahr-Zauber erzwingen
