@@ -10,6 +10,9 @@
 <link rel="stylesheet" href="src/ui/styles.css">
 </head>
 <body>
+<!-- Ladeanzeige: sofort sichtbar, zählt die geladenen Skripte -->
+<div id="laden" style="position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#141a33;color:#fff;font:800 24px Arial,sans-serif;text-align:center"><div style="font-size:64px">🏍️</div><div>Motorrad-Rennen wird geladen</div><div style="width:min(420px,70vw);height:18px;border-radius:9px;background:#2a3152;overflow:hidden"><div id="laden-balken" style="width:3%;height:100%;background:#ffc21a;transition:width .15s"></div></div></div>
+<script>(function(){var n=0,t=setInterval(auf,120),a=Date.now();function auf(){var s=document.querySelectorAll('script[src]').length,r=0;try{r=performance.getEntriesByType('resource').filter(function(e){return/\.js/.test(e.name)&&e.responseEnd>0}).length}catch(e){}n=Math.max(n,Math.min(96,r/117*96));var b=document.getElementById('laden-balken');if(b)b.style.width=Math.max(3,n)+'%';var R=window.Rennspiel;if((R&&R.spiel&&R.spiel.menue&&R.spiel.menue.sichtbar!==undefined)||(document.readyState==='complete'&&Date.now()-a>15000)){clearInterval(t);var l=document.getElementById('laden');if(l)l.remove()}}})();</script>
 <canvas id="spiel"></canvas>
 <div id="ui">
   <div id="huds"></div>

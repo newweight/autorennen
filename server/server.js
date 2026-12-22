@@ -20,6 +20,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 const { laden, ladenMoto, Simulation, einstellungenPruefen, eigenPruefen, EIGEN_CODE_MAX } = require('./simulation');
 const RadApi = require('./radApi');                 // Radwelt R3c-D: Speicher-API (/api/rad/…, nur 127.0.0.1), eigene Datei
@@ -167,6 +168,25 @@ function dateiFuer(urlPfad, radOrdner, motorrad) {
   return voll;
 }
 
+// 22.12. Schnelles Laden: Texte gepackt (gzip) und mit Kennung ausliefern. In den Spielseiten bekommt jedes src/… und vendor/… ein ?v=<Kennung>; solche Adressen darf der Browser
+// ein Jahr behalten (ändert sich die Datei, ändert sich die Kennung). Zweites Öffnen = nur noch die kleine HTML-Seite. Ohne ?v= wie bisher: jedes Mal nachfragen, dank ETag meist nur „304“.
+const PACKBAR = /^(text\/|application\/(json|javascript)|image\/svg)/, _lager = new Map();
+const kennung = (st) => Math.floor(st.mtimeMs).toString(36) + '-' + st.size.toString(36);
+function seiteMitKennung(datei, text) {      // nur eigene Unterpfade; fehlt die Datei, bleibt die Zeile wie sie ist
+  const ordner = path.dirname(datei);
+  return text.replace(/\b(src|href)="((?:src|vendor)\/[A-Za-z0-9_./-]+\.(?:js|css))"/g, (z, art, p) => { if (p.includes('..')) return z; try { return art + '="' + p + '?v=' + kennung(fs.statSync(path.join(ordner, p))) + '"'; } catch (e) { return z; } });
+}
+/** Inhalt aus dem Lager (je Datei + Stand einmal gelesen und gepackt). cb(fehler, { roh, gz, etag }) */
+function ausLager(datei, st, typ, cb) {
+  const html = /^text\/html/.test(typ), k = kennung(st), alt = _lager.get(datei);
+  if (alt && alt.k === k && !html) return cb(null, alt);
+  fs.readFile(datei, (err, roh) => {
+    if (err) return cb(err);
+    if (html) roh = Buffer.from(seiteMitKennung(datei, roh.toString('utf8')), 'utf8');
+    zlib.gzip(roh, { level: 6 }, (e2, gz) => { const e = { k, roh, gz: e2 ? null : gz, etag: '"' + (html ? crypto.createHash('sha1').update(roh).digest('hex').slice(0, 16) : k) + '"' }; if (!html) { if (_lager.size > 600) _lager.clear(); _lager.set(datei, e); } cb(null, e); });
+  });
+}
+
 function httpAntwort(req, res, radOrdner, motorrad) {
   const ende = (code, text) => { res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8', 'X-Content-Type-Options': 'nosniff' }); res.end(req.method === 'HEAD' ? undefined : text); };
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.setHeader('Allow', 'GET, HEAD'); return ende(405, 'Nicht erlaubt'); }
@@ -193,6 +213,14 @@ function httpAntwort(req, res, radOrdner, motorrad) {
     if (err || !st.isFile()) return ende(404, 'Nicht gefunden');
     const typ = MIME[path.extname(datei).toLowerCase()];
     if (!typ) return ende(404, 'Nicht gefunden');
+    if (PACKBAR.test(typ) && st.size < 8e6) return ausLager(datei, st, typ, (e, d) => {
+      if (e) return ende(404, 'Nicht gefunden');
+      const v = (/[?&]v=([a-z0-9-]+)/.exec(req.url || '') || [])[1], gz = d.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || ''), inhalt = gz ? d.gz : d.roh;
+      const kopf = { 'Content-Type': typ, 'Cache-Control': v && v === d.k ? 'public, max-age=31536000, immutable' : 'no-cache', ETag: d.etag, Vary: 'Accept-Encoding', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
+      if (req.headers['if-none-match'] === d.etag) { res.writeHead(304, kopf); return res.end(); }
+      if (gz) kopf['Content-Encoding'] = 'gzip'; kopf['Content-Length'] = inhalt.length;
+      res.writeHead(200, kopf); res.end(req.method === 'HEAD' ? undefined : inhalt);
+    });
     res.writeHead(200, { 'Content-Type': typ, 'Content-Length': st.size, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer' });
     if (req.method === 'HEAD') return res.end();
