@@ -17,13 +17,14 @@
   const R = window.Rennspiel;
   if (!R || !R.Spiel || !R.Menue || typeof THREE === 'undefined') return;
   const MOTO = window.MOTORRAD === true;
-  const SCHLUESSEL = MOTO ? 'motorrad.grafik.v1' : 'rennspiel.grafik.v1';
+  const MONSTER = window.MONSTER === true;      // Monster Show: eigener Speicher, Standard „Schön“ (die Arena ist leicht zu zeichnen)
+  const SCHLUESSEL = MONSTER ? 'monster.grafik.v1' : MOTO ? 'motorrad.grafik.v1' : 'rennspiel.grafik.v1';
   const STUFEN = ['normal', 'schoen', 'ultra'];
   const NAMEN = { normal: 'Normal', schoen: 'Schön', ultra: 'Ultra' };
 
   function laden() {
     try { const s = window.localStorage.getItem(SCHLUESSEL); if (STUFEN.includes(s)) return s; } catch (e) { /* kein localStorage */ }
-    return 'normal';
+    return MONSTER ? 'schoen' : 'normal';
   }
   function speichern(s) { try { window.localStorage.setItem(SCHLUESSEL, s); } catch (e) { /* egal */ } }
 
@@ -137,7 +138,7 @@
 
   function matVeredeln(st, orig, name, stufe) {
     const k = orig; let m = st.mats.get(k); if (m) return m;
-    const schoen = stufe === 'schoen', ei = schoen ? 0.45 : 0.55;
+    const schoen = stufe === 'schoen', ei = MONSTER ? (schoen ? 0.3 : 0.26) : schoen ? 0.45 : 0.55;
     const gemeinsam = { envMap: st.envTex, envMapIntensity: orig.vertexColors ? ei : name === 'rad' ? 0.15 : name === 'felge' ? ei * 1.5 : ei * 0.5, side: orig.side };
     if (orig.vertexColors) {
       Object.assign(gemeinsam, { vertexColors: true, roughness: 1, metalness: 1 });
@@ -146,7 +147,7 @@
       Object.assign(gemeinsam, { color: orig.color.clone().multiplyScalar(0.8), roughness: c[1], metalness: c[0] });
     }
     if (schoen) m = new THREE.MeshStandardMaterial(gemeinsam);
-    else m = new THREE.MeshPhysicalMaterial(Object.assign(gemeinsam, { clearcoat: 0.7, clearcoatRoughness: 0.05 }));
+    else m = new THREE.MeshPhysicalMaterial(Object.assign(gemeinsam, { clearcoat: MONSTER ? 0.35 : 0.7, clearcoatRoughness: 0.05 }));
     if (orig.vertexColors) pbrEinhaengen(m);
     st.mats.set(k, m); st.erzeugt.set(m, orig);
     return m;

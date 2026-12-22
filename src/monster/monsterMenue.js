@@ -12,7 +12,8 @@
 .mm-wahl{display:flex;gap:2vw;width:100%;justify-content:center}.mm-seite{flex:0 1 46vw;background:rgba(27,32,54,.9);border-radius:1em;padding:.7em 1em}.mm-kopf{display:flex;align-items:center;justify-content:space-between;margin-bottom:.5em}.mm-kopf span{font-size:1.3em}
 .mm-kopf button{padding:.15em .6em}.mm-kopf kbd,.mm-hilfe kbd{font:inherit;font-size:.85em;color:#ffd23a;text-shadow:none;background:#111527;border:.08em solid #59659a;border-radius:.3em;padding:.05em .4em}
 .mm-trucks{display:grid;grid-template-columns:repeat(4,1fr);gap:.5em}.mm-truck{padding:.3em!important;display:flex;flex-direction:column;align-items:center;min-width:0}.mm-truck img{width:100%;aspect-ratio:16/11;object-fit:contain}.mm-truck.an{background:var(--f)!important;border-color:#fff!important}
-.mm .mm-los{font-size:clamp(22px,5vh,52px);padding:.22em 1.4em;background:#2fa84a;border-color:#fff}.mm-hilfe{font-weight:700;text-align:center;font-size:.92em}
+.mm .mm-los{font-size:clamp(22px,5vh,52px);padding:.22em 1.4em;background:#2fa84a;border-color:#fff}.mm-unten{display:flex;align-items:center;justify-content:center;gap:1.6em;flex-wrap:wrap}.mm-grafik{display:flex;align-items:center;gap:.35em;background:rgba(27,32,54,.9);border-radius:.8em;padding:.4em .7em}.mm-grafik kbd{font:inherit;font-size:.85em;color:#ffd23a;background:#111527;border:.08em solid #59659a;border-radius:.3em;padding:.05em .4em}.mm-grafik button{padding:.3em .7em}
+.mm-hilfe{font-weight:700;text-align:center;font-size:.92em}
 .mo-knoepfe{display:flex;gap:.8em;justify-content:center}#mo-karte button:first-child{background:#2fa84a;border-color:#fff}@media (orientation:portrait){.mm-wahl{flex-direction:column}.mm-seite{flex:none}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -32,7 +33,7 @@
   function pruefen(e) { if (!e) return; if (!Array.isArray(e.autoIds)) e.autoIds = []; [0, 1].forEach((i) => { if (!T.some((t) => t.id === e.autoIds[i])) e.autoIds[i] = T[i].id; }); }
 
   P.zeigen = function () {
-    this.sichtbar = true; this.wurzel.style.display = ''; pruefen(this.e); Object.assign(this.e, M.EINST); this.spiel.menueHintergrund(M.arena.id); this.zeichnen();
+    this.sichtbar = true; this.wurzel.style.display = ''; pruefen(this.e); Object.assign(this.e, M.EINST); this.spiel.menueHintergrund(M.arena.id); if (R.Grafik) R.Grafik.setzen(R.Grafik.stufe); this.zeichnen();
   };
   P.verstecken = function () { this.sichtbar = false; this.wurzel.style.display = 'none'; };
   P.zeichnen = function () {
@@ -41,20 +42,23 @@
       T.map((t) => `<button class="mm-truck${e.autoIds[i] === t.id ? ' an' : ''}" style="--f:#${t.farbe.toString(16).padStart(6, '0')}" data-a="truck:${i}:${t.id}">${b[t.id] ? `<img alt="" src="${b[t.id]}">` : t.emoji}${t.name}</button>`).join('') + `</div></div>`;
     this.wurzel.className = 'overlay menue mm';
     this.wurzel.innerHTML = `<h1>Jonas Monster Show</h1><div class="mm-zahl"><button data-a="zahl:solo" class="${zwei ? '' : 'an'}">1 Spieler</button><button data-a="zahl:zwei" class="${zwei ? 'an' : ''}">2 Spieler</button></div>` +
-      `<div class="mm-wahl">${zwei ? (R.config.tasten.zweiLinks === 1 ? seite(1) + seite(0) : seite(0) + seite(1)) : seite(0)}</div><button class="mm-los" data-a="los">Los geht’s!</button>` +
+      `<div class="mm-wahl">${zwei ? (R.config.tasten.zweiLinks === 1 ? seite(1) + seite(0) : seite(0) + seite(1)) : seite(0)}</div><div class="mm-unten"><button class="mm-los" data-a="los">Los geht’s!</button>${grafik()}</div>` +
       `<div class="mm-hilfe">Fahr Autos platt, spring über die Rampen, sammel Punkte. In der Luft: ${zwei ? 'links <kbd>⇧ links</kbd>, rechts <kbd>⇧ rechts</kbd>' : '<kbd>⇧ Umschalt</kbd>'} = Backflip, mit Lenken = Fassrolle.</div>`;
   };
+  /** Drei Grafik-Stufen nebeneinander (src/grafik/, Taste G schaltet weiter). */
+  function grafik() { const G = R.Grafik; return G ? `<div class="mm-grafik" role="group" aria-label="Grafik"><span>Grafik <kbd>G</kbd></span>${G.STUFEN.map((s) => `<button data-a="grafik:${s}" class="${G.stufe === s ? 'an' : ''}">${G.NAMEN[s]}</button>`).join('')}</div>` : ''; }
   const blaettern = (l, x, d) => l[(l.indexOf(x) + d + l.length) % l.length];
   P.aktion = function (a) {
     const [was, i, id] = a.split(':'), e = this.e;
     if (was === 'los') { this.spiel.rennenStarten(); return; }
-    if (was === 'zahl') e.modus = i; else if (was === 'truck') e.autoIds[+i] = id; else if (was === 'name') name(e, +i, 1);
+    if (was === 'grafik') R.Grafik.setzen(i); else if (was === 'zahl') e.modus = i; else if (was === 'truck') e.autoIds[+i] = id; else if (was === 'name') name(e, +i, 1);
     this.zeichnen();
   };
   function name(e, i, d) { const l = R.config.fahrer.map((f) => f.name); let n = blaettern(l, e.fahrer[i], d); if (n === e.fahrer[1 - i]) n = blaettern(l, n, d); e.fahrer[i] = n; }
   P.taste = function (c) {
     const e = this.e, S = R.config.tasten.spieler;
     if (R.config.tasten.bestaetigen.includes(c)) { this.aktion('los'); return; }
+    if (c === 'KeyG' && R.Grafik) { R.Grafik.weiter(); this.zeichnen(); return; }
     if (c === 'Digit1' || c === 'Digit2') { this.aktion('zahl:' + (c === 'Digit1' ? 'solo' : 'zwei')); return; }
     for (let i = 0; i < 2; i++) { const t = S[i], sp = e.modus === 'zwei' ? i : 0; if (c === t.links || c === t.rechts) { e.autoIds[sp] = blaettern(T.map((x) => x.id), e.autoIds[sp], c === t.links ? -1 : 1); this.zeichnen(); } else if (c === t.gas || c === t.bremse) { name(e, sp, c === t.gas ? 1 : -1); this.zeichnen(); } }
   };

@@ -65,7 +65,7 @@
   }
   M.Bau = Bau;
 
-  const WEISS = 0xffffff, SCHWARZ = 0x17181c, GLAS = 0x1f3550, CHROM = 0xc9d0d8, GUMMI = 0x24262b;
+  const WEISS = 0xffffff, SCHWARZ = 0x17181a, GLAS = 0x2c3c4c, CHROM = 0xc9ced6, GUMMI = 0x23262d;
   /** Auge: weiß mit schwarzer Pupille, schaut nach vorn. */
   function augen(b, x, y, z, r, iris) { b.paar((s) => { b.kugel(WEISS, r, s * x, y, z); b.kugel(iris || SCHWARZ, r * 0.55, s * x * 1.04, y + r * 0.05, z - r * 0.66); }); }
   function zaehne(b, n, breite, y, z, h, runter) { for (let i = 0; i < n; i++) b.kegel(WEISS, 0.11, h, -breite / 2 + breite * (i + 0.5) / n, y, z, runter ? Math.PI : 0, 0, 0, 5); }
@@ -128,7 +128,7 @@
   function rad(felge) {
     const b = new Bau(), r = MASS.radRadius, w = MASS.radBreite;
     b.rohr(GUMMI, r * 0.93, w, 0, 0, 0, 0, 0, Math.PI / 2, 18);
-    for (let i = 0; i < 14; i++) { const a = (i / 14) * 2 * Math.PI; b.paar((s) => b.box(0x33363d, w * 0.46, 0.2, 0.2, s * w * 0.26, Math.cos(a + s * 0.11) * r * 0.93, Math.sin(a + s * 0.11) * r * 0.93, a + s * 0.11)); }
+    for (let i = 0; i < 14; i++) { const a = (i / 14) * 2 * Math.PI; b.paar((s) => b.box(0x2c2e33, w * 0.46, 0.2, 0.2, s * w * 0.26, Math.cos(a + s * 0.11) * r * 0.93, Math.sin(a + s * 0.11) * r * 0.93, a + s * 0.11)); }
     b.paar((s) => { b.rohr(felge, r * 0.56, 0.05, s * w * 0.5, 0, 0, 0, 0, Math.PI / 2, 14); b.rohr(CHROM, r * 0.2, 0.12, s * w * 0.53, 0, 0, 0, 0, Math.PI / 2, 8); for (let i = 0; i < 5; i++) { const a = i / 5 * 2 * Math.PI; b.box(SCHWARZ, 0.03, 0.26, 0.14, s * w * 0.535, Math.cos(a) * r * 0.37, Math.sin(a) * r * 0.37, a); } });
     return b.geo();
   }

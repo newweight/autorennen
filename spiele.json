@@ -344,7 +344,8 @@
     "src/grafik/grafik.js",
     "src/grafik/umgebung.js",
     "src/grafik/effekte.js",
-    "src/monster/monsterStart.js"
+    "src/monster/monsterStart.js",
+    "src/monster/monsterGrafik.js"
    ]
   },
   "radwelt": {

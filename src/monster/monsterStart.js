@@ -25,7 +25,7 @@
     this.szene.children.forEach((o) => { if (!o.isLight) o.visible = false; });
     st.saeulen = []; st.pflanzenKollider = []; st.radBodenPose = undefined; st.abseitsGewicht = undefined;
     const abfrage = st.abfrage.bind(st); st.abfrage = (x, z) => { const n = abfrage(x, z, -1); n.untergrund = 'strasse'; return n; };      // quer durch die Mitte fahren: immer der wirklich nächste Punkt
-    st.hoeheAn = () => 0;
+    st.hoeheAn = () => 0; st.bodenHoehe = undefined;      // kein Gras (läge unter den Rängen)
     const gras = new THREE.Mesh(new THREE.CircleGeometry(700, 40), new THREE.MeshLambertMaterial({ color: 0x5f9a45 })); gras.rotation.x = -Math.PI / 2; gras.position.set(A.mx, -0.05, A.mz); this.szene.add(gras);
     this.monsterWelt = M.welt.bauen(); this.szene.add(this.monsterWelt.gruppe);
     M.show = null;
@@ -93,6 +93,7 @@
     const ton = R.Audio, W = sp.monsterWelt, liste = w.ereignisse; w.ereignisse = [];
     const krach = (staerke) => { try { if (ton) { ton.kollision(staerke); ton._bereit && ton._bereit() && ton._stoss(0.35, 0.5, 'lowpass', 900, 120, 0.8); } } catch (e) { /* nur Ton */ } };
     for (const e of liste) {
+      if (M.effekt) { try { M.effekt(sp, w, e); } catch (x) { /* nur Optik */ } }
       const kam = e.nr !== undefined ? sp.kameras[e.nr] : null;
       if (e.art === 'platt') { krach(e.luft ? 12 : 8); M.welt.truemmer(W, w.autos[e.auto], w.autos[e.auto].typ === 'bus' ? 26 : 12); W.jubel = 1.6; if (kam) kam.wackeln(e.luft ? 9 : 5);
         blase(e.nr, (e.luft ? '💥 Volltreffer! ' : '💥 Platt! ') + '+' + e.punkte, e.combo); }

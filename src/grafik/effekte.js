@@ -397,6 +397,8 @@
   G.Effekte = {
     PARAM,
     zaehler: (sp) => (sp && sp._g4 ? { add: sp._g4.add.aktiv, norm: sp._g4.norm.aktiv, tropfen: sp._g4.tr ? sp._g4.tr.length : 0, ringe: sp._g4.ringe ? sp._g4.ringe.length : 0, funken: sp._g4.zahl.funken, puff: sp._g4.zahl.puff, brand: sp._g4.brand ? sp._g4.brand.length : 0 } : null),
+    /** Ein Partikel im gemeinsamen System anlegen (nur Schön/Ultra, sonst ohne Wirkung); a = Argumente von emit() ab x. Genutzt von src/monster/monsterGrafik.js. */
+    teilchen: (sp, additiv, a) => { const st = sp && sp._g4; if (st && st.aktiv) emit(additiv ? st.add : st.norm, ...a); },
     /** Prüfhilfen (nur Schön/Ultra): Effekt an Fahrzeug nr auslösen. */
     ausloesen: (sp, art, nr, staerke) => {
       const st = sp && sp._g4; if (!st) return false;

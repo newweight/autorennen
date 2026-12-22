@@ -51,17 +51,17 @@
     const tex = bodenTextur(), fest = (m) => { g.add(m); return m; };
     // Boden (deckt das Streckenband ab) und dunkler Ring darum
     const bg = new THREE.ShapeGeometry(stadion(A.wand + 0.6), 40); bg.rotateX(-Math.PI / 2); { const p = bg.attributes.position, uv = bg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 9, p.getZ(i) / 9); }
-    fest(new THREE.Mesh(bg, new THREE.MeshLambertMaterial({ map: tex }))).position.y = 0.16;
-    A.huegel.forEach((H) => { fest(huegelNetz(H, tex)).position.y = 0.16; });
+    const erde = [fest(new THREE.Mesh(bg, new THREE.MeshLambertMaterial({ map: tex })))]; erde[0].position.y = 0.16;
+    A.huegel.forEach((H) => { const m = fest(huegelNetz(H, tex)); m.position.y = 0.16; erde.push(m); });
     // Bande (bunte Blöcke), Rang mit Zuschauern, Flutlicht
     const b = new Bau(), n = 84, pk = umfang(A.wand + 1.0, n), bunt = [0xe23b2e, 0xffffff, 0x2f6fe0, 0xffd02a];
     pk.forEach((q, i) => { const w = pk[(i + 1) % n], l = q.distanceTo(w); b.box(bunt[i % 4], 0.9, 1.5, l + 0.05, (q.x + w.x) / 2, 0.75, -(q.y + w.y) / 2, 0, Math.atan2(w.x - q.x, -(w.y - q.y)), 0); });
     for (let r = 0; r < 5; r++) { const R0 = A.wand + 5 + r * 3.0, m = 72, ring = umfang(R0, m); ring.forEach((q, i) => { const w = ring[(i + 1) % m], l = q.distanceTo(w); b.box(r % 2 ? 0x46506a : 0x3a4358, 3.1, 1.3 + r * 1.35, l + 0.15, (q.x + w.x) / 2, (1.3 + r * 1.35) / 2, -(q.y + w.y) / 2, 0, Math.atan2(w.x - q.x, -(w.y - q.y)), 0); }); }
     umfang(A.wand + 24, 10).forEach((q) => { b.rohr(0x8a929c, 0.45, 22, q.x, 11, -q.y, 0, 0, 0, 8); const k = Math.atan2(q.x, -q.y); b.box(0x59616b, 7, 3, 0.6, q.x, 22.5, -q.y, 0, k, 0); for (let i = 0; i < 4; i++) b.box(0xfffbe0, 1.3, 2.2, 0.8, q.x + Math.cos(k) * (i - 1.5) * 1.65, 22.5, -q.y - Math.sin(k) * (i - 1.5) * 1.65, 0, k, 0); });
-    fest(new THREE.Mesh(b.geo(), new THREE.MeshLambertMaterial({ vertexColors: true })));
+    const rang = fest(new THREE.Mesh(b.geo(), new THREE.MeshLambertMaterial({ vertexColors: true })));
     // Zuschauer: ein Instanz-Mesh, hüpfen gemeinsam in vier Gruppen
     const leute = []; for (let r = 0; r < 5; r++) { const m = 150 + r * 8; umfang(A.wand + 5 + r * 3.0, m).forEach((q, i) => { if (wahl(i * 7 + r * 977) > 0.16) leute.push([q.x, 1.3 + r * 1.35, -q.y]); }); }
-    const lb = new Bau(); lb.box(0xffffff, 0.85, 1.0, 0.55, 0, 0.5, 0); lb.kugel(0xf0c49a, 0.32, 0, 1.3, 0);
+    const lb = new Bau(); lb.box(0xffffff, 0.85, 1.0, 0.55, 0, 0.5, 0); lb.add(new THREE.SphereGeometry(0.32, 8, 6), 0xf0c49a, 0, 1.3, 0);
     const pub = new THREE.InstancedMesh(lb.geo(), new THREE.MeshLambertMaterial({ vertexColors: true }), leute.length), mt = new THREE.Matrix4(), farbe = new THREE.Color();
     leute.forEach((q, i) => { mt.makeTranslation(q[0], q[1], q[2]); pub.setMatrixAt(i, mt); pub.setColorAt(i, farbe.setHSL(wahl(i + 31), 0.7, 0.6)); }); pub.frustumCulled = false; g.add(pub);
     g.traverse((o) => { if (o !== g && !o.isInstancedMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
@@ -69,7 +69,7 @@
     // Schrottautos + Trümmer
     const autos = {}; Object.keys(A.typen).forEach((t) => { const nr = A.autos.map((a, i) => (a[0] === t ? i : -1)).filter((i) => i >= 0), im = new THREE.InstancedMesh(schrott(t), new THREE.MeshLambertMaterial({ vertexColors: true }), nr.length); im.frustumCulled = false; nr.forEach((i, j) => im.setColorAt(j, farbe.set(t === 'bus' ? [0xffc21a, 0xff7a2a][j % 2] : LACK[i % LACK.length]))); im.userData.nr = nr; g.add(im); autos[t] = im; });
     const tr = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.12, 0.26), new THREE.MeshLambertMaterial({ color: 0xffffff }), 90); tr.frustumCulled = false; for (let i = 0; i < 90; i++) { mt.makeScale(0, 0, 0); tr.setMatrixAt(i, mt); tr.setColorAt(i, farbe.setHex(0xffffff)); } g.add(tr);
-    return { gruppe: g, pub, leute, autos, tr, teile: Array.from({ length: 90 }, () => ({ t: 0 })), naechstes: 0, jubel: 0, zeit: 0, _pt: 0 };
+    return { gruppe: g, erde, rang, pub, leute, autos, tr, teile: Array.from({ length: 90 }, () => ({ t: 0 })), naechstes: 0, jubel: 0, zeit: 0, _pt: 0 };
   }
 
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _f = new THREE.Color();
