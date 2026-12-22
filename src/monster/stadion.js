@@ -39,11 +39,12 @@
     A.start.forEach((q) => { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 0.35; g.strokeRect(q[0] - 2.7, q[1] - 4.4, 5.4, 8.8); });
     makroTex = new THREE.CanvasTexture(c); makroTex.anisotropy = 4; makroTex.dispose = function () { /* über alle Shows wiederverwendet */ }; return makroTex;
   }
+  M.erdWetter = { schnee: { value: 0 }, nass: { value: 0 } };      // Stadion: Schnee liegt, nasse Erde ist dunkel (monsterStart.js setzt es)
   /** Material der Erde bekommt das Großbild (Lage in Arena-Koordinaten). */
   function erdig(mat) {
-    const t = makro(); mat.onBeforeCompile = (s) => { s.uniforms.uGross = { value: t };
+    const t = makro(); mat.onBeforeCompile = (s) => { s.uniforms.uGross = { value: t }; s.uniforms.uSchnee = M.erdWetter.schnee; s.uniforms.uNass = M.erdWetter.nass;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGross;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGross = vec2(position.x / ' + BX + '.0 + 0.5, 0.5 - position.z / ' + BZ + '.0);');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vGross;\nuniform sampler2D uGross;').replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 q = texture2D(uGross, vGross).rgb * 2.0; diffuseColor.rgb *= (q * q * 0.35 + q * 0.65) * 1.22; }'); }; mat.customProgramCacheKey = () => 'monster-erde'; return mat;
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vGross;\nuniform sampler2D uGross; uniform float uSchnee; uniform float uNass;').replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 q = texture2D(uGross, vGross).rgb * 2.0; diffuseColor.rgb *= (q * q * 0.35 + q * 0.65) * 1.22; diffuseColor.rgb *= 1.0 - 0.42 * uNass; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.87, 0.93), uSchnee * smoothstep(0.55, 1.05, dot(q, vec3(0.333)) + 0.25)); }'); }; mat.customProgramCacheKey = () => 'monster-erde'; return mat;
   }
   function bodenNetz() {
     const s = new THREE.Shape(); s.absarc(0, A.halb, W0 + 0.8, 0, Math.PI, false); s.absarc(0, -A.halb, W0 + 0.8, Math.PI, 2 * Math.PI, false);

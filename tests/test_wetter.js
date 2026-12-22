@@ -17,10 +17,10 @@ const nah = (a, b, e) => Math.abs(a - b) < (e || 1e-9);
 }
 // 2) Umwelt-Faktoren je Wetter (Vorgabe)
 {
-  const soll = { regen: [0.85, 0.8], hagel: [0.75, 0.7], schnee: [0.6, 0.6], nebel: [1, 1], sandsturm: [0.9, 0.9], klar: [1, 1] };
+  const soll = { regen: [0.8, 0.72, 0.8], hagel: [0.7, 0.6, 0.7], schnee: [0.55, 0.5, 0.55], nebel: [1, 1, 1], sandsturm: [0.88, 0.85, 0.85], klar: [1, 1, 1] };
   Object.keys(soll).forEach((art) => {
     const u = W.umweltAus({ wetter: art, windStaerke: 0, windRichtung: 0 });
-    pruefe('Faktoren ' + art, u.gripFaktor === soll[art][0] && u.bremsFaktor === soll[art][1], u.gripFaktor + ' / ' + u.bremsFaktor);
+    pruefe('Faktoren ' + art, u.gripFaktor === soll[art][0] && u.bremsFaktor === soll[art][1] && u.zugFaktor === soll[art][2], u.gripFaktor + ' / ' + u.bremsFaktor + ' / ' + u.zugFaktor);
   });
 }
 // 3) Erlaubte Wetter je Jahreszeit/Thema
@@ -106,6 +106,18 @@ const nah = (a, b, e) => Math.abs(a - b) < (e || 1e-9);
   pruefe('Gegenwind 5: Endtempo ≈ −15 %', nah(gegen / vMax, 0.85, 0.01), (gegen * 3.6).toFixed(1) + ' km/h');
   pruefe('Gegenwind 1: Endtempo ≈ −3 %', nah(gegen1 / vMax, 0.97, 0.01), (gegen1 * 3.6).toFixed(1) + ' km/h');
   pruefe('Kein Wind: Endtempo = vMax', nah(ohne / vMax, 1, 0.01), (ohne * 3.6).toFixed(1) + ' km/h');
+}
+// 6b) 22.12.: Beschleunigen, Bremsen, Kurve je Wetter; Wind schiebt/bremst; Hagel rüttelt; klar = unverändert
+{
+  const mess = (art, st, ri) => { const u = art ? W.umweltAus({ wetter: art, windStaerke: st || 0, windRichtung: ri || 0 }) : undefined, dt = 1 / 60; let v = new R.Vehicle({}), t = 0, s = 0, q = 0; while (v.vLaengs < 100 / 3.6 && t < 60) { v.schritt(dt, { gas: 1, bremse: 0, lenkung: 0 }, undefined, u); t += dt; q = Math.max(q, Math.abs(v.vQuer)); }
+    v = new R.Vehicle({}); v.vLaengs = 100 / 3.6; while (v.vLaengs > 0 && s < 999) { const z = v.z; v.schritt(dt, { gas: 0, bremse: 1, lenkung: 0 }, undefined, u); s += Math.abs(v.z - z); } v = new R.Vehicle({}); v.vLaengs = 35; for (let i = 0; i < 90; i++) v.schritt(dt, { gas: 0.5, bremse: 0, lenkung: 1 }, undefined, u); return { t, s, k: Math.abs(v.heading), q }; };
+  const o = mess(null), kl = mess('klar'), r = mess('regen'), s = mess('schnee'), h = mess('hagel'), g = mess('klar', 5, Math.PI), m = mess('klar', 5, 0), i = (x) => `0–100 ${x.t.toFixed(2)} s, Bremsweg ${x.s.toFixed(0)} m, Kurve ${(x.k * 57.3).toFixed(0)}°`;
+  pruefe('klar = ohne Umwelt (bitgleich)', JSON.stringify(o) === JSON.stringify(kl), i(o));
+  pruefe('Regen: langsamer beschleunigen, länger bremsen, weiter in der Kurve', r.t > o.t * 1.12 && r.s > o.s * 1.25 && r.k < o.k * 0.92, i(r));
+  pruefe('Hagel schlimmer als Regen, Schnee am schlimmsten', h.t > r.t && s.t > h.t && h.s > r.s && s.s > h.s && h.k < r.k && s.k < h.k, i(h) + ' | ' + i(s));
+  pruefe('Schnee: mindestens 1,5× so lange auf 100 und 1,8× Bremsweg', s.t > o.t * 1.5 && s.s > o.s * 1.8);
+  pruefe('Hagel rüttelt (seitlich), klar nicht', h.q > 0.05 && o.q === 0, h.q.toFixed(2) + ' m/s');
+  pruefe('Gegenwind: langsamer beschleunigen, kürzer bremsen; Rückenwind umgekehrt', g.t > o.t * 1.08 && g.s < o.s && m.t < o.t * 0.95 && m.s > o.s, i(g) + ' | ' + i(m));
 }
 // 7) Jahreszeit-Daten: Sommer neutral (Standard sieht aus wie bisher)
 {

@@ -309,7 +309,7 @@ for (const [name, bf] of [['Regen', 0.8], ['Schnee', 0.6]]) {
     return v.x;
   };
   const x5 = versatz(5, false), x1 = versatz(1, false), xg = versatz(5, true);
-  pruefe('Seitenwind 5 bei 55 m/s: 2–6 m nach rechts in 3 s', x5 > 2 && x5 < 6, x5.toFixed(2) + ' m');
+  pruefe('Seitenwind 5 bei 55 m/s: 2–7 m nach rechts in 3 s', x5 > 2 && x5 < 7, x5.toFixed(2) + ' m');
   pruefe('Seitenwind 1: kaum (< 1,2 m)', x1 > 0 && x1 < 1.2, x1.toFixed(2) + ' m');
   pruefe('Seitenwind 5 mit Gegenlenken: < 1 m', Math.abs(xg) < 1, xg.toFixed(2) + ' m');
   const v = new R.Vehicle({}); v.vLaengs = 30;

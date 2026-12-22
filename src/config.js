@@ -544,7 +544,8 @@ Rennspiel.config = {
 
   // --- Runde 4: Wetter (Wirkung auf Fahrphysik über vehicle.schritt(dt, s, hilfe, umwelt)) ---
   // gripFaktor: × Haftung (auch Kurventempo/KI-Planung), bremsFaktor: × Bremsverzögerung,
-  // sichtweiteFaktor: × Nebel-Sichtweite, nebelNah: Nebel-Beginn als Anteil der Sichtweite (Standard 0,55),
+  // zugFaktor (22.12.): × Beschleunigung aus dem Stand (Räder drehen durch), zum Höchsttempo hin ausgeblendet; ruettel: Hagelkörner rütteln am Auto.
+  // hinweis: Zeile beim Start. sichtweiteFaktor: × Nebel-Sichtweite, nebelNah: Nebel-Beginn als Anteil der Sichtweite (Standard 0,55),
   // nebelFarbe/himmelMisch: [Farbe, Anteil], lichtFaktor: × Sonne/Himmel, wolkenDecke: graue Wolken, Sonne weg.
   // partikel: { art: 'striche'|'flocken'|'koerner'|'sand'|null, anzahl, tempo m/s, groesse m, farbe }
   // geraeusch: Name für R.Audio.wetter(…) (null = still).
@@ -552,19 +553,19 @@ Rennspiel.config = {
   wetter: {
     klar:      { name: 'Klar',      emoji: '',   gripFaktor: 1,    bremsFaktor: 1,   sichtweiteFaktor: 1,
                  lichtFaktor: 1, wolkenDecke: false, partikel: null, geraeusch: null },
-    regen:     { name: 'Regen',     emoji: '🌧️', gripFaktor: 0.85, bremsFaktor: 0.8, sichtweiteFaktor: 0.7,
+    regen:     { name: 'Regen',     emoji: '🌧️', gripFaktor: 0.8, bremsFaktor: 0.72, zugFaktor: 0.8, hinweis: '🌧️ Nass! Früher bremsen', sichtweiteFaktor: 0.7,
                  himmelMisch: [0x8e99a4, 0.65], nebelFarbe: [0x9aa3ab, 0.7], lichtFaktor: 0.7, wolkenDecke: true,
                  partikel: { art: 'striche', anzahl: 2500, tempo: 19, groesse: 0.55, farbe: 0xd2deea }, geraeusch: 'regen' },
-    schnee:    { name: 'Schnee',    emoji: '❄️', gripFaktor: 0.6,  bremsFaktor: 0.6, sichtweiteFaktor: 0.6,
+    schnee:    { name: 'Schnee',    emoji: '❄️', gripFaktor: 0.55, bremsFaktor: 0.5, zugFaktor: 0.55, hinweis: '❄️ Glatt! Sanft lenken, früh bremsen', sichtweiteFaktor: 0.6,
                  himmelMisch: [0xc4ccd4, 0.6], nebelFarbe: [0xdde3ea, 0.75], lichtFaktor: 0.8, wolkenDecke: true,
                  partikel: { art: 'flocken', anzahl: 1500, tempo: 1.6, groesse: 0.22, farbe: 0xffffff }, geraeusch: 'schnee' },
-    hagel:     { name: 'Hagel',     emoji: '🌨️', gripFaktor: 0.75, bremsFaktor: 0.7, sichtweiteFaktor: 0.75,
+    hagel:     { name: 'Hagel',     emoji: '🌨️', gripFaktor: 0.7, bremsFaktor: 0.6, zugFaktor: 0.7, ruettel: 1, hinweis: '🌨️ Hagel! Es rutscht und rüttelt', sichtweiteFaktor: 0.75,
                  himmelMisch: [0x7d8792, 0.6], nebelFarbe: [0x9aa1a8, 0.6], lichtFaktor: 0.7, wolkenDecke: true,
                  partikel: { art: 'koerner', anzahl: 1200, tempo: 15, groesse: 0.13, farbe: 0xf2f6ff }, geraeusch: 'hagel' },
     nebel:     { name: 'Nebel',     emoji: '🌫️', gripFaktor: 1,    bremsFaktor: 1,   sichtweiteFaktor: 0.38, nebelNah: 0.12,
                  himmelMisch: [0xd0d4d6, 0.75], nebelFarbe: [0xd0d4d6, 0.85], lichtFaktor: 0.82, wolkenDecke: true,
                  partikel: null, geraeusch: null },
-    sandsturm: { name: 'Sandsturm', emoji: '🌪️', gripFaktor: 0.9,  bremsFaktor: 0.9, sichtweiteFaktor: 0.3, nebelNah: 0.05,
+    sandsturm: { name: 'Sandsturm', emoji: '🌪️', gripFaktor: 0.88, bremsFaktor: 0.85, zugFaktor: 0.85, hinweis: '🌪️ Sandsturm! Wenig Sicht', sichtweiteFaktor: 0.3, nebelNah: 0.05,
                  himmelMisch: [0xd9a05a, 0.75], nebelFarbe: [0xd39a55, 0.9], lichtFaktor: 0.8, wolkenDecke: true,
                  partikel: { art: 'sand', anzahl: 3200, tempo: 22, groesse: 0.2, farbe: 0xe6b878 }, geraeusch: 'wind',
                  windMin: 3 },       // Sandsturm ohne Wind wäre seltsam: mindestens Stufe 3
@@ -572,8 +573,9 @@ Rennspiel.config = {
   // Wind: Stärke 0–5 (Standard 0 = aus), Richtung fest je Rennen ('zufall' = aus dem Seed).
   // seitK: seitliche Beschleunigung = seitK · Stufe · Tempo (m/s²), gierK: Drehrate = gierK · Stufe · Tempo (rad/s)
   //   → Stufe 5 bei 200 km/h ohne Gegenlenken ≈ 3–4 m Versatz in 3 s, Stufe 1 ≈ 0,7 m (kaum).
+  // schub (22.12.): Rückenwind schiebt, Gegenwind bremst (m/s² je Stufe, ab Schrittempo) → spürbar beim Beschleunigen UND beim Bremsen.
   // vMaxJeStufe: Gegenwind −3 %, Rückenwind +3 % Höchsttempo je Stufe (Projektion auf die Fahrtrichtung).
-  wind: { staerkeStandard: 0, staerkeMax: 5, richtungStandard: 'zufall', seitK: 0.019, gierK: 0.000036, vMaxJeStufe: 0.03 },
+  wind: { staerkeStandard: 0, staerkeMax: 5, richtungStandard: 'zufall', schub: 0.13, seitK: 0.024, gierK: 0.000036, vMaxJeStufe: 0.03 },
 
   // --- 15.10. (v24): Cabrio-Dach bei Niederschlag (src/cars/dachregel.js, Verdrahtung in main.js physikSchritt; Anleitung: ANLEITUNG.md „Cabrio und Regen“) ---
   // Gilt für jedes Auto mit Verdeck (Katalog form.dach = T-Roc Cabrio) bei Regen, Schnee und Hagel (wie die Scheibenwischer; Nebel/Sandsturm zählen nicht).

@@ -126,6 +126,7 @@
     const w = R.config.wetter[a.wetter] || R.config.wetter.klar;
     const u = ziel || {};
     u.gripFaktor = w.gripFaktor; u.bremsFaktor = w.bremsFaktor;
+    u.zugFaktor = w.zugFaktor === undefined ? 1 : w.zugFaktor; u.ruettel = w.ruettel || 0;
     u.windStaerke = a.windStaerke; u.windRichtung = a.windRichtung;
     u.windX = a.windStaerke ? -Math.sin(a.windRichtung) * a.windStaerke : 0;
     u.windZ = a.windStaerke ? -Math.cos(a.windRichtung) * a.windStaerke : 0;

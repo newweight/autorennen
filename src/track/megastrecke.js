@@ -348,7 +348,7 @@
       sonnenHoehe: jz.sonnenHoehe === undefined ? null : jz.sonnenHoehe,
       bodenMisch: jz.bodenMisch || null, randSchnee: !!jz.randSchnee,
       decke: !!w.wolkenDecke, art,
-      grip: w.gripFaktor === undefined ? 1 : w.gripFaktor, brems: w.bremsFaktor === undefined ? 1 : w.bremsFaktor,
+      grip: w.gripFaktor === undefined ? 1 : w.gripFaktor, brems: w.bremsFaktor === undefined ? 1 : w.bremsFaktor, zug: w.zugFaktor === undefined ? 1 : w.zugFaktor, ruettel: w.ruettel || 0,
       emoji: (jz.emoji || '') + (w.emoji || ''), name: (jz.name || '') + (w.name && zone.wetter !== 'klar' ? ' · ' + w.name : ''),
       boden: th.boden !== undefined ? th.boden : 0x5f9e3a, boden2: th.boden2,
     });
@@ -486,7 +486,7 @@
         const n = st.spline.naechster(v.x, v.z, v._megaIdx === undefined ? -1 : v._megaIdx);
         v._megaIdx = n.index;
         const p = profilBei(this.zonen, n.s, this._pTmp || (this._pTmp = {}));
-        u.gripFaktor = mix(p, (e) => e.grip); u.bremsFaktor = mix(p, (e) => e.brems);
+        u.gripFaktor = mix(p, (e) => e.grip); u.bremsFaktor = mix(p, (e) => e.brems); u.zugFaktor = mix(p, (e) => e.zug); u.ruettel = mix(p, (e) => e.ruettel);
         return u;
       }
 

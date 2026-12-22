@@ -211,6 +211,7 @@
       this.aBrems = BREMS_ANTEIL * (vehicle.daten.bremsen || 20) * this.bremsSpaeter;
       this.profil = Driver.tempoProfil(strecke, vehicle, { aBrems: this.aBrems, innen: this.innenSchneiden });
 
+      this._wG = this._wB = 1;      // Wetterstand des Plans (siehe _wetterPlan)
       this.zufall = mulberry32(seedZahl(opt.seed));
       // Wer innen schneidet, fährt sonst auf der Ideallinie (nur kleiner Seed-Versatz)
       this.versatzBasis = (this.zufall() * 2 - 1) * VERSATZ_MAX * (this.innenSchneiden ? 0.3 : 1);
@@ -483,6 +484,7 @@
     steuerung(dt, umfeld) {
       const u = umfeld || {};
       const v = this.vehicle, sp = this.spline, strecke = this.strecke;
+      if (v.umweltGrip !== this._wG || v.umweltBrems !== this._wB) this._wetterPlan();
       // W4-J: an einer niveaugleichen Kreuzung mit Index-Kontinuität (eigener Abschnitt bleibt)
       const kreuz = !!(strecke.kreuzungen && strecke.kreuzungen.length && strecke._naechsterKont);
       const n = kreuz ? strecke._naechsterKont(v.x, v.z, this.index) : sp.naechster(v.x, v.z, this.index);
@@ -918,6 +920,14 @@
       const anteil = clamp((Math.abs(d) - GUMMI_TOTZONE) / GUMMI_RAMPE, 0, 1);
       const w = anteil * anteil * (3 - 2 * anteil);  // weich (smoothstep)
       return 1 + (d < 0 ? GUMMI_MAX_HINTEN * this.gummibandHinten : -GUMMI_MAX_VORNE * this.gummiband) * w;
+    }
+
+    /** 22.12.: Wetter (Haftung/Bremsen) in den Fahrplan nehmen: Kurventempo und Bremspunkt. Ohne Wetter nie aktiv. In 5-%-Stufen, damit Zonenübergänge wenig neu rechnen. */
+    _wetterPlan() {
+      const v = this.vehicle, g = Math.max(0.3, Math.round((v.umweltGrip === undefined ? 1 : v.umweltGrip) * 20) / 20), b = Math.max(0.3, Math.round((v.umweltBrems === undefined ? 1 : v.umweltBrems) * 20) / 20);
+      if (g === this._wG && b === this._wB) return;
+      this._wG = g; this._wB = b; this.aBrems = BREMS_ANTEIL * (v.daten.bremsen || 20) * this.bremsSpaeter * Math.min(1, b);
+      const merk = v.umweltGrip; v.umweltGrip = g; this.profil = Driver.tempoProfil(this.strecke, v, { aBrems: this.aBrems, innen: this.innenSchneiden }); v.umweltGrip = merk;
     }
 
     /**

@@ -506,7 +506,9 @@
       this.rennen.bei('fertig', () => this.rennenFertig());
       if (R.Feuerwerk) R.Feuerwerk.verbinden(this);   // v28 W8: Feuerwerk an Start/Ziel, wenn ein Spieler Erster wird (world/feuerwerk.js)
       if (elim) this.rennen.bei('raus', (t) => this._ausgeschieden(t));   // Runde 6 (W3-F)
-      if (this.wetter) { this.wetter.partikelBauen(this.kameras.length); this.huds.forEach(h => h.wetterSetzen && h.wetterSetzen(this.wetter)); }
+      if (this.wetter) { this.wetter.partikelBauen(this.kameras.length); this.huds.forEach(h => h.wetterSetzen && h.wetterSetzen(this.wetter));
+        const wh = !this.wetter.mega && ((R.config.wetter[this.wetter.wetterArt] || {}).hinweis || (this.wetter.windStaerke >= 3 ? '💨 Starker Wind! Gegenlenken' : ''));      // 22.12.: sagen, was das Wetter macht
+        if (wh) this.huds.forEach(h => h.meldung && h.meldung(wh, 3800)); }
       // Runde 4: Gesundheitsbalken (HUD i gehört zu Fahrzeug i – Spieler stehen vorne); aus = versteckt
       this.huds.forEach((h, i) => h.schadenSetzen && h.schadenSetzen(this.schaden, i));
       this.huds.forEach((h, i) => h.werkstattSetzen && h.werkstattSetzen(this.werkstatt, i));   // 14.10. (v18)

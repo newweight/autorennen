@@ -143,7 +143,7 @@
         }
       }
       if (hilfe.bremshilfe > 0 && vorwaerts && hilfe.zieltempo > 0) {
-        const grenze = hilfe.zieltempo * 1.1 + 1.5;            // "deutlich" überschritten
+        const grenze = hilfe.zieltempo * (this.umweltGrip < 1 ? Math.sqrt(this.umweltGrip) : 1) * 1.1 + 1.5;            // "deutlich" überschritten
         const zuViel = this.vLaengs - grenze;
         if (zuViel > 0) {
           // Runde 3: kräftiger als vorher (höhere Tempi, längere Bremswege)
@@ -180,6 +180,8 @@
       // Runde 4: Wetter wirkt auf die Haftung (auch drehrateMax/querBeschleunigungMax über gripGesamt)
       this.umweltGrip = umwelt && umwelt.gripFaktor !== undefined ? umwelt.gripFaktor : 1;
       const bremsFaktor = umwelt && umwelt.bremsFaktor !== undefined ? umwelt.bremsFaktor : 1;
+      this.umweltBrems = bremsFaktor;      // für die KI-Planung (ai/driver.js)
+      const zugFaktor = umwelt && umwelt.zugFaktor !== undefined ? umwelt.zugFaktor : 1;      // 22.12.: Regen/Schnee/Hagel: Räder drehen beim Beschleunigen durch
       // Wind relativ zum Auto (Stufen): seit > 0 = weht nach rechts, laengs > 0 = Rückenwind
       let windSeit = 0, windLaengs = 0;
       if (umwelt && (umwelt.windX || umwelt.windZ)) {
@@ -220,6 +222,7 @@
       const RW = P.rueckwaerts || {};
       if (gas > 0 && this.vLaengs >= -0.5) {
         a += d.beschleunigung * gas * (1 - P.kraftAbfall * Math.max(0, vRel)) * (0.6 + 0.4 * ug.grip);
+        if (zugFaktor < 1) a *= 1 - (1 - zugFaktor) * Math.max(0, 1 - Math.max(0, vRel) * 0.9);
       } else if (gas > 0 && RW.gasBremst) {
         // 15.10. (v23): Gas beim Rückwärtsfahren bremst die Rückwärtsfahrt zügig bis zum Stand (dann fährt das Auto vorwärts). Vorher rollte das Auto
         // auf der Straße noch ≈ 10 s rückwärts weiter (nur 0,6 m/s² Rollwiderstand) und das Gas „ging nicht“.
@@ -244,6 +247,8 @@
       // Runde 5: über der Haftgrenze radieren die Reifen stärker (Untersteuern kostet spürbar Tempo)
       widerstand += (P.lenkung ? P.lenkung.ueberBremsen : 0) * (this._ueberBeschl || 0);
       if (this.vLaengs > 0) a -= widerstand; else if (this.vLaengs < 0) a += Math.min(widerstand, 3);
+
+      if (windLaengs && W.schub && Math.abs(this.vLaengs) > 2) a += W.schub * windLaengs * Math.min(1, (Math.abs(this.vLaengs) - 2) / 8);      // 22.12.: Rückenwind schiebt, Gegenwind bremst
 
       const vAlt = this.vLaengs;
       let vNeu = this.vLaengs + a * dt;
@@ -298,6 +303,8 @@
         this.vQuer += W.seitK * windSeit * this.vLaengs * dt;
         this.heading -= W.gierK * windSeit * this.vLaengs * dt;     // heading kleiner = nach rechts
       }
+      // 22.12.: Hagel rüttelt am Auto (nur Funktion von Ort und Tempo → Server und Browser rechnen gleich)
+      if (umwelt && umwelt.ruettel && this.vLaengs > 5) this.vQuer += umwelt.ruettel * Math.sin(this.x * 0.83 + this.z * 1.27) * Math.sin(this.x * 0.21 - this.z * 0.17) * Math.min(9, this.vLaengs * 0.3) * dt;
       // Runde 6: Drehung nach einem Rempler – Heading dreht, die Bewegung (Welt) bleibt → das Auto rutscht quer
       if (this.drehImpuls) {
         const vw = this.weltGeschwindigkeit();
@@ -409,7 +416,7 @@
       // (gestaucht: der wendige Mini dreht bei vMax nicht weg, der Bus bleibt nicht träge)
       const tA = Math.min(1, t / this.daten.vMax);
       const voll = this.daten.wendigkeit * (0.55 + 0.45 * grip);
-      const arcade = (LK.rateVmax + (LK.rateHalb - LK.rateVmax) * 2 * (1 - tA)) * Math.sqrt(voll / LK.bezug);
+      const arcade = (LK.rateVmax + (LK.rateHalb - LK.rateVmax) * 2 * (1 - tA)) * Math.sqrt(voll / LK.bezug) * (this.umweltGrip < 1 ? 0.2 + 0.8 * this.umweltGrip : 1);      // 22.12.: Nässe/Schnee/Hagel: das Auto schiebt spürbar geradeaus
       return Math.min(langsam, Math.max(haft, arcade));
     }
 

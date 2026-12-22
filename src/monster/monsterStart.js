@@ -28,6 +28,7 @@
     const abfrage = st.abfrage.bind(st); st.abfrage = (x, z) => { const n = abfrage(x, z, -1); n.untergrund = 'strasse'; return n; };      // quer durch die Mitte fahren: immer der wirklich nächste Punkt
     st.hoeheAn = () => 0; st.bodenHoehe = undefined;      // kein Gras (läge unter den Rängen)
     const gras = new THREE.Mesh(new THREE.CircleGeometry(700, 40), new THREE.MeshLambertMaterial({ color: 0x5f9a45 })); gras.rotation.x = -Math.PI / 2; gras.position.set(A.mx, -4.5, A.mz); this.szene.add(gras);
+    { const a = this.wetter && this.wetter.wetterArt; M.erdWetter.schnee.value = a === 'schnee' ? 0.85 : a === 'hagel' ? 0.35 : 0; M.erdWetter.nass.value = a === 'regen' ? 1 : 0; }
     this.monsterWelt = M.welt.bauen(); this.szene.add(this.monsterWelt.gruppe); if (this.szene.fog) { this.szene.fog.near = 230; this.szene.fog.far = 900; }
     // Flutlicht statt Abendsonne: hell und fast weiß, der Himmel bleibt abendlich
     this.szene.children.forEach((o) => { if (o.isDirectionalLight) { o.color.setHex(0xfff6e6); o.intensity = 2.3; } else if (o.isHemisphereLight) { o.color.setHex(0xdfe6ff); o.groundColor.setHex(0x9a7a5c); o.intensity = 1.5; } });

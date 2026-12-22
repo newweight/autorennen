@@ -37,7 +37,7 @@
   function pruefen(e) { if (!e) return; if (!Array.isArray(e.autoIds)) e.autoIds = []; [0, 1].forEach((i) => { if (!T.some((t) => t.id === e.autoIds[i])) e.autoIds[i] = T[i].id; }); }
 
   P.zeigen = function () {
-    this.sichtbar = true; this.wurzel.style.display = ''; pruefen(this.e); Object.assign(this.e, M.EINST); hinten(this); this.zeichnen();
+    this.sichtbar = true; this.wurzel.style.display = ''; pruefen(this.e); Object.assign(this.e, M.EINST, M.wetterEinst()); hinten(this); this.zeichnen();
   };
   // ---------- Strecke wählen: Arena oder eine der Rennstrecken ----------
   const EMO = { wiese: '🌼', wald: '🌲', wueste: '🌵', fantasie: '🎁', dino: '🦕', alpen: '⛄', formel1: '🏁', mond: '🌙', unterwasser: '🐋', regenbogenland: '🌈' };
@@ -54,16 +54,18 @@
       T.map((t) => `<button class="mm-truck${e.autoIds[i] === t.id ? ' an' : ''}" style="--f:#${t.farbe.toString(16).padStart(6, '0')}" data-a="truck:${i}:${t.id}">${b[t.id] ? `<img alt="" src="${b[t.id]}">` : `<span class="mm-warte">${t.emoji}</span>`}${t.name}</button>`).join('') + `</div></div>`;
     this.wurzel.className = 'overlay menue mm';
     this.wurzel.innerHTML = `<h1>Jonas Monster Show</h1><div class="mm-zahl"><button data-a="zahl:solo" class="${zwei ? '' : 'an'}">1 Spieler</button><button data-a="zahl:zwei" class="${zwei ? 'an' : ''}">2 Spieler</button></div>` + ortWahl() +
-      `<div class="mm-wahl">${zwei ? (R.config.tasten.zweiLinks === 1 ? seite(1) + seite(0) : seite(0) + seite(1)) : seite(0)}</div><div class="mm-unten"><button class="mm-los" data-a="los">Los geht’s!</button>${grafik()}<a class="mm-auto" href="Autorennen.html">🏎️ Zum Autorennen</a></div>` +
+      `<div class="mm-wahl">${zwei ? (R.config.tasten.zweiLinks === 1 ? seite(1) + seite(0) : seite(0) + seite(1)) : seite(0)}</div><div class="mm-unten"><button class="mm-los" data-a="los">Los geht’s!</button>${grafik()}${wetterKnoepfe()}<a class="mm-auto" href="Autorennen.html">🏎️ Zum Autorennen</a></div>` +
       `<div class="mm-hilfe">${M.wahl === M.arena.id ? 'Spring über Lava, Wasser und Stacheln! Ramm die anderen und den Robo-Dino. Ist deine Kraft leer, verlierst du ein Leben. 🧰 repariert.' : 'Rennen: Alles darf kaputtgehen! Plattfahren und Tricks geben Turbo.'} In der Luft: ${zwei ? 'links <kbd>⇧ links</kbd>, rechts <kbd>⇧ rechts</kbd>' : '<kbd>⇧ Umschalt</kbd>'} = Backflip, mit Lenken = Fassrolle.</div>`;
   };
+  const wetterKnoepfe = () => `<div class="mm-grafik" role="group" aria-label="Wetter"><span>Wetter <kbd>R</kbd></span>${M.WETTER.map((w) => `<button data-a="wetter:${w[0]}" title="${w[2]}" class="${M.wetterWahl === w[0] ? 'an' : ''}">${w[1]}</button>`).join('')}</div>`;
+  function wetter(m, w) { M.wetterWahl = w; try { localStorage.setItem('monster.wetter', w); } catch (e) { /* egal */ } hinten(m); }
   /** Drei Grafik-Stufen nebeneinander (src/grafik/, Taste G schaltet weiter). */
   function grafik() { const G = R.Grafik; return G ? `<div class="mm-grafik" role="group" aria-label="Grafik"><span>Grafik <kbd>G</kbd></span>${G.STUFEN.map((s) => `<button data-a="grafik:${s}" class="${G.stufe === s ? 'an' : ''}">${G.NAMEN[s]}</button>`).join('')}</div>` : ''; }
   const blaettern = (l, x, d) => l[(l.indexOf(x) + d + l.length) % l.length];
   P.aktion = function (a) {
     const [was, i, id] = a.split(':'), e = this.e;
     if (was === 'los') { this.spiel.rennenStarten(); return; }
-    if (was === 'ort') ort(this, i); else if (was === 'grafik') R.Grafik.setzen(i); else if (was === 'zahl') e.modus = i; else if (was === 'truck') e.autoIds[+i] = id; else if (was === 'name') name(e, +i, 1);
+    if (was === 'ort') ort(this, i); else if (was === 'wetter') wetter(this, i); else if (was === 'grafik') R.Grafik.setzen(i); else if (was === 'zahl') e.modus = i; else if (was === 'truck') e.autoIds[+i] = id; else if (was === 'name') name(e, +i, 1);
     this.zeichnen();
   };
   function name(e, i, d) { const l = R.config.fahrer.map((f) => f.name); let n = blaettern(l, e.fahrer[i], d); if (n === e.fahrer[1 - i]) n = blaettern(l, n, d); e.fahrer[i] = n; }
@@ -71,6 +73,7 @@
     const e = this.e, S = R.config.tasten.spieler;
     if (R.config.tasten.bestaetigen.includes(c)) { this.aktion('los'); return; }
     if (c === 'KeyG' && R.Grafik) { R.Grafik.weiter(); this.zeichnen(); return; }
+    if (c === 'KeyR') { wetter(this, blaettern(M.WETTER.map((x) => x[0]), M.wetterWahl, 1)); this.zeichnen(); return; }
     if (c === 'KeyT') { const l = orte().map((d) => d.id); ort(this, blaettern(l, M.wahl, 1)); this.zeichnen(); return; }
     if (c === 'Digit1' || c === 'Digit2') { this.aktion('zahl:' + (c === 'Digit1' ? 'solo' : 'zwei')); return; }
     for (let i = 0; i < 2; i++) { const t = S[i], sp = e.modus === 'zwei' ? i : 0; if (c === t.links || c === t.rechts) { e.autoIds[sp] = blaettern(T.map((x) => x.id), e.autoIds[sp], c === t.links ? -1 : 1); this.zeichnen(); } else if (c === t.gas || c === t.bremse) { name(e, sp, c === t.gas ? 1 : -1); this.zeichnen(); } }
