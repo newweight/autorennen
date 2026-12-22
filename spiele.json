@@ -374,6 +374,7 @@
     "src/monster/monsterGrafik.js",
     "src/monster/strecken.js",
     "src/monster/turnier.js",
+    "src/monster/monsterTouch.js",
     {"kommentar":"Jonas Werkstatt (22.12.): Aussehen und Tuning für alle Fahrzeuge"},
     "src/pimp/teile.js",
     "src/pimp/halle.js",
