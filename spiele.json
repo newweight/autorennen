@@ -444,6 +444,7 @@
     "src/world/themenS5.js",
     "src/cars/bau.js",
     "src/truck/lkwKern.js",
+    "src/truck/sattel.js",
     "src/truck/lkwKatalog.js",
     "src/truck/lkwModell.js",
     "src/ui/goldkonto.js",

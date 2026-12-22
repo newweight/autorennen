@@ -37,7 +37,7 @@
   const ton = (fn) => { try { const A = R.Audio; if (A && A._bereit && A._bereit()) fn(A); } catch (e) { /* nur Ton */ } };
   function hupen(i) {
     const sp = R.spiel, f = sp && sp.zustand === 'rennen' && !sp.pausiert && sp.fahrzeuge[i]; if (!f || !f.vehicle.lkw || f.ausgeschieden) return; const t = performance.now(); if (t - (f._hupe || -9e9) < 700) return; f._hupe = t;
-    const h = { 'lkw-kipper': 1, 'lkw-koffer': 1.19, 'lkw-tank': 1.12, 'lkw-holz': 0.94 }[f.auto.id] || 1;
+    const h = { 'lkw-kipper': 1, 'lkw-koffer': 1.19, 'lkw-tank': 1.12, 'lkw-holz': 0.94, 'lkw-sattel': 0.84 }[f.auto.id] || 1;
     ton((A) => { [[146, 0.3], [185, 0.26], [220, 0.22]].forEach(([q, g]) => { A._ton(q * h * 0.96, q * h, 0.85, 'sawtooth', g * 0.55, 0); A._ton(q * h * 1.004, q * h * 1.004, 0.85, 'square', g * 0.16, 0.01); }); });
     const v = f.vehicle, sx = -Math.sin(v.heading), sz = -Math.cos(v.heading); let weg = 0;
     if (sp.tiere && sp.tiere._erschrecken) (sp.tiere.tiere || []).forEach((q) => { try { const s = sp.tiere.slots[q.slot], dx = s.x - v.x, dz = s.z - v.z; if (q.zustand !== 'flieht' && Math.hypot(dx, dz) < 70 && dx * sx + dz * sz > -4) { sp.tiere._erschrecken(q, v); weg++; } } catch (e) { /* egal */ } });
@@ -105,5 +105,6 @@
     anz.forEach((a) => { const f = this.fahrzeuge[a.i], k = f && f.vehicle.lkw; if (!k) return; const h = Math.round(k.hitze * 50) / 50, w = Math.round(k.wasser * 50) / 50, z = (k.hitze > K.W.heissAb ? 'heiss ' : '') + (Math.abs(k.kipp) > 1.03 ? 'kipp' : ''); if (a._h !== h) { a._h = h; a.h.style.transform = `scaleX(${h})`; a.h.style.background = h > 0.6 ? '#ff5a2a' : h > 0.38 ? '#ffc21a' : '#4bc26a'; } if (a._w !== w) { a._w = w; a.w.style.transform = `scaleX(${w})`; } if (a._z !== z) { a._z = z; a.el.className = 'lk-anz ' + z; } });
     return alt();
   });
+  if (L.sattelStart) L.sattelStart();
   L.test = { an, hupen };
 })();

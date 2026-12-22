@@ -50,7 +50,7 @@ if(R.Tiere){start(0,{tiere:true});const ti=S.tiere;let n=0,durch=0,stoss=0,arten
   if(R.Kollisionen.eindringung&&i%6===0)for(let a=0;a<V.length;a++)for(let c=a+1;c<V.length;c++){const A=V[a].vehicle,C=V[c].vehicle;if(A.imLooping||C.imLooping||A.imFlug||C.imFlug)continue;if(Math.hypot(A.x-C.x,A.z-C.z)<Math.min(A.daten.breite,C.daten.breite)*0.7&&Math.abs((A.y||0)-(C.y||0))<1.5)ueb++}}
  if(ueb>3)F('Autos ineinander',ueb+' Messungen');if(max>0.6)F('außerhalb',max.toFixed(1)+' m hinter dem Zaun '+wo);lang.forEach((t,j)=>{if(t>9)F('Computer hängt','Nr '+j+' '+t.toFixed(0)+' s')})}
 S.zumMenue&&S.zumMenue(true);return T}"""
-AUTOS={'Autorennen':['multivan','mini-cooper'],'Motorrad':['crossmaschine'],'Monster':['monster-dino'],'LKW':['lkw-koffer']}
+AUTOS={'Autorennen':['multivan','mini-cooper'],'Motorrad':['crossmaschine'],'Monster':['monster-dino'],'LKW':['lkw-koffer','lkw-sattel']}
 def main():
     sp=[a for a in sys.argv[1:] if not a.startswith('--') and a in AUTOS] or list(AUTOS); nur=None
     if '--strecke' in sys.argv: nur=sys.argv[sys.argv.index('--strecke')+1].split(',')
