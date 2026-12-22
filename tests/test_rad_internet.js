@@ -122,7 +122,7 @@ function verbinden(port, pfad, kopf, origin) {
     for (const t of tricks) codes.push(await roh(port, t));
     pruefe('B Pfad-Tricks/Links/fremde Dateien unter /rad/ → nie 200 (' + tricks.length + ' Fälle)', codes.every(c => c === 404 || c === 400 || c === 301), tricks.map((t, i) => codes[i] === 404 || codes[i] === 400 ? '' : t + '=' + codes[i]).filter(Boolean).join(' '));
     // Autorennen-Dateien byte-gleich
-    const gleich = async (url, datei) => { const r = await holen(port, url); return r.code === 200 && r.body.equals(fs.readFileSync(path.join(WURZEL, datei))); };
+    const gleich = async (url, datei) => { const r = await holen(port, url); return r.code === 200 && (/\.html$/.test(datei) ? Buffer.from(r.body.toString('utf8').replace(/\.(js|css)\?v=[A-Za-z0-9_.-]+"/g, '.$1"')) : r.body).equals(fs.readFileSync(path.join(WURZEL, datei))); };   // Spielseiten tragen seit 22.12. die Kennung ?v=… (schnelles Laden); sonst Zeichen für Zeichen gleich
     const ar = [['/', 'Autorennen.html'], ['/Autorennen.html', 'Autorennen.html'], ['/src/main.js', 'src/main.js'], ['/src/track/trackBuilder.js', 'src/track/trackBuilder.js'],
       ['/src/world/themes.js', 'src/world/themes.js'], ['/vendor/three.min.js', 'vendor/three.min.js'], ['/spiele/', 'spiele/index.html']];
     const erg = []; for (const [u, d] of ar) erg.push(await gleich(u, d));

@@ -103,6 +103,7 @@
   // ---------- Ladung fällt / liegt ----------
   const melden = (sp, i, t, ms) => { if (i < sp.kameras.length) sp._meldung(i, t, ms); };
   function fallen(sp, i, n) {
+    if (R.Zeitlupe && R.Zeitlupe.moment) R.Zeitlupe.moment(i, (8 + n * 5) * (i < sp.kameras.length ? 1.6 : 1), '📦 Ladung verloren!');
     const f = sp.fahrzeuge[i], v = f.vehicle, r = v.lkw && v.lkw.fr; if (!r || !W) return; const m = F.verlieren(r, n); zeig(f); if (!m) return; ablegen(f, m); melden(sp, i, A[f.auto.id][1] + ' ' + m + ' verloren!', 900); if (i < sp.kameras.length) ton((T) => T._stoss(0.25, 0.3, 'lowpass', 700, 150, 0.8));
   }
   function ablegen(f, m) { const v = f.vehicle, a = v.lkw.fr.art; for (let j = 0; j < m; j++) { if (W.liegt.filter((q) => q.art === a).length >= MAXT) W.liegt.splice(W.liegt.findIndex((q) => q.art === a), 1); const s = v.kipp || 0, q = (v.lkw.kipp > 0 ? -1 : v.lkw.kipp < 0 ? 1 : (Math.random() < 0.5 ? -1 : 1)) * zw(0.6, 1.8) + s * 0, h = 4.6 + j * 1.6, r = v.richtung(), rr = v.rechts(), x = v.x - r.x * h + rr.x * q, z = v.z - r.z * h + rr.z * q; W.liegt.push({ art: a, x, z, y: W.st.hoeheAn(x, z, f.index), dreh: a === 'stamm' ? v.heading + zw(-0.7, 0.7) : zw(0, 6.28), t: 0, von: f }); } W.neu = true; }

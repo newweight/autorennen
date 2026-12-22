@@ -54,7 +54,7 @@
   }
   huelle('rennenStarten', function (alt, einst, opt) {
     M.modus(M.wahl);
-    const modus = (einst && einst.modus) || (this.einstellungen && this.einstellungen.modus), r = alt(Object.assign({}, einst || {}, M.einst(M.wahl), M.wahl === A.id ? { gegner: modus === 'zwei' ? 2 : 3 } : {}), opt);
+    const modus = (einst && einst.modus) || (this.einstellungen && this.einstellungen.modus), r = alt(Object.assign({}, einst || {}, M.einst(M.wahl), M.wahl === A.id ? { gegner: M.gegner ? M.gegner(modus) : modus === 'zwei' ? 2 : 3 } : {}), opt);
     stil(); document.body.classList.toggle('monster', arena(this)); anzeigeBauen(this);
     if (!arena(this)) return r;
     aufstellen(this);
