@@ -442,6 +442,7 @@
     "src/grafik/umgebung.js",
     "src/grafik/effekte.js",
     "src/truck/lkwStart.js",
+    "src/truck/ladung.js",
     {"kommentar": "Jonas Werkstatt (22.12.): Aussehen und Tuning für alle Fahrzeuge"},
     "src/pimp/teile.js",
     "src/pimp/halle.js",

@@ -43,7 +43,7 @@
     0x16171b, 0x111214, 0x23262d, 0x16181c, 0x6a707a], 0.0, 0.88);               // matt: Kunststoff, Reifen, Innenraum, Verdeck, Stiefel …
   const GLEICH = 0.0025;
   // Standardklasse je Mesh-Name, wenn die Farbe keine bekannte ist
-  const STANDARD = { rad: [0.92, 0.2], teile: [0.3, 0.55], lenkTeile: [0.3, 0.55], fahrer: [0.0, 0.85] };
+  const STANDARD = { rad: [0.92, 0.2], teile: [0.3, 0.55], ladung: [0.05, 0.6], fracht: [0, 0.85], lenkTeile: [0.3, 0.55], fahrer: [0.0, 0.85] };
   const LACK = MONSTER ? { schoen: [0.08, 0.4], ultra: [0.1, 0.32] } : { schoen: [0.22, 0.2], ultra: [0.28, 0.17] };      // 22.12.: Autolack spiegelt sichtbar
 
   /** 22.12.: Rundungen wirken rund: Flächen gleicher Farbe, die sich an einem Punkt mit weniger als 42° treffen, bekommen eine gemeinsame Normale. Scharfe Kanten bleiben scharf. */
@@ -154,7 +154,7 @@
 
   // ---------- Szene durchgehen ----------
   const EMPFAENGER = { Boden: 1, Strasse: 1, Mittellinie: 1, Randsteine: 1, Bruecke: 1, Senke: 1, StartZiel: 1 };
-  const FAHRZEUG_TEILE = { karosserie: 1, rad: 1, dach: 1, ueberrollbuegel: 1, teile: 1, lenkTeile: 1, fahrer: 1, felge: 1, kotfluegel: 1 };
+  const FAHRZEUG_TEILE = { karosserie: 1, rad: 1, dach: 1, ueberrollbuegel: 1, teile: 1, lenkTeile: 1, fahrer: 1, felge: 1, kotfluegel: 1, ladung: 1, fracht: 1 };
 
   function matVeredeln(st, orig, name, stufe) {
     const k = orig; let m = st.mats.get(k); if (m) return m;

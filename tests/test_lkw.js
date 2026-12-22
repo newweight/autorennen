@@ -1,6 +1,6 @@
 // Jonas LKW-Rennen (L1): Rechenkern (Node, ohne Browser). Aufruf: node tests/test_lkw.js
 const { ladeModule } = require('./lade');
-const R = ladeModule(['src/config.js', 'src/physics/vehicle.js', 'src/truck/lkwKern.js']), K = R.LKW.Kern, DT = 1 / 60; let ok = 0, fehl = 0;
+const R = ladeModule(['src/config.js', 'src/physics/vehicle.js', 'src/truck/lkwKern.js', 'src/truck/ladung.js']), K = R.LKW.Kern, DT = 1 / 60; let ok = 0, fehl = 0;
 const pruefe = (b, t, i) => { if (b) { ok++; console.log('OK  ', t, i === undefined ? '' : JSON.stringify(i)); } else { fehl++; console.log('FEHL', t, i === undefined ? '' : JSON.stringify(i)); } };
 const auto = () => { const v = new R.Vehicle({}, { tempoKlasse: null }); v.setzen(0, 0, 0); return v; }, ein = { gas: 1, bremse: 0, lenkung: 0.3 };
 const a = auto(); for (let i = 0; i < 300; i++) a.schritt(DT, ein);
@@ -15,4 +15,7 @@ const weg = (v) => { const z = v.z; let n = 0; while (v.vLaengs > 8 && n++ < 300
 { const v = lkw(); v.vLaengs = 38; let mk = 0, ev = null; for (let i = 0; i < 120; i++) { v.schritt(DT, { gas: 1, bremse: 0, lenkung: 1 }); mk = Math.max(mk, Math.abs(v.lkw.kipp)); ev = ev || v.lkw.ereignis; } pruefe(mk > 1 && mk <= 1.6 && ev === 'kippt', 'zu schnell in die Kurve: Räder heben ab', +mk.toFixed(2)); fahr(v, 3, { gas: 0.3 }); pruefe(Math.abs(v.lkw.kipp) < 0.1, 'fällt wieder auf die Räder'); }
 { const v = lkw(), w = lkw(); v.vLaengs = w.vLaengs = 30; w.z = -14; pruefe(K.sog(v, [v, w]) > 0.9 && K.sog(w, [v, w]) === 0, 'Windschatten nur für den Hinteren'); w.x = 6; pruefe(K.sog(v, [v, w]) === 0, 'daneben kein Windschatten'); }
 { const f = R.LKW.WAGEN.map((t) => fahr(lkw(t.id), 40, { gas: 1 }).vLaengs * 3.6); pruefe(f.every((x) => x > 145 && x < 175), 'alle vier LKW kommen auf Tempo', f.map(Math.round)); const v = lkw(), d = v.daten.vMax; fahr(v, 5, { gas: 1 }, -0.1); pruefe(v.daten.vMax === d, 'Fahrwerte bleiben unverändert'); }
+{ const F = R.LKW.Fracht, r = F.neu('lkw-koffer'), k = K.neu(), v = { vLaengs: 25 }; let n = 0; for (let i = 0; i < 120; i++) { k.kipp = 1.3; n += F.schritt(r, k, v, 1.15, DT); } pruefe(n >= 3 && n <= 7 && r.n === 10 - n, 'Kippen: Pakete fallen nach und nach', n); k.kipp = 0.9; const m = r.n; for (let i = 0; i < 300; i++) F.schritt(r, k, v, 1, DT); pruefe(r.n === m, 'normale Kurve: nichts fällt'); }
+{ const F = R.LKW.Fracht, r = F.neu('lkw-tank'); pruefe(F.stoss(r, 3, 1) === 0 && r.n === 10, 'leichter Stoß: nichts fällt'); const a = F.stoss(r, 12, 1); pruefe(a >= 1 && a <= 3 && F.stoss(r, 12, 1) === 0, 'harter Stoß kostet Ladung, aber nicht doppelt', a); for (let i = 0; i < 20; i++) { r.sperre = 0; F.stoss(r, 20, 1); } pruefe(r.n === 0, 'nie unter null'); }
+{ const F = R.LKW.Fracht, r = F.neu('lkw-holz'), k = K.neu(); let m = 0; while (r.diesel > 0 && m < 20000) { F.schritt(r, k, { vLaengs: 40 }, 1, 0.5); m += 20; } pruefe(m > 6000 && m < 8000 && F.tempo(r) === 0.6, 'ein Tank reicht für zwei Runden, danach nur langsamer', m); pruefe(F.wertung(1, 0) < F.wertung(3, 8), 'Dritter mit voller Ladung schlägt Ersten ohne Ladung'); }
 console.log(`\n${ok} OK, ${fehl} FEHL`); process.exit(fehl ? 1 : 0);

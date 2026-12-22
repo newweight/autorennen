@@ -53,9 +53,7 @@
       const M = 0x4a5058, K = 0x9a8f80; profil(b, M, [[-1.7, 1.16], [-1.75, 2.5], [3.95, 2.5], [4.2, 1.28], [4.1, 1.16]], 2.5, 0.05);
       b.box(M, 2.5, 0.12, 1.1, 0, 2.62, -2.2, 0.0); b.box(M, 2.5, 0.5, 0.1, 0, 2.6, -1.72);
       b.paar((s) => { for (let i = 0; i < 7; i++) b.box(0x5b626b, 0.09, 1.24, 0.13, s * 1.28, 1.84, -1.45 + i * 0.86); b.box(0x5b626b, 0.12, 0.12, 5.75, s * 1.28, 2.5, 1.1); });
-      const z = [[-0.9, 0.78, 1.3], [0.7, 0.98, 1.5], [2.4, 0.8, 1.35]]; z.forEach((q) => b.kegel(K, q[2], q[1], 0, 2.42 + q[1] / 2, q[0], 0, 0.3, 0, 9)); b.box(K, 2.3, 0.1, 5.4, 0, 2.48, 1.1);
-      for (let i = 0; i < 40; i++) { const a = i * 2.4, r = 0.25 + (i % 9) * 0.1; b.add(new THREE.DodecahedronGeometry(0.07 + (i % 4) * 0.028), [0x8b8174, 0xaaa092, 0x776e62][i % 3], Math.cos(a) * r, 3.12 - r * 0.62, -0.9 + (i % 5) * 0.86 + Math.sin(a) * r * 0.5, a, a, 0); }
-      b.paar((s) => b.rohr(CHROM, 0.09, 1.3, s * 0.5, 1.7, -1.62)); void f;
+      b.box(0x3a3f47, 2.3, 0.06, 5.4, 0, 1.3, 1.1); b.paar((s) => b.rohr(CHROM, 0.09, 1.3, s * 0.5, 1.7, -1.62)); void f; void K;
     },
     'lkw-koffer'(b, f, f2) {
       profil(b, f2, [[-1.7, 1.16], [-1.7, 3.72], [4.15, 3.72], [4.15, 1.16]], 2.52, 0.05);
@@ -73,9 +71,18 @@
     'lkw-holz'(b, f) {
       b.box(0x4a5058, 2.3, 0.14, 5.9, 0, 1.18, 1.2); b.box(0x4a5058, 2.45, 1.9, 0.12, 0, 2.15, -1.75); for (let i = 0; i < 4; i++) b.box(0x5b626b, 0.12, 1.8, 0.16, -0.9 + i * 0.6, 2.15, -1.68);
       [-0.9, 1.1, 3.1].forEach((z) => { b.box(0x5b626b, 2.5, 0.16, 0.2, 0, 1.3, z); b.paar((s) => b.box(0x5b626b, 0.11, 1.75, 0.16, s * 1.2, 2.2, z)); });
+      [0.1, 2.2].forEach((z) => { b.paar((s) => b.box(ROT, 0.04, 1.25, 0.09, s * 0.62, 2.88, z, 0, 0, s * 0.86)); }); void f;
+    },
+  };
+  /** Fracht, die weniger werden kann: Kies (wird flacher), Stämme (oberster fällt zuerst, 10 gleich große Teile). */
+  const FRACHT = {
+    'lkw-kipper'(b) { const K = 0x9a8f80;
+      const z = [[-0.9, 0.78, 1.3], [0.7, 0.98, 1.5], [2.4, 0.8, 1.35]]; z.forEach((q) => b.kegel(K, q[2], q[1], 0, 2.42 + q[1] / 2, q[0], 0, 0.3, 0, 9)); b.box(K, 2.3, 0.1, 5.4, 0, 2.48, 1.1);
+      for (let i = 0; i < 40; i++) { const a = i * 2.4, r = 0.25 + (i % 9) * 0.1; b.add(new THREE.DodecahedronGeometry(0.07 + (i % 4) * 0.028), [0x8b8174, 0xaaa092, 0x776e62][i % 3], Math.cos(a) * r, 3.12 - r * 0.62, -0.9 + (i % 5) * 0.86 + Math.sin(a) * r * 0.5, a, a, 0); }
+    },
+    'lkw-holz'(b) {
       [[-0.84, 1.66, 0.29], [-0.27, 1.67, 0.3], [0.31, 1.66, 0.28], [0.86, 1.65, 0.27], [-0.56, 2.16, 0.28], [0.02, 2.18, 0.3], [0.6, 2.16, 0.29], [-0.3, 2.67, 0.29], [0.3, 2.66, 0.28], [0.0, 3.13, 0.25]].forEach((q, i) => { const l = 5.5 - (i % 3) * 0.16, z = 1.25 + (i % 2) * 0.1;
         b.rohr([HOLZ, 0x7a4e24, 0x94643a][i % 3], q[2], l, q[0], q[1], z, Math.PI / 2, i, 0, 14); b.rohr(SCHNITT, q[2] * 0.86, l + 0.03, q[0], q[1], z, Math.PI / 2, 0, 0, 14); b.rohr(0xc08e4e, q[2] * 0.42, l + 0.05, q[0], q[1], z, Math.PI / 2, 0, 0, 10); });
-      [0.1, 2.2].forEach((z) => { b.paar((s) => b.box(ROT, 0.04, 1.25, 0.09, s * 0.62, 2.88, z, 0, 0, s * 0.86)); }); void f;
     },
   };
   /** Rad außen bei +x: Reifen, Felge mit Löchern, Nabe. zwilling = Doppelreifen hinten. */
@@ -101,6 +108,9 @@
     mesh(memo('haus' + farbe, () => { const h = haus(), c = new THREE.Color(farbe), a = h.attributes.color; for (let i = 0; i < a.count; i++) a.setXYZ(i, c.r, c.g, c.b); return h; }), mat(), 'karosserie');
     mesh(memo('teile', teile), mat(), 'teile');
     mesh(memo('auf' + auto.id, () => { const b = new Bau(); AUFBAU[auto.id](b, auto.farbe, auto.farbe2); return b.geo(); }), mat(), 'ladung', auf);
+    let fracht = null; if (FRACHT[auto.id]) { const g0 = memo('fr' + auto.id, () => { const b = new Bau(); FRACHT[auto.id](b); return b.geo(); }), g1 = new THREE.BufferGeometry(); Object.keys(g0.attributes).forEach((k) => g1.setAttribute(k, g0.attributes[k])); g1.boundingSphere = g0.boundingSphere; fracht = mesh(g1, mat(), 'fracht', auf); }
+    /** Anteil 0..1 der Ladung zeigen. */
+    const frachtZeigen = (q) => { if (!fracht) return; fracht.visible = q > 0.01; if (auto.id === 'lkw-holz') { const n = fracht.geometry.attributes.position.count; fracht.geometry.setDrawRange(0, Math.round(n / 10) * Math.round(q * 10)); } else { fracht.scale.y = 0.25 + 0.75 * q; fracht.position.y = 1.3 * (1 - fracht.scale.y) - (1 - q) * 0.4; } };
     const t = ST[auto.id]; if (t) [-1, 1].forEach((s) => { const m = mesh(memo('sg' + auto.id, () => new THREE.PlaneGeometry(t[3], t[4])), schrift(t[0], t[1], t[2]), 'schrift', auf); m.position.set(s * t[5], t[6], t[7]); m.rotation.y = s * Math.PI / 2; });
     // Lampen: vorn (Scheinwerfer) und hinten (Bremslicht je LKW eigenes Material)
     const sm = memo('licht', () => new THREE.MeshBasicMaterial({ color: 0xfff6d8 })), bm = new THREE.MeshBasicMaterial({ color: 0x5a0000 });
@@ -113,7 +123,7 @@
       const m = new THREE.Mesh(memo('rad' + (a ? 2 : 1), () => rad(a > 0)), mat()); m.name = 'rad'; dr.add(m); const gl = new THREE.Mesh(gg, gm); gl.name = 'glut'; gl.position.x = 0.205; gl.visible = false; dr.add(gl); kippe.add(h);
       const st = { rotation: {} }; Object.defineProperty(st.rotation, 'x', { set(w) { m.rotation.x = s * w * fak; }, get() { return s * m.rotation.x / fak; } }); raeder.push(st); if (!a) lenk.push(h); }));
     const sg = memo('schattenG', () => { const q = new THREE.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); q.scale(3.3, 1, 9.3); return q; }), schatten = new THREE.Mesh(sg.clone(), memo('schatten', () => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d'); x.filter = 'blur(7px)'; x.fillStyle = 'rgba(0,0,0,.62)'; x.fillRect(11, 14, 42, 100); return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }); })); schatten.name = 'schatten'; schatten.position.y = 0.06; g.add(schatten);
-    g.userData = { autoId: auto.id, karosserie: 'lkw', lackFarbe: farbe, raeder, vorderraeder: [], lenkObjekte: lenk, bremslichter: [hint], scheinwerfer: [vorn], bremslichtMaterial: bm, blaulicht: [], dach: null, lkw: true, kippe, wiege, aufbau: auf, schatten, glut: gm,
+    g.userData = { autoId: auto.id, karosserie: 'lkw', lackFarbe: farbe, raeder, vorderraeder: [], lenkObjekte: lenk, bremslichter: [hint], scheinwerfer: [vorn], bremslichtMaterial: bm, blaulicht: [], dach: null, lkw: true, frachtZeigen, kippe, wiege, aufbau: auf, schatten, glut: gm,
       glutRinge: kippe.children.filter((h) => /halter/.test(h.name)).map((h) => h.children[0].children[1]), auspuff: [[-1.06, 3.6, -1.86], [1.06, 3.6, -1.86]], duesen: [[-1.2, 0.5, 1.75], [1.2, 0.5, 1.75], [-1.2, 0.5, -2.92], [1.2, 0.5, -2.92]] };
     return g;
   };
