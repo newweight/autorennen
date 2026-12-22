@@ -270,6 +270,83 @@
     "src/spass/editorUI.js"
    ]
   },
+  "monster": {
+   "html": "Monster.html",
+   "profil": {
+    "erlaubt": []
+   },
+   "tests": {
+    "node": [
+     "test_monster.js"
+    ]
+   },
+   "module": [
+    {
+     "roh": "<script>window.MONSTER = true;</script>"
+    },
+    "vendor/three.min.js",
+    "src/config.js",
+    "src/kern/profilDaten.js",
+    "src/kern/profil.js",
+    "src/audio/motorProfile.js",
+    "src/audio/engine.js",
+    "src/audio/publikum.js",
+    "src/input.js",
+    "src/ui/touch.js",
+    "src/physics/vehicle.js",
+    "src/physics/collisions.js",
+    "src/physics/schaden.js",
+    "src/cars/carCatalog.js",
+    "src/cars/carBuilder.js",
+    "src/cars/dachregel.js",
+    "src/cars/dach.js",
+    "src/render/cameras.js",
+    "src/track/spline.js",
+    "src/track/trackCatalog.js",
+    "src/track/trackBuilder.js",
+    "src/track/zufall.js",
+    "src/track/looping.js",
+    "src/track/schanze.js",
+    "src/track/trackWelten.js",
+    "src/track/anlauf.js",
+    "src/world/themes.js",
+    "src/world/wetter.js",
+    "src/world/dynamik.js",
+    "src/world/pickups.js",
+    "src/world/kleber.js",
+    "src/world/abschleppwagen.js",
+    "src/world/garage.js",
+    "src/world/schilder.js",
+    "src/world/tribuenen.js",
+    "src/world/formel1.js",
+    "src/world/feuerwerk.js",
+    "src/race/raceManager.js",
+    "src/race/startBoost.js",
+    "src/race/sterne.js",
+    "src/race/pokal.js",
+    "src/ai/driver.js",
+    "src/world/lichtPool.js",
+    "src/world/polizei.js",
+    "src/world/verkehr.js",
+    "src/world/tiere.js",
+    "src/ui/rueckspiegel.js",
+    "src/render/wischer.js",
+    "src/ui/cockpit.js",
+    "src/ui/hud.js",
+    "src/ui/garage.js",
+    "src/ui/menu.js",
+    "src/monster/arena.js",
+    "src/monster/trucks.js",
+    "src/monster/welt.js",
+    "src/monster/vorbereiten.js",
+    "src/monster/monsterMenue.js",
+    "src/main.js",
+    "src/grafik/grafik.js",
+    "src/grafik/umgebung.js",
+    "src/grafik/effekte.js",
+    "src/monster/monsterStart.js"
+   ]
+  },
   "radwelt": {
    "status": "KEIN baubares Spiel in diesem Repo: Radwelt bleibt eigenes Repo (newweight/radwelt, lokal /home/claude/radwelt); Grafik wird per Übernahme-Skript in die Radwelt kopiert. Hier nur das Profil (leere Erlaubt-Liste) für Kern-Dateien, die dorthin kopiert werden, und die Golden-Referenz tests/golden/radwelt.json.",
    "pfad": "/home/claude/radwelt",

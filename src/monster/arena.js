@@ -1,0 +1,182 @@
+// ============================================================
+// Monster Show (MT1) – Rechenkern der Arena, OHNE THREE und ohne Zufall (Node-Test: tests/test_monster.js). Nur mit window.MONSTER === true genutzt.
+//   Höhenmodell   hoeheHuegel(x,z)  Erdhügel und Rampen (von allen Seiten befahrbar) · hoeheAuto(welt,x,z)  Schrottautos, die beim Drüberfahren flach werden
+//   schritt(welt, k, e, dt)         ein Truck: Höhe, Sprung (Ballistik), Nicken/Wanken, Federung, Plattfahren, Tricks, Arenawand
+//   Punkte        Auto 100 · Bus 300 · aus der Luft doppelt · Flugzeit · Tricks; Combo ×1…×5 (combo s ohne neue Aktion → zurück auf ×1)
+// Koordinaten: Arena-Mitte = (mx, mz) in Weltkoordinaten; Hügel/Autos sind relativ zur Mitte angegeben (X quer, Z längs).
+// ============================================================
+(function () {
+  const R = (window.Rennspiel = window.Rennspiel || {});
+  const A = {
+    id: 'monsterarena', gerade: 70, radius: 34, breite: 66, mx: 34, mz: -35, halb: 35, wand: 62,       // Wand: Abstand zur Mittelachse (Stadionform)
+    dauer: 120, combo: 4.5, comboMax: 5,
+    g: 15, vyMax: 13, hang: 0.55,                                                                       // Schwerkraft (Arcade), höchste Absprung-Geschwindigkeit, Hangabtrieb
+    rad: { x: 1.45, z: 1.75 },                                                                          // Radaufstand (halbe Spur, halber Radstand)
+    trick: { dauer: 0.85, frueh: 0.08, fertig: 0.8, punkte: 250 },
+    neu: { nach: 12, frei: 16, fall: 0.7, hoehe: 16 },                                                  // plattes Auto: nach s ersetzen, wenn kein Truck näher als frei m
+    // rampe: steigt über laenge m in Blickrichtung (kopf: 0 = nach −Z), fällt dahinter über hinten m ab · tisch: hoch, flach, runter · huegel: runde Kuppe
+    huegel: [
+      { typ: 'tisch', x: 0, z: 0, kopf: Math.PI / 2, laenge: 34, flach: 9, breite: 15, h: 3.4 },
+      { typ: 'rampe', x: -36, z: 27, kopf: 0, laenge: 14, hinten: 3, breite: 13, h: 3.3 },
+      { typ: 'rampe', x: -36, z: -27, kopf: Math.PI, laenge: 14, hinten: 3, breite: 13, h: 3.3 },
+      { typ: 'rampe', x: 36, z: 30, kopf: 0, laenge: 15, hinten: 3, breite: 13, h: 4.0 },
+      { typ: 'rampe', x: 36, z: -30, kopf: Math.PI, laenge: 15, hinten: 3, breite: 13, h: 4.0 },
+      { typ: 'huegel', x: 0, z: 66, r: 13, h: 2.9 },
+      { typ: 'huegel', x: 0, z: -66, r: 13, h: 2.9 },
+    ],
+    typen: { auto: { L: 4.3, B: 1.9, H: 1.35, punkte: 100 }, bus: { L: 10.5, B: 2.5, H: 2.5, punkte: 300 } },
+    autos: [
+      ['auto', -36, 12.5, 90], ['auto', -36, 7.5, 90], ['auto', -36, 2.5, 90], ['auto', -36, -2.5, 90], ['auto', -36, -7.5, 90], ['auto', -36, -12.5, 90],
+      ['bus', 36, 5, 90], ['bus', 36, -5, 90],
+      ['auto', -14, 40, 20], ['auto', 14, 42, -35], ['auto', -14, -42, -15], ['auto', 15, -40, 60],
+      ['auto', 0, 26, 90], ['auto', 0, -26, 90], ['auto', -52, 45, 0], ['auto', 52, -45, 0], ['auto', 24, 78, 40], ['auto', -24, -78, 40],
+    ],
+    start: [[10, 48, 0], [-10, 48, 0]],
+  };
+  const klemm = (x, a, b) => Math.max(a, Math.min(b, x));
+  const glatt = (t) => t * t * (3 - 2 * t);
+
+  /** Punkt in das Eigensystem drehen: u = in Blickrichtung (Heading wie Vehicle: 0 = −z), w = nach rechts. */
+  function lokal(x, z, ox, oz, k) { const dx = x - ox, dz = z - oz, s = Math.sin(k), c = Math.cos(k); return [-dx * s - dz * c, dx * c - dz * s]; }
+
+  function einHuegel(H, x, z) {
+    if (H.typ === 'huegel') { const d = Math.hypot(x - H.x, z - H.z) / H.r; return d >= 1 ? 0 : H.h * (0.5 + 0.5 * Math.cos(Math.PI * d)); }
+    const [u, w] = lokal(x, z, H.x, H.z, H.kopf), seite = klemm((H.breite / 2 + 1.6 - Math.abs(w)) / 1.6, 0, 1);
+    if (seite <= 0) return 0;
+    let t;
+    if (H.typ === 'tisch') { const lang = (H.laenge - H.flach) / 2; t = klemm((H.laenge / 2 - Math.abs(u)) / lang, 0, 1); }
+    else { const s = u + H.laenge / 2; t = s <= H.laenge ? klemm(s / H.laenge, 0, 1) : klemm(1 - (s - H.laenge) / H.hinten, 0, 1); }
+    const unten = 0.12;                                                                                 // nur der Fuß ist ausgerundet, oben bleibt die Kante (Absprung)
+    return H.h * seite * (t < unten ? t * t / (2 * unten) : t - unten / 2) / (1 - unten / 2);
+  }
+  /** Höhe der Erdhügel an Weltposition (x, z). */
+  function hoeheHuegel(x, z) { const X = x - A.mx, Z = z - A.mz; let h = 0; for (let i = 0; i < A.huegel.length; i++) h = Math.max(h, einHuegel(A.huegel[i], X, Z)); return h; }
+
+  function neueWelt(spieler) {
+    const autos = A.autos.map((a, nr) => { const t = A.typen[a[0]]; return { nr, typ: a[0], x: A.mx + a[1], z: A.mz + a[2], kopf: a[3] * Math.PI / 180, L: t.L, B: t.B, H: t.H, punkte: t.punkte, p: 0, platt: false, zeit: 0, fall: 0 }; });
+    return { autos, zeit: 0, rest: A.dauer, vorbei: false, ereignisse: [], trucks: Array.from({ length: spieler }, (_, nr) => neuerTruck(nr)) };
+  }
+  function neuerTruck(nr) {
+    return { nr, y: 0, vy: 0, gH: 0, gA: 0, luft: false, luftT: 0, nick: 0, wank: 0, feder: 0, federV: 0, wackel: 0, trick: null, trickW: 0, tricks: 0,
+      punkte: 0, platt: 0, combo: 1, comboT: 0, besterFlug: 0, gewertet: 0 };
+  }
+
+  /** Höhe des Schrottautos a (Punkt x,z); Ränder angeschrägt, damit das Rad hinaufrollt. */
+  function autoHoehe(a, x, z) {
+    if (a.fall > 0) return 0;
+    const [u, w] = lokal(x, z, a.x, a.z, a.kopf), m = Math.min(a.L / 2 - Math.abs(u), a.B / 2 - Math.abs(w)) + 0.7;
+    return m <= 0 ? 0 : a.H * (1 - 0.8 * a.p) * Math.min(1, m);
+  }
+
+  function punkte(w, k, n, art, extra) {
+    const alt = k.combo, plus = Math.round(n * k.combo);
+    k.punkte += plus; k.comboT = A.combo; k.combo = Math.min(A.comboMax, k.combo + 1);
+    w.ereignisse.push(Object.assign({ art, nr: k.nr, punkte: plus, combo: alt }, extra));
+  }
+
+  /** Uhr und Schrottautos (einmal je Physikschritt, vor den Trucks). orte = [{x,z}] der Trucks. */
+  function weltSchritt(w, orte, laeuft, dt) {
+    w.zeit += dt;
+    if (laeuft && !w.vorbei) { w.rest = Math.max(0, w.rest - dt); if (w.rest <= 0) { w.vorbei = true; w.ereignisse.push({ art: 'ende' }); } }
+    for (const a of w.autos) {
+      if (a.fall > 0) { a.fall = Math.max(0, a.fall - dt); if (a.fall === 0) w.ereignisse.push({ art: 'neu', auto: a.nr }); continue; }
+      if (!a.platt) continue;
+      a.zeit += dt;
+      if (a.zeit > A.neu.nach && orte.every((o) => Math.hypot(o.x - a.x, o.z - a.z) > A.neu.frei)) { a.platt = false; a.p = 0; a.zeit = 0; a.fall = A.neu.fall; }
+    }
+  }
+
+  /**
+   * Ein Truck, NACH vehicle.schritt. v = Vehicle (x, z, heading, vLaengs, vQuer werden angepasst), k = Zustand (neuerTruck), taste = { trick, hoch, links, rechts } | null.
+   * Liefert k; k.y = Höhe über dem Arenaboden.
+   */
+  function schritt(w, k, v, taste, dt) {
+    const s = Math.sin(v.heading), c = Math.cos(v.heading), rx = A.rad.x, rz = A.rad.z;
+    // Punkte unter dem Truck: vorn/hinten je links, Mitte, rechts (Mitte: ein Auto zwischen den Rädern wird auch platt)
+    const P = [[-rx, rz], [0, rz], [rx, rz], [-rx, -rz], [0, -rz], [rx, -rz]].map(([q, l]) => [v.x + c * q - s * l, v.z - s * q - c * l]);
+    const H = P.map((p) => hoeheHuegel(p[0], p[1])), nah = w.autos.filter((a) => Math.hypot(a.x - v.x, a.z - v.z) < a.L / 2 + 4);
+    const amBoden = k.y - (k.gH + k.gA) < 0.35, D = [0, 0, 0, 0, 0, 0];
+    let drauf = null;
+    for (const a of nah) for (let i = 0; i < 6; i++) { const h = autoHoehe(a, P[i][0], P[i][1]); if (h > D[i]) D[i] = h; if (h > 0.15 && !a.platt) { (drauf = drauf || new Set()).add(a); } }
+    const gH = (H[0] + H[2] + H[3] + H[5]) / 4, vornA = Math.max(D[0], D[1], D[2]), hintA = Math.max(D[3], D[4], D[5]);
+    const gA = k.gA + ((vornA + hintA) / 2 - k.gA) * (1 - Math.exp(-dt / 0.05));
+    const vB = klemm((gH - k.gH) / dt, -40, A.vyMax) + klemm((gA - k.gA) / dt, -8, 3.2), g = gH + gA;     // Autos geben nur einen kleinen Hüpfer, Rampen echte Sprünge
+    k.gH = gH; k.gA = gA;
+    k.vy -= A.g * dt; k.y += k.vy * dt;
+    let stoss = 0;
+    if (k.y <= g) {
+      stoss = vB - k.vy; k.y = g; k.vy = vB;
+      if (k.luft) landen(w, k, v, stoss, drauf);
+      k.luft = false; k.luftT = 0;
+    } else if (k.luft || k.y - g > 0.3) { k.luft = true; k.luftT += dt; }
+
+    // Plattfahren
+    if (drauf && (amBoden || stoss > 0)) for (const a of drauf) {
+      a.p = Math.min(1, a.p + dt * (4.5 + Math.abs(v.vLaengs) * 0.45));
+      v.vLaengs *= 1 - 0.7 * dt;
+      if (a.p >= 1) platt(w, k, a, false);
+    }
+
+    // Nicken/Wanken: am Boden nach den Rädern, in der Luft nach der Flugbahn
+    const hv = (H[0] + H[2]) / 2 + vornA, hh = (H[3] + H[5]) / 2 + hintA, hl = (H[0] + H[3]) / 2 + (D[0] + D[3]) / 2, hr = (H[2] + H[5]) / 2 + (D[2] + D[5]) / 2;
+    const zn = k.luft ? klemm(Math.atan2(k.vy, Math.max(8, Math.abs(v.vLaengs))) * 0.6 * (v.vLaengs < 0 ? -1 : 1), -0.45, 0.5) : Math.atan2(hv - hh, 2 * rz), zw = k.luft ? 0 : Math.atan2(hr - hl, 2 * rx);
+    const f = 1 - Math.exp(-dt / (k.luft ? 0.3 : 0.05));
+    k.nick += (zn - k.nick) * f; k.wank += (klemm(zw, -0.6, 0.6) - k.wank) * f;
+    if (!k.luft) { v.vLaengs -= A.g * A.hang * Math.sin(k.nick) * dt; v.vLaengs = klemm(v.vLaengs, -v.daten.rueckwaertsMax, v.daten.vMax * 1.15); }
+
+    // Federung (nur Optik): Karosserie schwingt nach
+    k.federV += (-k.feder * 130 - k.federV * 7) * dt - klemm(stoss, 0, 16) * (stoss > 1.5 ? 0.16 : 0);
+    k.feder = klemm(k.feder + k.federV * dt, -0.5, 0.45);
+    k.wackel = Math.max(0, k.wackel - dt);
+
+    // Tricks
+    const T = A.trick;
+    if (taste && taste.trick && k.luft && k.luftT > T.frueh && !k.trick) k.trick = { art: taste.links ? 'rolleL' : taste.rechts ? 'rolleR' : taste.hoch ? 'vor' : 'back', t: 0 };
+    if (k.trick) { k.trick.t += dt; if (k.trick.t >= T.dauer) { k.tricks++; k.trickArt = k.trick.art; k.trick = null; } }
+    k.trickW = k.trick ? glatt(Math.min(1, k.trick.t / T.dauer)) * 2 * Math.PI : 0;
+
+    if (k.comboT > 0) { k.comboT = Math.max(0, k.comboT - dt); if (k.comboT === 0) k.combo = 1; }
+    wand(w, k, v);
+    return k;
+  }
+
+  function platt(w, k, a, luft) {
+    a.p = 1; a.platt = true; a.zeit = 0; k.platt++;
+    if (!w.vorbei) punkte(w, k, a.punkte * (luft ? 2 : 1), 'platt', { auto: a.nr, luft });
+  }
+
+  function landen(w, k, v, stoss, drauf) {
+    const T = A.trick, zeit = k.luftT;
+    if (k.trick) {
+      if (k.trick.t / T.dauer >= T.fertig) { k.tricks++; k.trickArt = k.trick.art; }
+      else { k.wackel = 0.7; v.vLaengs *= 0.55; w.ereignisse.push({ art: 'verpatzt', nr: k.nr }); }
+      k.trick = null;
+    }
+    if (drauf && zeit > 0.35) drauf.forEach((a) => platt(w, k, a, true));
+    if (k.tricks && !w.vorbei) punkte(w, k, T.punkte * k.tricks * (k.tricks > 1 ? 1.5 : 1), 'trick', { trick: k.trickArt, anzahl: k.tricks });
+    else if (zeit > 0.9 && !w.vorbei) punkte(w, k, Math.round(zeit * 10) * 10, 'flug', { zeit });
+    k.tricks = 0; k.besterFlug = Math.max(k.besterFlug, zeit);
+    if (zeit > 0.25) w.ereignisse.push({ art: 'landung', nr: k.nr, stoss, zeit });
+  }
+
+  /** Arenawand (Stadionform): nicht hinaus, sanft zurückprallen. */
+  function wand(w, k, v) {
+    const ax = A.mx, az = klemm(v.z, A.mz - A.halb, A.mz + A.halb), dx = v.x - ax, dz = v.z - az, d = Math.hypot(dx, dz), rand = A.wand - 2.4;
+    if (d <= rand) return;
+    const nx = dx / d, nz = dz / d;
+    v.x = ax + nx * rand; v.z = az + nz * rand;
+    const g = v.weltGeschwindigkeit(), raus = g.x * nx + g.z * nz;
+    if (raus > 0) { v.weltGeschwindigkeitSetzen(g.x - nx * raus * 1.35, g.z - nz * raus * 1.35); if (raus > 3) w.ereignisse.push({ art: 'wand', nr: k.nr, stoss: raus }); }
+  }
+
+  /** Mittellinie des Grundovals für das Streckensystem (unsichtbar unter dem Arenaboden; Licht, Nebel, Kamera und Rennuhr kommen von dort). */
+  function streckenPunkte() {
+    const p = [], r = A.radius, L = A.gerade;
+    for (let i = 0; i < 3; i++) p.push([0, 0, -i * L / 3]);
+    for (let i = 0; i < 9; i++) { const a = Math.PI + (i / 9) * Math.PI; p.push([r + r * Math.cos(a), 0, -L + r * Math.sin(a)]); }
+    for (let i = 0; i < 3; i++) p.push([2 * r, 0, -L + i * L / 3]);
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI; p.push([r + r * Math.cos(a), 0, r * Math.sin(a)]); }
+    return p.map((q) => q.map((x) => Math.round(x * 10) / 10));
+  }
+  R.Monster = Object.assign(R.Monster || {}, { arena: A, neueWelt, neuerTruck, weltSchritt, schritt, hoeheHuegel, einHuegel, autoHoehe, streckenPunkte, lokal });
+})();

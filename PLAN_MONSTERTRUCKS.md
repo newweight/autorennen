@@ -1,4 +1,4 @@
-# PLAN „Monstertrucks“ (Arbeitstitel „Jonas Monster Show“) – 22.12.2026 – ENTWURF, noch nicht freigegeben
+# PLAN „Monstertrucks“ (Arbeitstitel „Jonas Monster Show“) – 22.12.2026 – freigegeben 22.12.2026 (4 Trucks: Dino, Hai, Feuerwehr, Drache; zuerst Arena)
 Wunsch Sebastian (21.10. / 22.12.2026): eigenes Spiel aus denselben Bausteinen wie Autorennen/Motorrad.
 Name, Trucks und Farben sind eigene Erfindungen („Hot Wheels“ ist eine Marke von Mattel).
 
@@ -23,13 +23,16 @@ Modi: 1) Show (2 Minuten, wer sammelt mehr Punkte) · 2) Plattmachen (wer zerdr�
 - Tiefer Motorsound, Druckluft-Hupe, Schrott-Geräusche, Publikum
 
 ## Stufen (jede einzeln spielbar, mit Tests, Sicherung, Verlauf)
-- [ ] MT1 spielbar: Monster.html, 2 Trucks, Arena, Autos plattfahren, allein und zu zweit
-- [ ] MT2 Show: Punkte, Combo, Backflip, 2-Minuten-Uhr, Computer-Gegner
-- [ ] MT3 alle 4 Trucks, Modi Plattmachen und Rennen, Garage, Geräusche
+- [x] MT1 spielbar (22.12.2026): Monster.html, alle 4 Trucks, Arena, Autos plattfahren, Sprünge, Backflip/Fassrolle, Punkte + Combo, 2-Minuten-Uhr, allein und zu zweit
+- [ ] MT2 Computer-Gegner, Rückmeldungen der Kinder zu MT1, Touch-Steuerung prüfen
+- [ ] MT3 Modi Plattmachen und Rennen, Garage, eigene Geräusche und Hupe
 - [ ] MT4 Karte im Spieleportal, online über den Mini
 - [ ] später Boss
 Regel: Autorennen und Motorrad bleiben bitgleich (test_physik, test_kern_golden, test_moto*).
 
-## Offen für Sebastian
-1. Welche vier Trucks wollen die Kinder?
-2. Zuerst Arena-Show (Vorschlag) oder zuerst Rennen?
+## Entscheidungen beim Bauen (MT1)
+- Eigene Höhen- und Sprungphysik (src/monster/arena.js) statt der alten Schanzen: die gehen nur in Fahrtrichtung, in der Arena soll man von überall springen können.
+- Halfpipe und Auto-Arena nicht übernommen (fest an die 1,3-km-Strecke gebunden).
+- Nur die Grundmodule werden geladen, alle Spaß-Schalter sind im Profil „monster“ aus.
+- Drache orange statt lila (lila mit orangen Flügeln erinnerte an eine bekannte Spielfigur).
+- Gemeinsame Dateien: nur je eine Zeile in src/kern/profil.js und server/server.js (Monster.html ausliefern).

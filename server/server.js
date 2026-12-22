@@ -161,7 +161,7 @@ function dateiFuer(urlPfad, radOrdner, motorrad) {
     return vollR.startsWith(basis + path.sep) ? vollR : null;
   }
   // M4: Motorrad.html nur mit eingeschaltetem Motorrad-Schalter (dateiFuer(…, …, true)); Standard unverändert
-  if (!(teile.length === 1 && (teile[0] === 'Autorennen.html' || teile[0] === 'Radwelt.html' || (motorrad === true && teile[0] === 'Motorrad.html'))) && !ERLAUBT.includes(teile[0])) return null;
+  if (!(teile.length === 1 && (teile[0] === 'Autorennen.html' || teile[0] === 'Radwelt.html' || teile[0] === 'Monster.html' || (motorrad === true && teile[0] === 'Motorrad.html'))) && !ERLAUBT.includes(teile[0])) return null;
   const voll = path.resolve(WURZEL, ...teile);
   if (!voll.startsWith(WURZEL + path.sep)) return null;
   return voll;

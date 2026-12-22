@@ -1,7 +1,7 @@
 // ============================================================
 // Kern: Spiel-Profil mit Erlaubt-Liste (Opt-in) – PLAN_GEMEINSAMER_KERN.md, Schutzregel 1.
 //   R.Profil.erlaubt('spass')   darf diese Spaß-/Zusatzfunktion in DIESEM Spiel überhaupt an sein?
-//   R.Profil.name()             'radwelt' | 'motorrad' | 'autorennen' (aus window.RADWELT / window.MOTORRAD, sonst Autorennen)
+//   R.Profil.name()             'radwelt' | 'motorrad' | 'monster' | 'autorennen' (aus window.RADWELT / MOTORRAD / MONSTER, sonst Autorennen)
 //   R.Profil.setzen(name|null)  nur für Tests: Profil erzwingen (null = wieder automatisch)
 //   R.Profil.NAMEN              alle Schalter-Namen, die im Kern an der Erlaubt-Liste hängen (Test prüft sie alle)
 // Die Listen stehen in spiele.json (Abschnitt „profil“) und kommen über src/kern/profilDaten.js (erzeugt von werkzeuge/html_bauen.js):
@@ -38,6 +38,7 @@
     if (typeof window !== 'undefined') {
       if (window.RADWELT === true) return 'radwelt';
       if (window.MOTORRAD === true) return 'motorrad';
+      if (window.MONSTER === true) return 'monster';
     }
     return 'autorennen';
   }
