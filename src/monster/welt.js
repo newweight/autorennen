@@ -91,5 +91,5 @@
     if (lebt) W.tr.instanceMatrix.needsUpdate = true;
     W._pt -= dt; if (W._pt <= 0) { W._pt = 1 / 15; const h = W.jubel > 0 ? 0.9 : 0.16, v = W.jubel > 0 ? 11 : 4; W.leute.forEach((q, i) => { _m.makeTranslation(q[0], q[1] + Math.abs(Math.sin(W.zeit * v + (i % 7) * 0.9)) * h, q[2]); W.pub.setMatrixAt(i, _m); }); W.pub.instanceMatrix.needsUpdate = true; }
   }
-  M.welt = { bauen, bild, truemmer };
+  M.welt = { schrott, LACK, bodenTextur, bauen, bild, truemmer };
 })();

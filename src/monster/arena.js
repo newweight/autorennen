@@ -50,7 +50,9 @@
     return H.h * seite * (t < unten ? t * t / (2 * unten) : t - unten / 2) / (1 - unten / 2);
   }
   /** Höhe der Erdhügel an Weltposition (x, z). */
-  function hoeheHuegel(x, z) { const X = x - A.mx, Z = z - A.mz; let h = 0; for (let i = 0; i < A.huegel.length; i++) h = Math.max(h, einHuegel(A.huegel[i], X, Z)); return h; }
+  function hoeheHuegel(x, z, w) {
+    if (w && w.huegel) { let h = 0; for (let i = 0; i < w.huegel.length; i++) { const H = w.huegel[i]; if (Math.abs(x - H.x) < H.weit && Math.abs(z - H.z) < H.weit) h = Math.max(h, einHuegel(H, x, z)); } return h; }      // Strecke: Weltkoordinaten
+    const X = x - A.mx, Z = z - A.mz; let h = 0; for (let i = 0; i < A.huegel.length; i++) h = Math.max(h, einHuegel(A.huegel[i], X, Z)); return h; }
 
   function neueWelt(spieler) {
     const autos = A.autos.map((a, nr) => { const t = A.typen[a[0]]; return { nr, typ: a[0], x: A.mx + a[1], z: A.mz + a[2], kopf: a[3] * Math.PI / 180, L: t.L, B: t.B, H: t.H, punkte: t.punkte, p: 0, platt: false, zeit: 0, fall: 0 }; });
@@ -82,7 +84,7 @@
       if (a.fall > 0) { a.fall = Math.max(0, a.fall - dt); if (a.fall === 0) w.ereignisse.push({ art: 'neu', auto: a.nr }); continue; }
       if (!a.platt) continue;
       a.zeit += dt;
-      if (a.zeit > A.neu.nach && orte.every((o) => Math.hypot(o.x - a.x, o.z - a.z) > A.neu.frei)) { a.platt = false; a.p = 0; a.zeit = 0; a.fall = A.neu.fall; }
+      if (a.zeit > A.neu.nach && orte.every((o) => Math.hypot(o.x - a.x, o.z - a.z) > (w.frei || A.neu.frei))) { a.platt = false; a.p = 0; a.zeit = 0; a.fall = A.neu.fall; }
     }
   }
 
@@ -91,16 +93,19 @@
    * Liefert k; k.y = Höhe über dem Arenaboden.
    */
   function schritt(w, k, v, taste, dt) {
-    const s = Math.sin(v.heading), c = Math.cos(v.heading), rx = A.rad.x, rz = A.rad.z;
+    const s = Math.sin(v.heading), c = Math.cos(v.heading), rad = w.rad || A.rad, rx = rad.x, rz = rad.z;
     // Punkte unter dem Truck: vorn/hinten je links, Mitte, rechts (Mitte: ein Auto zwischen den Rädern wird auch platt)
     const P = [[-rx, rz], [0, rz], [rx, rz], [-rx, -rz], [0, -rz], [rx, -rz]].map(([q, l]) => [v.x + c * q - s * l, v.z - s * q - c * l]);
-    const H = P.map((p) => hoeheHuegel(p[0], p[1])), nah = w.autos.filter((a) => Math.hypot(a.x - v.x, a.z - v.z) < a.L / 2 + 4);
+    const H = P.map((p) => hoeheHuegel(p[0], p[1], w)), nah = w.autos.filter((a) => Math.hypot(a.x - v.x, a.z - v.z) < a.L / 2 + 4);
     const amBoden = k.y - (k.gH + k.gA) < 0.35, D = [0, 0, 0, 0, 0, 0];
-    let drauf = null;
-    for (const a of nah) for (let i = 0; i < 6; i++) { const h = autoHoehe(a, P[i][0], P[i][1]); if (h > D[i]) D[i] = h; if (h > 0.15 && !a.platt) { (drauf = drauf || new Set()).add(a); } }
+    let drauf = null, hopp = 3.2;
+    for (const a of nah) {
+      if (a.bricht) { if (!a.platt && !(a.fall > 0) && k.y - k.gH < a.H && P.some((p) => { const q = lokal(p[0], p[1], a.x, a.z, a.kopf); return Math.abs(q[0]) < a.L / 2 + 0.6 && Math.abs(q[1]) < a.B / 2 + 0.3; })) platt(w, k, a, k.luft); continue; }      // zerspringt sofort
+      for (let i = 0; i < 6; i++) { const h = autoHoehe(a, P[i][0], P[i][1]); if (h > D[i]) D[i] = h; if (h > 0.15 && a.hart) { hopp = Math.max(hopp, a.hopp); if (!k.luft && !(k.stammT > w.zeit)) { k.stammT = w.zeit + 1.2; w.ereignisse.push({ art: 'stamm', nr: k.nr, auto: a.nr }); } } else if (h > 0.15 && !a.platt) { (drauf = drauf || new Set()).add(a); } }
+    }
     const gH = (H[0] + H[2] + H[3] + H[5]) / 4, vornA = Math.max(D[0], D[1], D[2]), hintA = Math.max(D[3], D[4], D[5]);
     const gA = k.gA + ((vornA + hintA) / 2 - k.gA) * (1 - Math.exp(-dt / 0.05));
-    const vB = klemm((gH - k.gH) / dt, -40, A.vyMax) + klemm((gA - k.gA) / dt, -8, 3.2), g = gH + gA;     // Autos geben nur einen kleinen Hüpfer, Rampen echte Sprünge
+    const vB = klemm((gH - k.gH) / dt, -40, A.vyMax) + klemm((gA - k.gA) / dt, -8, hopp), g = gH + gA;     // Autos geben nur einen kleinen Hüpfer, Rampen echte Sprünge
     k.gH = gH; k.gA = gA;
     k.vy -= A.g * dt; k.y += k.vy * dt;
     let stoss = 0;
@@ -136,7 +141,7 @@
     k.trickW = k.trick ? glatt(Math.min(1, k.trick.t / T.dauer)) * 2 * Math.PI : 0;
 
     if (k.comboT > 0) { k.comboT = Math.max(0, k.comboT - dt); if (k.comboT === 0) k.combo = 1; }
-    wand(w, k, v);
+    if (!w.frei) wand(w, k, v);
     return k;
   }
 

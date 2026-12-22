@@ -335,6 +335,7 @@
     "src/ui/hud.js",
     "src/ui/garage.js",
     "src/ui/menu.js",
+    "src/world/themenS5.js",
     "src/monster/arena.js",
     "src/monster/trucks.js",
     "src/monster/welt.js",
@@ -346,7 +347,8 @@
     "src/grafik/umgebung.js",
     "src/grafik/effekte.js",
     "src/monster/monsterStart.js",
-    "src/monster/monsterGrafik.js"
+    "src/monster/monsterGrafik.js",
+    "src/monster/strecken.js"
    ]
   },
   "radwelt": {

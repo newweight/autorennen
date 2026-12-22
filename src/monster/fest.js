@@ -100,8 +100,8 @@
     const d = g.getImageData(0, 0, 240, 60).data; wort = []; for (let y = 1; y < 60; y += 4) for (let x = 1; x < 240; x += 4) if (d[(y * 240 + x) * 4 + 3] > 130) wort.push([(x - 120) / 120, (30 - y) / 120]); return wort;
   }
   /** Rakete steigt auf und platzt in der Höhe y. art: kugel | ring | wort (dann vx/vz = Richtung „rechts“ im Bild des Betrachters). */
-  function rakete(K, t, x, y, zz, art, gross, rx, rz) {
-    const auf = 0.85, c = farbe(), v = (y - 7) / auf; for (let i = 0; i < 9; i++) funke(K, x, 7, zz, zw(-0.4, 0.4), v, zw(-0.4, 0.4), t + i * 0.022, auf - i * 0.012, 1.3 - i * 0.1, 0.01, [1, 0.8, 0.35]);
+  function rakete(K, t, x, y, zz, art, gross, rx, rz, yb) {
+    yb = yb || 0; y += yb; const auf = 0.85, c = farbe(), v = (y - yb - 7) / auf; for (let i = 0; i < 9; i++) funke(K, x, 7 + yb, zz, zw(-0.4, 0.4), v, zw(-0.4, 0.4), t + i * 0.022, auf - i * 0.012, 1.3 - i * 0.1, 0.01, [1, 0.8, 0.35]);
     const T = t + auf; K.plan.push(T);
     if (art === 'wort') { const w = wortPunkte(), s = 26 * gross; w.forEach((q) => { const c2 = FARBEN[Math.min(4, Math.floor((q[0] + 1) * 2.5))]; funke(K, x, y, zz, rx * q[0] * s * 1.6, q[1] * s * 1.6 + 1.2, rz * q[0] * s * 1.6, T, 3.4, 1.5, 1.6, c2); }); return; }
     const c2 = farbe(), n = art === 'ring' ? 70 : 130, k = zw(0, 3.1), kc = Math.cos(k), ks = Math.sin(k);
@@ -115,7 +115,7 @@
   const amRand = (K, t, gross) => { const w = z() * 6.283; rakete(K, t, Math.cos(w) * (A.wand + 26), zw(27, 39), Math.sin(w) * (A.wand + A.halb + 26), z() < 0.3 ? 'ring' : 'kugel', gross); };
   /** Im Blickfeld eines Trucks: vor ihm, seitlich versetzt. */
   function vorne(K, t, f, quer, weit, hoch, art, gross) {
-    const h = f.anzeige.heading, sx = -Math.sin(h), sz = -Math.cos(h), rx = Math.cos(h), rz = -Math.sin(h); rakete(K, t, f.mesh.position.x - A.mx + sx * weit + rx * quer, hoch, f.mesh.position.z - A.mz + sz * weit + rz * quer, art, gross, rx, rz);
+    const h = f.anzeige.heading, sx = -Math.sin(h), sz = -Math.cos(h), rx = Math.cos(h), rz = -Math.sin(h); rakete(K, t, f.mesh.position.x - (K.welt ? 0 : A.mx) + sx * weit + rx * quer, hoch, f.mesh.position.z - (K.welt ? 0 : A.mz) + sz * weit + rz * quer, art, gross, rx, rz, K.welt ? f.vehicle.y : 0);
   }
 
   // ---------- Einhängen ----------
@@ -127,10 +127,16 @@
     if (welt && welt.rest < A.dauer - 0.05 && !X.los) { X.los = true; sp.fahrzeuge.forEach((f, i) => { if (welt.trucks[i]) [-34, 34, 0].forEach((q, j) => vorne(K, t + j * 0.35, f, q, 95, 26 + j * 2, j === 2 ? 'ring' : 'kugel', 1)); }); }
     if ((K.takt -= dt) <= 0) { K.takt = zw(11, 17); const n = 2; for (let i = 0; i < n; i++) amRand(K, t + i * 0.5, 1); }
     if (K.finale > 0) { K.finale -= dt; if ((K.ft = (K.ft || 0) - dt) <= 0) { K.ft = 0.42; const f = sp.fahrzeuge[Math.floor(z() * (welt ? welt.trucks.length : 1))]; if (f && welt) vorne(K, t, f, zw(-55, 55), zw(80, 115), zw(24, 42), z() < 0.3 ? 'ring' : 'kugel', zw(0.8, 1.15)); else amRand(K, t, 1.1); } }
-    while (K.plan.length && K.plan[0] <= t) { K.plan.shift(); if (t - K.knall > 0.16 && welt) { K.knall = t; try { const o = R.Audio; if (o && o._bereit && o._bereit()) o._stoss(0.5, 0.16, 'lowpass', 520, 70, 0.7); } catch (e) { /* nur Ton */ } } }
+    feuerBild(K, t, !!welt);
+  };
+  /** Knalle, Puffer und Shader-Uhr. */
+  function feuerBild(K, t, laut) {
+    const sp = R.spiel;
+    while (K.plan.length && K.plan[0] <= t) { K.plan.shift(); if (t - K.knall > 0.16 && laut) { K.knall = t; try { const o = R.Audio; if (o && o._bereit && o._bereit()) o._stoss(0.5, 0.16, 'lowpass', 520, 70, 0.7); } catch (e) { /* nur Ton */ } } }
     if (K.neu) { K.neu = false; K.plan.sort((a, b) => a - b); ['position', 'aV', 'aC', 'aT'].forEach((n) => { K.geo.attributes[n].needsUpdate = true; }); }
     K.mat.uniforms.uT.value = t; if (sp && sp.renderer) K.mat.uniforms.uH.value = sp.renderer.domElement.height;
-  };
+  }
+  M.festBau = { leinwand, schrift, tafelTex, flugzeug, fliegen, feuerwerk, feuerBild, vorne, funke, zw, z };
   /** Ereignisse aus der Show (monsterStart.js). */
   M.fest = function (sp, w, e) {
     const W = sp.monsterWelt, X = W && W.fest; if (!X) return; const K = X.K, t = W.zeit, f = e.nr !== undefined ? sp.fahrzeuge[e.nr] : null;

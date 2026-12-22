@@ -196,6 +196,8 @@
       const tol = wert(R.config.anlauf && R.config.anlauf.loopingHilfe, 0.9);
       if (lp.v < vNoetig && lp.v >= tol * vNoetig) { lp.v = vNoetig; lp.geschoben = (lp.geschoben || 0) + 1; }
     }
+    // 22.12.: niemand fällt mehr aus dem Looping – auch ohne Gas trägt es einen herum und vorn wieder auf die Straße (config: nieFallen)
+    if (c.nieFallen) { const v0 = Math.max(wert(c.minTempo, 9), oben ? Math.sqrt(Math.max(0, -G * r * Math.cos(lp.winkel))) : 0); if (lp.v < v0) lp.v = v0; }
     const andruck = lp.v * lp.v / r + G * Math.cos(lp.winkel);
     if (lp.v <= 0.5 || (andruck < -1e-9 && oben)) {
       fallen(lp, vehicle, strecke);

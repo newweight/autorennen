@@ -11,7 +11,8 @@
   const huelle = (name, fn) => { const alt = P[name]; P[name] = function (...a) { return fn.call(this, (...b) => alt.apply(this, b.length ? b : a), ...a); }; };
 
   // ---------- Kollision: Wand rechnet arena.js; Trucks, die übereinander fliegen, stoßen nicht zusammen ----------
-  R.Kollisionen.bande = function () { return 0; };
+  const arena = (sp) => !!(sp && sp.strecke && sp.strecke.id === A.id);      // sonst: Rennen auf einer Strecke (strecken.js)
+  const bande = R.Kollisionen.bande; R.Kollisionen.bande = function (v, st) { return st && st.id === A.id ? 0 : bande.apply(this, arguments); };
   const autoAuto = R.Kollisionen.autoAuto;
   R.Kollisionen.autoAuto = function (liste, opt) {
     const w = M.show, t = w && w.trucks; if (t && t.length === 2 && Math.abs(t[0].y - t[1].y) > 2.4) return [];
@@ -21,6 +22,7 @@
   // ---------- Szene ----------
   huelle('streckeSzeneBauen', function (alt) {
     const r = alt(), st = this.strecke;
+    if (!arena(this)) { M.show = null; if (M.bahnBauen) M.bahnBauen(this); return r; }
     // Das alte Streckenband (Bögen, Deko, Tribünen) ausblenden; Licht/Himmel/Nebel bleiben
     this.szene.children.forEach((o) => { if (!o.isLight) o.visible = false; });
     st.saeulen = []; st.pflanzenKollider = []; st.radBodenPose = undefined; st.abseitsGewicht = undefined;
@@ -31,11 +33,12 @@
     M.show = null;
     return r;
   });
-  huelle('szeneAbbauen', function (alt) { M.show = null; this.monsterWelt = null; anzeigeWeg(); return alt(); });
-  P.menueKameraFlug = function (dt) {
+  huelle('szeneAbbauen', function (alt) { M.show = null; M.bahn = null; this.monsterWelt = null; anzeigeWeg(); return alt(); });
+  huelle('menueKameraFlug', function (alt, dt) {
+    if (!arena(this)) return alt();
     this.menueS = (this.menueS || 0) + dt * 0.12; const w = this.menueS;
     this.menueKamera.position.set(A.mx + Math.sin(w) * 62, 21, A.mz + Math.cos(w) * 88); this.menueKamera.lookAt(A.mx, 1, A.mz);
-  };
+  });
 
   // ---------- Start ----------
   function aufstellen(sp) {
@@ -48,28 +51,33 @@
     M.tasten = [false, false];
   }
   huelle('rennenStarten', function (alt, einst, opt) {
-    const r = alt(Object.assign({}, einst || {}, M.EINST), opt);
-    aufstellen(this); anzeigeBauen(this);
+    M.modus(M.wahl);
+    const r = alt(Object.assign({}, einst || {}, M.einst(M.wahl)), opt);
+    stil(); document.body.classList.toggle('monster', arena(this)); anzeigeBauen(this);
+    if (!arena(this)) return r;
+    aufstellen(this);
     if (this.rennen) this.rennen.runden = 999;
     this.kameras.forEach((k) => { k._erstesMal = true; });
     return r;
   });
-  P._feststeckenPruefen = function (f) { f.stehZeit = 0; f.resetHinweis = false; f.falschHerum = false; f.falschZeit = 0; };      // freie Fahrt: kein „Falsch herum!“
-  P.zuruecksetzen = P.spielerZuruecksetzen = function (i) {
+  huelle('_feststeckenPruefen', function (alt, f) { if (!arena(this)) return alt(); f.stehZeit = 0; f.resetHinweis = false; f.falschHerum = false; f.falschZeit = 0; });      // freie Fahrt: kein „Falsch herum!“
+  ['zuruecksetzen', 'spielerZuruecksetzen'].forEach((n) => huelle(n, function (alt, i) {
+    if (!arena(this)) { const r = alt(); if (M.bahnReset) M.bahnReset(this, i); return r; }
     const f = this.fahrzeuge[i], w = M.show, k = w && w.trucks[i], s = A.start[i]; if (!f || !k || !s) return;
     f.vehicle.setzen(A.mx + s[0], A.mz + s[1], s[2]); Object.assign(k, { y: 0, vy: 0, gH: 0, gA: 0, luft: false, luftT: 0, trick: null, trickW: 0, tricks: 0 }); this._vorherAngleichen(f);
-  };
+  }));
 
   // ---------- Eingabe: in der Luft keine Bodensteuerung; Trick-Taste rechte Umschalt (Spieler 1) / linke Umschalt (Spieler 2) ----------
   const steuerung = R.Input.prototype.steuerung;
   R.Input.prototype.steuerung = function (nr) {
-    const s = steuerung.call(this, nr), w = M.show, k = w && w.trucks[nr];
+    const s = steuerung.call(this, nr), w = M.show, k = w && w.trucks[nr], b = M.bahn && M.bahn.trucks[nr];
+    if (b && b.luft) return { gas: s.gas, bremse: 0, lenkung: s.lenkung * 0.5 };      // Strecke: in der Luft ein bisschen lenken
     if (!k) return s;
     if (w.vorbei) return { gas: 0, bremse: 0.7, lenkung: 0 };
     return k.luft ? { gas: 0, bremse: 0, lenkung: 0 } : s;
   };
   const TRICK = ['ShiftRight', 'ShiftLeft'];
-  window.addEventListener('keydown', (e) => { const i = TRICK.indexOf(e.code); if (i >= 0 && !e.repeat && M.tasten) M.tasten[M.show && M.show.trucks.length === 1 ? 0 : i] = true; });
+  window.addEventListener('keydown', (e) => { const i = TRICK.indexOf(e.code); if (i >= 0 && !e.repeat && M.tasten) M.tasten[R.spiel && R.spiel.kameras.length === 1 ? 0 : i] = true; });
 
   // ---------- Physik ----------
   huelle('physikSchritt', function (alt, dt) {
@@ -135,15 +143,16 @@
 .mo-blase{position:absolute;left:50%;top:22%;transform:translateX(-50%);white-space:nowrap;font-size:1.75em;text-shadow:0 .07em 0 #111,0 0 .25em #000;animation:mo-hoch 1.3s ease-out both}@keyframes mo-hoch{0%{transform:translate(-50%,40%) scale(.5);opacity:0}15%{transform:translate(-50%,0) scale(1.12);opacity:1}75%{opacity:1}100%{transform:translate(-50%,-130%) scale(1);opacity:0}}
 #mo-karte{position:fixed;inset:0;z-index:240;display:flex;align-items:center;justify-content:center;background:rgba(14,16,30,.62);color:#fff;font:800 clamp(15px,2.7vh,28px)/1.3 Arial,sans-serif;text-align:center}#mo-karte>div{background:#1b2036;border:.14em solid #ffc21a;border-radius:1em;padding:1em 1.6em;max-width:92vw}#mo-karte h1{margin:0 0 .5em;font-size:1.8em;color:#ffd23a}
 .mo-erg{display:flex;gap:1.2em;justify-content:center}.mo-erg div{padding:.6em 1em;border-radius:.7em;background:#2a3152;min-width:8.5em}.mo-erg .sieg{background:#a0441a;outline:.12em solid #ffd23a}.mo-erg b{display:block;font-size:2em;color:#ffd23a}.mo-erg span{font-size:2.4em}`;
-  function stil() { if (document.getElementById('mo-stil')) return; const s = document.createElement('style'); s.id = 'mo-stil'; s.textContent = css; document.head.appendChild(s); document.body.classList.add('monster'); }
+  function stil() { if (document.getElementById('mo-stil')) return; const s = document.createElement('style'); s.id = 'mo-stil'; s.textContent = css + obenCss; document.head.appendChild(s); }
+  const obenCss = '.mo-feld.bahn .mo-punkte{top:14.5vh}.mo-feld.bahn .mo-blase{top:26%}';
   function anzeigeWeg() { if (el) { el.alle.forEach((x) => x.remove()); el = null; } const k = document.getElementById('mo-karte'); if (k) k.remove(); }
   function anzeigeBauen(sp) {
     stil(); anzeigeWeg();
     const uhr = document.createElement('div'); uhr.id = 'mo-uhr'; document.body.appendChild(uhr); el = { alle: [uhr], uhr, felder: [] };
     sp.kameras.forEach((_, i) => {
       const t = R.carCatalog.find((a) => a.id === sp.einstellungen.autoIds[i]), zwei = sp.kameras.length === 2, h = sp.halbe(i), d = document.createElement('div');
-      d.className = 'mo-feld'; d.style.left = zwei && h === 1 ? '50%' : '0'; d.style.width = zwei ? '50%' : '100%'; d.style.setProperty('--f', '#' + t.farbe.toString(16).padStart(6, '0'));
-      d.innerHTML = `<div class="mo-punkte" style="${zwei && h === 1 ? 'right:1.2vw' : 'left:1.2vw'}">${t.emoji} ${sp.einstellungen.fahrer[i]}<b>0</b><small></small></div><div class="mo-combo"></div>`;
+      d.className = 'mo-feld' + (arena(sp) ? '' : ' bahn'); d.style.left = zwei && h === 1 ? '50%' : '0'; d.style.width = zwei ? '50%' : '100%'; d.style.setProperty('--f', '#' + t.farbe.toString(16).padStart(6, '0'));
+      d.innerHTML = `<div class="mo-punkte" style="${zwei && h === 1 && arena(sp) ? 'right:1.2vw' : 'left:1.2vw'}">${t.emoji} ${sp.einstellungen.fahrer[i]}<b>0</b><small></small></div><div class="mo-combo"></div>`;
       document.body.appendChild(d); el.alle.push(d); el.felder.push({ d, p: d.querySelector('b'), k: d.querySelector('small'), c: d.querySelector('.mo-combo') });
     });
   }
@@ -152,11 +161,15 @@
     f.d.querySelectorAll('.mo-blase').forEach((x) => x.remove());
     const b = document.createElement('div'); b.className = 'mo-blase'; b.textContent = text + (combo > 1 ? '  (×' + combo + ')' : ''); if (f.d.clientWidth < 640) b.style.fontSize = '1.25em'; f.d.appendChild(b); setTimeout(() => b.remove(), 1400);
   }
+  M.TRICKNAME = TRICKNAME;
   const setze = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   function anzeige(w) {
     if (!el) return;
     const s = Math.ceil(w.rest); setze(el.uhr, Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')); el.uhr.classList.toggle('knapp', s <= 10 && s > 0);
-    w.trucks.forEach((k, i) => { const f = el.felder[i]; setze(f.p, k.punkte.toLocaleString('de-DE')); setze(f.k, k.platt + (k.platt === 1 ? ' Auto platt' : ' Autos platt'));
+    felder(w);
+  }
+  function felder(w) {
+    el && el.felder.forEach((f, i) => { const k = w.trucks[i]; if (!k) return; setze(f.p, k.punkte.toLocaleString('de-DE')); setze(f.k, k.platt + (w.huegel ? ' kaputt' : k.platt === 1 ? ' Auto platt' : ' Autos platt'));
       const an = k.combo > 1; f.c.classList.toggle('an', an); if (an) { const breit = Math.round(k.comboT / A.combo * 20) * 5; if (f.cw !== breit || f.cc !== k.combo) { f.cw = breit; f.cc = k.combo; f.c.innerHTML = 'Combo ×' + k.combo + '<i style="width:' + breit + '%"></i>'; } } });
   }
   function ergebnis(sp) {
@@ -173,6 +186,7 @@
   function wahl(sp, was) { if (was === 'nochmal') sp.rennenStarten(); else sp.zumMenue(true); }
   window.addEventListener('keydown', (e) => { if (!document.getElementById('mo-karte')) return; e.stopImmediatePropagation(); e.preventDefault(); if (e.repeat) return; if (e.code === 'Enter' || e.code === 'Space') wahl(R.spiel, 'nochmal'); else if (e.code === 'Escape') wahl(R.spiel, 'menue'); }, true);
 
+  M.ui = { blase, felder, css: () => el };
   let letzt = 0;
   huelle('zeichnen', function (alt) {
     const j = performance.now(), dt = this.pausiert ? 0 : Math.min(0.05, Math.max(0, (j - letzt) / 1000)); letzt = j;

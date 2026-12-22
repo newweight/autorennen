@@ -82,6 +82,14 @@ function fahren(a, steuerung, maxSchritte, stoppBei) {
   pruefe('RaceManager-Fortschritt monoton durch den Looping', mono && imLoop > 30, imLoop + ' Schritte im Looping, Fortschritt ' + f0.toFixed(0) + ' m');
 }
 
+// ---------- 22.12.: nieFallen (Standard) – egal was man drückt, man kommt vorn wieder auf die Straße ----------
+for (const [name, st] of [['kein Gas', { gas: 0 }], ['Vollbremsung', { gas: 0, bremse: 1 }], ['Gas', { gas: 1 }]]) for (const v0 of [3, 15, 25]) {
+  const a = aufstellen(30, 1.5); fahren(a, { gas: 0 }, 60, ['start']); a.lp.v = v0;
+  const l = fahren(a, st, 1200, ['geschafft', 'gefallen']), e = l[l.length - 1], voraus = sp.differenzS(sp.naechster(a.v.x, a.v.z).s, L.s);
+  pruefe(`nie fallen: ${name}, ${v0} m/s → durch und vorn auf der Straße`, e.e === 'geschafft' && voraus > 5 && a.v.vLaengs > 8 && !a.v.imLooping, `${(l.length * dt).toFixed(1)} s, ${voraus.toFixed(0)} m dahinter`);
+}
+R.config.fantasie.looping.nieFallen = false;      // ab hier das alte Verhalten (Schalter aus) wie bisher prüfen
+
 // ---------- 15 m/s erzwungen: fällt vor 180°, zurück zur Einfahrt ----------
 {
   const a = aufstellen(30, 1.5);

@@ -15,3 +15,11 @@
 - Neu `src/monster/fest.js` (reine Optik, alle Grafikstufen): vier Tafeln „JONAS STADION“, Doppeldecker mit Fahne „JONAS“ (von beiden Seiten lesbar), Feuerwerk beim Start, bei Tricks, bei platten Bussen, alle 11–17 s; Finale mit „JONAS“ aus Funken.
 - `monsterStart.js`: Ergebniskarte erst 4,6 s nach Schluss (vorher 1,6 s), damit man das Finale sieht.
 - Name steht einmal oben in fest.js (`NAME`).
+
+## 22.12.2026 – Rennen auf allen Strecken, Maske weg, Looping
+- Neu `src/monster/strecken.js`: Monster-Rennen auf Wiese, Wald, Wüste, Fantasie, Dino, Alpen, Formel 1, Mond, Unterwasser, Regenbogenland. Straßen unverändert, alte Hindernisse aus (Welt `monster` in vorbereiten.js), dafür: Schrottautos, Busse, Kistenwände, Baumstämme, Erdrampen, Bodenwellen, Schlamm und je Strecke ein Themen-Hindernis (Heuballen, Holzstapel, Kaktus, Geschenk, Dino-Ei, Schneemann, Reifenstapel, Kristall, Schatzkiste, Lutscher). Grundregel: nichts hält auf; Plattfahren/Tricks geben Turbo.
+- `arena.js` `schritt()` rechnet mit eigener Welt (`w.huegel`, `w.rad`, `w.frei`), Arena bitgleich. Trucks auf Strecken 70 % groß. 3 Computer-Trucks (leicht), 1 Runde (Fantasie 2).
+- Turbo-Effekte: Drache Feuer, Hai und Feuerwehr Wasser, Dino grüner Dampf (Schön/Ultra). Jonas-Bögen, Flugzeug, Feuerwerk auch auf Strecken.
+- Alle Spiele: dunkler Rand + Tempo-Streifen („Maske“) entfernt (`effekte.js`, `RAND = false`).
+- Alle Spiele: im Looping fällt niemand mehr herunter (`config.fantasie.looping.nieFallen`, `minTempo` 9 m/s); altes Verhalten per Schalter, beide getestet.
+- Tests: `tests/test_monster_strecken.js` neu; alle 10 Strecken mit 4 Computer-Trucks durchgefahren (alle im Ziel, längster Stillstand 0,1 s).

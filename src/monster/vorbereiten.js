@@ -13,6 +13,15 @@
     zufall: false, spass: false, geist: false, tempoKlasse: 'schnell', jahreszeit: 'sommer', wetter: 'klar', windStaerke: 0, tageszeit: 'tag', nurRennautos: false, rempeln: 'sanft' };
   [C.ui, C.garage, C.pokal].forEach((c) => { if (c && typeof c.speicherSchluessel === 'string') c.speicherSchluessel += '.monster'; });
   C.titel = 'Jonas Monster Show'; if (C.cockpit) { C.cockpit.an = false; if (C.cockpit.spiegel) C.cockpit.spiegel.an = false; }
+  // ---------- Rennen auf den Strecken: gleiche Straßen, aber nur Monster-Hindernisse (strecken.js) ----------
+  M.BAHN_MASS = 0.7;
+  R.trackCatalog.forEach((d) => { if (d.id === A.id) return; d.welten = Object.assign({}, d.welten, { monster: Object.assign({}, AUS, { loopings: true, boost: true, dinos: true }) }); });
+  M.einst = (id) => (id === A.id ? M.EINST : Object.assign({}, M.EINST, { streckeId: id, welt: 'monster', gegner: 3, runden: id === 'fantasie' ? 2 : 1, schwierigkeit: 'leicht', fahrhilfe: [C.fahrhilfeStandard, C.fahrhilfeStandard] }));
+  const KAM = { arena: [{ abstand: 11, abstandSchnell: 13.5, hoehe: 5.4, hoeheSchnell: 6.2, vorausblick: 6, vorausblickSchnell: 10 }, { hoehe: 3.9, vor: 1.2 }], bahn: [{ abstand: 9.5, abstandSchnell: 12.5, hoehe: 4.5, hoeheSchnell: 5.4, vorausblick: 6, vorausblickSchnell: 11 }, { hoehe: 2.75, vor: 0.85 }] };
+  /** Kamera und Truck-Maße für Arena oder Strecke einstellen (vor dem Szenenaufbau). */
+  M.modus = (id) => { const a = id === A.id; Object.assign(C.kamera.verfolger, KAM[a ? 'arena' : 'bahn'][0]); Object.assign(C.kamera.cockpit, KAM[a ? 'arena' : 'bahn'][1]);
+    R.carCatalog.forEach((t) => { if (t.karosserie === 'monster') Object.assign(t.fahrwerte, a ? { laenge: M.fahrwerte.laenge, breite: M.fahrwerte.breite } : { laenge: 4.8, breite: 2.6 }); }); };
+  R.carCatalog.gegnerAutos = (n, o) => { const alle = R.carCatalog.filter((t) => t.karosserie === 'monster'), frei = alle.filter((t) => !((o && o.spielerIds) || []).includes(t.id)); return Array.from({ length: n }, (_, i) => frei[i % frei.length]); };
   Object.assign(C.kamera.verfolger, { abstand: 11, abstandSchnell: 13.5, hoehe: 5.4, hoeheSchnell: 6.2, vorausblick: 6, vorausblickSchnell: 10 });
   Object.assign(C.kamera.weit, { abstand: 23, abstandSchnell: 26, hoehe: 12, hoeheSchnell: 13 });
   Object.assign(C.kamera.cockpit, { hoehe: 3.9, vor: 1.2 });

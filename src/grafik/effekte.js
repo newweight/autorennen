@@ -174,11 +174,14 @@
     return (tropfenBild = c);
   }
 
+  const RAND = false;
   function ueberlagerungAn(sp, st) {
     const el = sp.renderer && sp.renderer.domElement, par = el && el.parentNode; if (!par) return;
-    st.streifen = ebene('g4-streifen', 2); streifenZeichnen(st.streifen);
+    st.streifen = null;      // 22.12.: dunkler Rand + Tempo-Streifen („Maske“) auf Wunsch weg, in allen Spielen
+    if (RAND) { st.streifen = ebene('g4-streifen', 2); streifenZeichnen(st.streifen); }
     st.tropf = ebene('g4-tropfen', 3); st.tropf.width = 480; st.tropf.height = 270;
-    par.insertBefore(st.streifen, el.nextSibling); par.insertBefore(st.tropf, st.streifen.nextSibling);
+    if (st.streifen) par.insertBefore(st.streifen, el.nextSibling);
+    par.insertBefore(st.tropf, (st.streifen || el).nextSibling);
     st.tr = []; st.trT = 0; st.winkelT = 0;
   }
   function tropfenSchritt(sp, st, dt, cockpit, tempo, regen) {

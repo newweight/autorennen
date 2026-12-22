@@ -470,6 +470,7 @@ Rennspiel.config = {
   fantasie: {
     looping: {
       versatz: 10,             // m: Ausfahrt liegt so weit hinter der Einfahrt (am Boden läuft die Straße weiter)
+      nieFallen: true, minTempo: 9, // 22.12.: im Looping nie herunterfallen, mindestens 9 m/s – man kommt immer wieder heraus
       seitenVersatzAnteil: 0.6, // Helix: seitlicher Versatz über die Runde = Fahrbahnbreite × 0,6
       bandBreite: 7.2,         // m Fahrbahnband im Looping (ohne Randsteine)
       vMinFaktor: 5,           // Mindest-Einfahrtstempo vMin = sqrt(vMinFaktor · g · r) (5 → oben genau sqrt(g·r))
