@@ -1,0 +1,38 @@
+// Monster Show: Gefahren, Kraft/Leben, Computer-Trucks (Node, ohne Browser). Aufruf: node tests/test_monster_gefahr.js
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const ctx = { console }; ctx.window = ctx; vm.createContext(ctx);
+for (const f of ['src/config.js', 'src/physics/vehicle.js', 'src/monster/arena.js', 'src/monster/gefahr.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx, { filename: f });
+const R = ctx.Rennspiel, M = R.Monster, A = M.arena, G = M.gefahr, S = M.gefahrSchritt, DT = 1 / 60; let ok = 0, fehl = 0;
+const pruefe = (b, t, i) => { if (b) { ok++; console.log('OK  ', t, i === undefined ? '' : i); } else { fehl++; console.log('FEHL', t, i === undefined ? '' : i); } };
+const FW = { vMax: 30, beschleunigung: 11, bremsen: 24, rueckwaertsMax: 10, wendigkeit: 2.1, grip: 0.85, masse: 5000, laenge: 5.4, breite: 3.7 };
+function welt(menschen, ki) { const n = menschen + ki, w = S.vorbereiten(M.neueWelt(n), menschen, 77), vs = w.trucks.map((k, i) => { const v = new R.Vehicle(FW, { tempoKlasse: null }), s = A.start[i]; v.setzen(A.mx + s[0], A.mz + s[1], s[2]); v.untergrund = 'strasse'; return v; }); return { w, vs, ev: [] }; }
+function schritt(o, ein) {
+  const { w, vs } = o; M.weltSchritt(w, vs, true, DT);
+  w.trucks.forEach((k, i) => { const v = vs[i], e = k.ki ? S.kiSteuern(w, k, v, DT) : ein && ein[i] ? ein[i](k, v) : { gas: 0, bremse: 0, lenkung: 0 }; v.schritt(DT, k.luft || k.sturz || k.ko || k.raus ? { gas: 0, bremse: 0, lenkung: 0 } : e); if (!S.gesperrt(w, k, v, DT)) { M.schritt(w, k, v, S.kiTrick(w, k), DT); S.truck(w, k, v, DT); } });
+  S.welt(w, vs, true, DT); o.ev.push(...w.ereignisse); w.ereignisse = [];
+}
+const setz = (o, i, X, Z, kopf, v) => { o.vs[i].setzen(A.mx + X, A.mz + Z, kopf); o.vs[i].vLaengs = v; const k = o.w.trucks[i]; k.schutz = 0; k.gH = k.y = M.hoeheHuegel(A.mx + X, A.mz + Z); };
+const gas = () => ({ gas: 1, bremse: 0, lenkung: 0 });
+// Aufbau: nichts steht ineinander
+{ const g = []; A.autos.forEach((a, i) => { const r = a[0] === 'bus' ? 5 : 2.2; if (S.grubeBei(a[1], a[2], r)) g.push('Auto ' + i + ' in Grube'); if (Math.hypot(a[1], Math.max(0, Math.abs(a[2]) - A.halb)) > A.wand - 7) g.push('Auto ' + i + ' an der Wand'); if (M.hoeheHuegel(A.mx + a[1], A.mz + a[2]) > 0.02) g.push('Auto ' + i + ' auf Rampe'); if (Math.hypot(a[1] - G.dino.x, a[2] - G.dino.z) < 12) g.push('Auto ' + i + ' im Dino'); });
+  G.gruben.forEach((q) => { for (let x = -14; x <= 14; x += 0.5) for (let z = -14; z <= 14; z += 0.5) if (S.grubeBei(q.x + x, q.z + z, 0) === q && M.hoeheHuegel(A.mx + q.x + x, A.mz + q.z + z) > 0.01) { g.push('Rampe über ' + q.art); x = z = 99; } }); A.start.forEach((s, i) => { if (S.grubeBei(s[0], s[1], 8) || M.hoeheHuegel(A.mx + s[0], A.mz + s[1]) > 0.02) g.push('Start ' + i); });
+  pruefe(!g.length, 'Aufbau: nichts steht ineinander', g.join(', ')); const f = Math.PI * A.wand * A.wand + 4 * A.wand * A.halb, alt = Math.PI * 62 * 62 + 4 * 62 * 35; pruefe(f / alt > 2.95, 'Fläche mindestens dreimal so groß', (f / alt).toFixed(2)); }
+// Sprünge: mit Schwung drüber, zu langsam hinein
+for (const [n, x, z, kopf] of [['Lava', 0, 58, 0], ['Lava quer', -46, 0, -Math.PI / 2], ['Wasser', 64, 55, 0], ['Stachel', -64, -54, Math.PI]]) {
+  let o = welt(1, 0); setz(o, 0, x, z, kopf, 20); for (let i = 0; i < 60 * 3.4; i++) schritt(o, [gas]); pruefe(!o.ev.some((e) => e.art === 'sturz'), n + ': mit Anlauf drüber', o.ev.filter((e) => e.nr === 0).map((e) => e.art).join(' '));
+  const lahm = (k, v) => ({ gas: v.vLaengs < 9 ? 1 : 0, bremse: v.vLaengs > 10 ? 1 : 0, lenkung: 0 }); o = welt(1, 0); setz(o, 0, x, z, kopf, 8); let i = 0; while (i++ < 60 * 12 && !o.ev.some((e) => e.art === 'neuDa')) schritt(o, [lahm]);
+  const k = o.w.trucks[0]; pruefe(o.ev.some((e) => e.art === 'sturz') && k.kraft < 100 && k.kraft > 40 && k.leben === 3, n + ': zu langsam → hinein, Schaden, wieder draußen', `Kraft ${k.kraft}`); for (i = 0; i < 90; i++) schritt(o); pruefe(!S.grubeBei(o.vs[0].x - A.mx, o.vs[0].z - A.mz, 4), n + ': steht danach sicher'); }
+{ const o = welt(1, 0); for (let i = 0; i < 60 * 6; i++) { schritt(o, [gas]); if (o.w.trucks[0].luft && !o.x) o.x = o.vs[0].vLaengs; } pruefe(!o.ev.some((e) => e.art === 'sturz'), 'Start mit Vollgas geradeaus: über die Lava', o.x); }
+// K. o., Leben, Ende
+{ const o = welt(1, 1); const k = o.w.trucks[0]; for (let n = 0; n < 3; n++) { k.schutz = 0; S.schaden(o.w, k, 200, 'test'); for (let i = 0; i < 60 * 3.2; i++) schritt(o); } pruefe(k.raus && k.leben === 0 && o.w.vorbei && o.w.grund === 'raus', 'drei K. o. → raus, Show zu Ende', JSON.stringify([k.leben, o.w.grund])); }
+{ const o = welt(1, 1); const k = o.w.trucks[1]; for (let n = 0; n < 2; n++) { k.schutz = 0; S.schaden(o.w, k, 200, 'rammen', 0); for (let i = 0; i < 60 * 3.2; i++) schritt(o); } pruefe(k.raus && o.w.vorbei && o.w.grund === 'alle' && o.w.trucks[0].punkte >= 4000 && o.w.trucks[0].siege === 2, 'alle Gegner raus → gewonnen', o.w.trucks[0].punkte); }
+{ const o = welt(2, 0); o.w.trucks.forEach((k) => { k.schutz = 0; }); setz(o, 0, 20, 62, Math.PI / 2, 22); setz(o, 1, 4, 62, 0, 0); for (let i = 0; i < 60; i++) schritt(o); pruefe(o.w.trucks[1].kraft < 95 && o.w.trucks[0].kraft > o.w.trucks[1].kraft, 'Rammen: der Gerammte verliert mehr Kraft', o.w.trucks.map((k) => k.kraft.toFixed(0)).join('/')); }
+{ const o = welt(1, 0), k = o.w.trucks[0]; k.kraft = 40; setz(o, 0, 96, 20, 0, 0); schritt(o); pruefe(k.kraft === 85, 'Werkzeugkiste repariert', k.kraft); }
+{ const o = welt(1, 0); let n = 0; for (let v = 0; v < 6; v++) { setz(o, 0, 0, -96, 0, 24); for (let i = 0; i < 100; i++) { o.w.trucks[0].kraft = 100; schritt(o, [gas]); } } n = o.ev.filter((e) => e.art === 'dinoTreffer').length; pruefe(o.ev.some((e) => e.art === 'dinoTot'), 'Robo-Dino nach sechs Rammstößen kaputt', n); }
+{ const o = welt(1, 0); setz(o, 0, 7.5, 90, 0, 0); for (let i = 0; i < 60 * 5; i++) schritt(o); pruefe(o.ev.some((e) => e.art === 'schaden' && e.von === 'feuer'), 'Feuerdüse verbrennt'); }
+{ const o = welt(1, 0); setz(o, 0, -40, 66, 0, 0); for (let i = 0; i < 60 * 4; i++) schritt(o); pruefe(o.ev.some((e) => e.art === 'birne'), 'Abrissbirne trifft'); }
+{ const o = welt(1, 0); setz(o, 0, 0, -98, 0, 0); for (let i = 0; i < 60 * 7; i++) schritt(o); pruefe(o.ev.some((e) => e.art === 'schaden' && e.von === 'dino'), 'Dino-Feuer trifft'); }
+// Computer-Trucks: ganze Show
+for (const saat of [77, 5, 991]) { const o = welt(1, 4); o.w.saat = saat; o.w.trucks[0].schutz = 1e9; let nan = 0, raus = 0, steh = [0, 0, 0, 0, 0], maxSteh = 0; for (let i = 0; i < 60 * 180 && !o.w.vorbei; i++) { schritt(o); o.vs.forEach((v, j) => { if (![v.x, v.z, o.w.trucks[j].y].every(isFinite)) nan++; const k = o.w.trucks[j]; if (Math.hypot(v.x - A.mx, Math.max(0, Math.abs(v.z - A.mz) - A.halb)) > A.wand) raus++; if (j && !k.raus && !k.ko && !k.sturz) { steh[j] = Math.abs(v.vLaengs) < 1 && !k.luft ? steh[j] + DT : 0; maxSteh = Math.max(maxSteh, steh[j]); } }); }
+  const z = (a) => o.ev.filter((e) => e.art === a && e.nr > 0).length; pruefe(!nan && !raus, 'Show mit 4 Computer-Trucks: keine NaN, niemand draußen'); pruefe(maxSteh < 6, 'Computer-Trucks hängen nicht fest', maxSteh.toFixed(1) + ' s'); pruefe(z('platt') > 20 && z('flug') + z('trick') > 5, 'Computer-Trucks zeigen eine Show', `platt ${z('platt')}, Flug ${z('flug')}, Tricks ${z('trick')}, Dino ${z('dinoTreffer')}, Rammen ${o.ev.filter((e) => e.art === 'rums').length}, Sturz ${z('sturz')}, K.o. ${z('ko')}, raus ${z('raus')}, Zeit ${(180 - o.w.rest).toFixed(0)}`); console.log('     Punkte', o.w.trucks.map((k) => k.punkte).join(' ')); }
+console.log(`\n${ok} OK, ${fehl} FEHL`); process.exit(fehl ? 1 : 0);

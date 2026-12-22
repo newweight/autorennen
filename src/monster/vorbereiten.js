@@ -9,14 +9,14 @@
   R.trackCatalog.unshift({ id: A.id, name: 'Monster-Arena', emoji: '🏟️', thema: 'wiese', beschreibung: '', schwierigkeit: 'leicht', breite: A.breite, randBreite: 1.5, zaunAbstand: 34, checkpointAbstand: 120, zielRundenzeit: 60,
     abseitsUntergrund: 'gras', weltStandard: 'klassisch', welten: { klassisch: AUS }, huegel: [], stuntBereich: true, motoFelder: [], punkte: M.streckenPunkte() });
   /** Einstellungen, die in der Arena immer gelten. */
-  M.EINST = { streckeId: A.id, welt: '', variante: '', gegner: 0, runden: 10, spielart: 'rennen', fahrhilfe: ['aus', 'aus'], schaden: false, polizei: false, tiere: false, krankenwagen: false, abschleppwagen: false, geisterfahrer: false, verkehr: 'aus',
-    zufall: false, spass: false, geist: false, tempoKlasse: 'schnell', jahreszeit: 'sommer', wetter: 'klar', windStaerke: 0, tageszeit: 'tag', nurRennautos: false, rempeln: 'sanft' };
+  M.EINST = { streckeId: A.id, welt: '', variante: '', gegner: 3, runden: 10, spielart: 'rennen', fahrhilfe: ['aus', 'aus'], schaden: false, polizei: false, tiere: false, krankenwagen: false, abschleppwagen: false, geisterfahrer: false, verkehr: 'aus',
+    zufall: false, spass: false, geist: false, tempoKlasse: 'schnell', jahreszeit: 'sommer', wetter: 'klar', windStaerke: 0, tageszeit: 'daemmerung', nurRennautos: false, rempeln: 'sanft' };
   [C.ui, C.garage, C.pokal].forEach((c) => { if (c && typeof c.speicherSchluessel === 'string') c.speicherSchluessel += '.monster'; });
   C.titel = 'Jonas Monster Show'; if (C.cockpit) { C.cockpit.an = false; if (C.cockpit.spiegel) C.cockpit.spiegel.an = false; }
   // ---------- Rennen auf den Strecken: gleiche Straßen, aber nur Monster-Hindernisse (strecken.js) ----------
   M.BAHN_MASS = 0.7;
   R.trackCatalog.forEach((d) => { if (d.id === A.id) return; d.welten = Object.assign({}, d.welten, { monster: Object.assign({}, AUS, { loopings: true, boost: true, dinos: true }) }); });
-  M.einst = (id) => (id === A.id ? M.EINST : Object.assign({}, M.EINST, { streckeId: id, welt: 'monster', gegner: 3, runden: id === 'fantasie' ? 2 : 1, schwierigkeit: 'leicht', fahrhilfe: [C.fahrhilfeStandard, C.fahrhilfeStandard] }));
+  M.einst = (id) => (id === A.id ? M.EINST : Object.assign({}, M.EINST, { streckeId: id, welt: 'monster', tageszeit: 'tag', gegner: 3, runden: id === 'fantasie' ? 2 : 1, schwierigkeit: 'leicht', fahrhilfe: [C.fahrhilfeStandard, C.fahrhilfeStandard] }));
   const KAM = { arena: [{ abstand: 11, abstandSchnell: 13.5, hoehe: 5.4, hoeheSchnell: 6.2, vorausblick: 6, vorausblickSchnell: 10 }, { hoehe: 3.9, vor: 1.2 }], bahn: [{ abstand: 7.2, abstandSchnell: 8.8, hoehe: 3.8, hoeheSchnell: 4.4, vorausblick: 6, vorausblickSchnell: 11 }, { hoehe: 2.75, vor: 0.85 }] };
   /** Kamera und Truck-Maße für Arena oder Strecke einstellen (vor dem Szenenaufbau). */
   M.modus = (id) => { const a = id === A.id; Object.assign(C.kamera.verfolger, KAM[a ? 'arena' : 'bahn'][0]); Object.assign(C.kamera.cockpit, KAM[a ? 'arena' : 'bahn'][1]);

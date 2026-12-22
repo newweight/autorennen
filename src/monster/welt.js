@@ -1,5 +1,5 @@
 // ============================================================
-// Monster Show (MT1) – Arena-Optik: Erdboden, Hügel (Netz = genau das Höhenmodell der Physik), Bande, Zuschauerrang, Flutlichtmasten, Schrottautos, Trümmer.
+// Monster Show (MT1) – Arena-Optik: Erdboden, Hügel (Netz = genau das Höhenmodell der Physik), Schrottautos (Ränge/Dach/Zuschauer: stadion.js, Gefahren: gefahrWelt.js), Trümmer.
 // Alles eigene Meshes in einer Gruppe „MonsterArena“ (szeneAbbauen gibt sie frei). Draw-Calls: ~8 + 2 Instanz-Meshes für die Autos + 1 Trümmer.
 // ============================================================
 (function () {
@@ -14,10 +14,6 @@
     for (let i = 0; i < 900; i++) { const h = wahl(i); g.fillStyle = h > 0.5 ? 'rgba(90,58,28,.20)' : 'rgba(235,200,150,.20)'; const r = 1 + wahl(i + 2000) * 5; g.beginPath(); g.arc(wahl(i + 4000) * 256, wahl(i + 6000) * 256, r, 0, 7); g.fill(); }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
   }
-  /** Stadionform als Shape (Radius r um die Mittelachse). */
-  function stadion(r) { const s = new THREE.Shape(); s.absarc(0, A.halb, r, 0, Math.PI, false); s.absarc(0, -A.halb, r, Math.PI, 2 * Math.PI, false); return s; }
-  function umfang(r, n) { return stadion(r).getSpacedPoints(n).slice(0, n); }
-
   function huegelNetz(H, tex) {
     const rund = H.typ === 'huegel', b = rund ? 2 * H.r : H.breite + 3.6, vorn = rund ? H.r : H.laenge / 2, hint = rund ? H.r : H.laenge / 2, nx = rund ? 26 : 16, nz = rund ? 26 : 36;
     const l0 = -hint - 0.1, l1 = vorn + (H.typ === 'rampe' ? H.hinten : 0) + 0.1, k = rund ? 0 : H.kopf, s = Math.sin(k), c = Math.cos(k), p = [], uv = [], col = [], idx = [], hell = new THREE.Color(0xffffff), kante = new THREE.Color(0xffb02a), f = new THREE.Color();
@@ -48,35 +44,24 @@
 
   function bauen() {
     const g = new THREE.Group(); g.name = 'MonsterArena'; g.position.set(A.mx, 0, A.mz);
-    const tex = bodenTextur(), fest = (m) => { g.add(m); return m; };
-    // Boden (deckt das Streckenband ab) und dunkler Ring darum
-    const bg = new THREE.ShapeGeometry(stadion(A.wand + 0.6), 40); bg.rotateX(-Math.PI / 2); { const p = bg.attributes.position, uv = bg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 9, p.getZ(i) / 9); }
-    const erde = [fest(new THREE.Mesh(bg, new THREE.MeshLambertMaterial({ map: tex })))]; erde[0].position.y = 0.16;
-    A.huegel.forEach((H) => { const m = fest(huegelNetz(H, tex)); m.position.y = 0.16; erde.push(m); });
-    // Bande (bunte Blöcke), Rang mit Zuschauern, Flutlicht
-    const b = new Bau(), n = 84, pk = umfang(A.wand + 1.0, n), bunt = [0xe23b2e, 0xffffff, 0x2f6fe0, 0xffd02a];
-    pk.forEach((q, i) => { const w = pk[(i + 1) % n], l = q.distanceTo(w); b.box(bunt[i % 4], 0.9, 1.5, l + 0.05, (q.x + w.x) / 2, 0.75, -(q.y + w.y) / 2, 0, Math.atan2(w.x - q.x, -(w.y - q.y)), 0); });
-    for (let r = 0; r < 5; r++) { const R0 = A.wand + 5 + r * 3.0, m = 72, ring = umfang(R0, m); ring.forEach((q, i) => { const w = ring[(i + 1) % m], l = q.distanceTo(w); b.box(r % 2 ? 0x46506a : 0x3a4358, 3.1, 1.3 + r * 1.35, l + 0.15, (q.x + w.x) / 2, (1.3 + r * 1.35) / 2, -(q.y + w.y) / 2, 0, Math.atan2(w.x - q.x, -(w.y - q.y)), 0); }); }
-    umfang(A.wand + 24, 10).forEach((q) => { b.rohr(0x8a929c, 0.45, 22, q.x, 11, -q.y, 0, 0, 0, 8); const k = Math.atan2(q.x, -q.y); b.box(0x59616b, 7, 3, 0.6, q.x, 22.5, -q.y, 0, k, 0); for (let i = 0; i < 4; i++) b.box(0xfffbe0, 1.3, 2.2, 0.8, q.x + Math.cos(k) * (i - 1.5) * 1.65, 22.5, -q.y - Math.sin(k) * (i - 1.5) * 1.65, 0, k, 0); });
-    const rang = fest(new THREE.Mesh(b.geo(), new THREE.MeshLambertMaterial({ vertexColors: true })));
-    // Zuschauer: ein Instanz-Mesh, hüpfen gemeinsam in vier Gruppen
-    const leute = []; for (let r = 0; r < 5; r++) { const m = 150 + r * 8; umfang(A.wand + 5 + r * 3.0, m).forEach((q, i) => { if (wahl(i * 7 + r * 977) > 0.16) leute.push([q.x, 1.3 + r * 1.35, -q.y]); }); }
-    const lb = new Bau(); lb.box(0xffffff, 0.85, 1.0, 0.55, 0, 0.5, 0); lb.add(new THREE.SphereGeometry(0.32, 8, 6), 0xf0c49a, 0, 1.3, 0);
-    const pub = new THREE.InstancedMesh(lb.geo(), new THREE.MeshLambertMaterial({ vertexColors: true }), leute.length), mt = new THREE.Matrix4(), farbe = new THREE.Color();
-    leute.forEach((q, i) => { mt.makeTranslation(q[0], q[1], q[2]); pub.setMatrixAt(i, mt); pub.setColorAt(i, farbe.setHSL(wahl(i + 31), 0.7, 0.6)); }); pub.frustumCulled = false; g.add(pub);
-    g.traverse((o) => { if (o !== g && !o.isInstancedMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
+    const T = M.erdTextur ? M.erdTextur() : null, tex = T ? T.map : bodenTextur(), fest = (m) => { g.add(m); return m; }, S = M.stadion;
+    // Boden mit Löchern für die Gruben (gefahr.js); Hügel = Netz aus dem Höhenmodell
+    const erde = [fest(new THREE.Mesh(S.bodenNetz(), S.erdig(new THREE.MeshLambertMaterial({ map: tex }))))]; erde[0].position.y = 0.16;
+    A.huegel.forEach((H) => { const m = fest(huegelNetz(H, tex)); S.erdig(m.material); m.position.y = 0.16; erde.push(m); });
+    const mt = new THREE.Matrix4(), farbe = new THREE.Color(), stadion = S.bauen(g), gefahr = M.gefahrWelt.bauen(g);
+    erde.forEach((o) => { { o.updateMatrix(); o.matrixAutoUpdate = false; } });
 
     // Schrottautos + Trümmer
     const autos = {}; Object.keys(A.typen).forEach((t) => { const nr = A.autos.map((a, i) => (a[0] === t ? i : -1)).filter((i) => i >= 0), im = new THREE.InstancedMesh(schrott(t), new THREE.MeshLambertMaterial({ vertexColors: true }), nr.length); im.frustumCulled = false; nr.forEach((i, j) => im.setColorAt(j, farbe.set(t === 'bus' ? [0xffc21a, 0xff7a2a][j % 2] : LACK[i % LACK.length]))); im.userData.nr = nr; g.add(im); autos[t] = im; });
     const tr = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.12, 0.26), new THREE.MeshLambertMaterial({ color: 0xffffff }), 90); tr.frustumCulled = false; for (let i = 0; i < 90; i++) { mt.makeScale(0, 0, 0); tr.setMatrixAt(i, mt); tr.setColorAt(i, farbe.setHex(0xffffff)); } g.add(tr);
-    return { gruppe: g, erde, rang, pub, leute, autos, tr, teile: Array.from({ length: 90 }, () => ({ t: 0 })), naechstes: 0, jubel: 0, zeit: 0, _pt: 0 };
+    return { gruppe: g, erde, stadion, gefahr, autos, tr, teile: Array.from({ length: 90 }, () => ({ t: 0 })), naechstes: 0, jubel: 0, zeit: 0, _pt: 0 };
   }
 
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _f = new THREE.Color();
   /** Trümmer fliegen aus dem Auto a. */
   function truemmer(W, a, menge) {
     for (let i = 0; i < menge; i++) { const t = W.teile[W.naechstes], n = W.naechstes; W.naechstes = (W.naechstes + 1) % W.teile.length; const w = wahl(n + W.zeit * 13) * 6.283, v = 3 + wahl(n + 77 + W.zeit) * 7;
-      Object.assign(t, { t: 1.5, x: a.x - A.mx, y: 0.9, z: a.z - A.mz, vx: Math.cos(w) * v, vy: 5 + wahl(n + 5) * 7, vz: Math.sin(w) * v, d: 4 + wahl(n) * 9 }); W.tr.setColorAt(n, _f.set(i % 3 ? LACK[a.nr % LACK.length] : 0x9aa2ac)); }
+      Object.assign(t, { t: 1.5, x: a.x - A.mx, y: 0.9, z: a.z - A.mz, vx: Math.cos(w) * v, vy: 5 + wahl(n + 5) * 7, vz: Math.sin(w) * v, d: 4 + wahl(n) * 9 }); W.tr.setColorAt(n, _f.set(i % 3 ? (a.farbe !== undefined ? a.farbe : LACK[a.nr % LACK.length]) : 0x9aa2ac)); }
     if (W.tr.instanceColor) W.tr.instanceColor.needsUpdate = true;
   }
   /** Je Bild: Schrottautos (Matrix aus Physikzustand), Trümmer, Zuschauer. welt = null im Menü. */
@@ -89,7 +74,7 @@
     W.teile.forEach((t, i) => { if (t.t <= 0 && !t.an) return; lebt = true; t.t -= dt; t.an = t.t > 0; t.vy -= 20 * dt; t.x += t.vx * dt; t.y += t.vy * dt; t.z += t.vz * dt; if (t.y < 0.25) { t.y = 0.25; t.vy *= -0.4; t.vx *= 0.6; t.vz *= 0.6; }
       const g = t.an ? Math.min(1, t.t * 2) : 0; _e.set(t.t * t.d, t.t * t.d * 0.7, 0); _q.setFromEuler(_e); _p.set(t.x, t.y, t.z); _s.set(g, g, g); W.tr.setMatrixAt(i, _m.compose(_p, _q, _s)); });
     if (lebt) W.tr.instanceMatrix.needsUpdate = true;
-    W._pt -= dt; if (W._pt <= 0) { W._pt = 1 / 15; const h = W.jubel > 0 ? 0.9 : 0.16, v = W.jubel > 0 ? 11 : 4; W.leute.forEach((q, i) => { _m.makeTranslation(q[0], q[1] + Math.abs(Math.sin(W.zeit * v + (i % 7) * 0.9)) * h, q[2]); W.pub.setMatrixAt(i, _m); }); W.pub.instanceMatrix.needsUpdate = true; }
+    M.stadion.bild(W.stadion, welt, dt, W.jubel); M.gefahrWelt.bild(W.gefahr, welt, dt);
   }
   M.welt = { schrott, LACK, bodenTextur, bauen, bild, truemmer };
 })();

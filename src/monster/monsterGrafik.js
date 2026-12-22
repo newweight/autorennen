@@ -9,9 +9,10 @@
   const R = window.Rennspiel, G = R && R.Grafik;
   if (window.MONSTER !== true || !G || !G.haken || !R.Monster || !R.Monster.welt) return;
   const M = R.Monster, A = M.arena, X = G.Effekte;
-  const PAR = { schoen: { karte: 2048, spuren: 700, staub: 0.6, bump: 0.6 }, ultra: { karte: 4096, spuren: 1600, staub: 1, bump: 1.4 } };
+  const PAR = { schoen: { karte: 3072, spuren: 700, staub: 0.6, bump: 0.6 }, ultra: { karte: 4096, spuren: 1600, staub: 1, bump: 1.4 } };
   let saat = 7; const z = () => { saat = (saat * 16807) % 2147483647; return saat / 2147483647; }, zw = (a, b) => a + (b - a) * z();
 
+  const LICHT = new THREE.Vector3(-0.42, 0.82, 0.38).normalize();      // Flutlicht steht hoch: kurze, klare Schatten
   let erdTex = null;
   function erde() {
     if (erdTex) return erdTex;
@@ -24,6 +25,7 @@
     const t = (k, srgb) => { const q = new THREE.CanvasTexture(k); q.wrapS = q.wrapT = THREE.RepeatWrapping; q.anisotropy = 8; if (srgb) q.colorSpace = THREE.SRGBColorSpace; q.dispose = function () { /* wird über alle Shows wiederverwendet */ }; return q; };
     return (erdTex = { map: t(c, true), bump: t(h, false) });
   }
+  M.erdTextur = erde;
   let spurTex = null;
   function spurTextur() {
     if (spurTex) return spurTex;
@@ -40,11 +42,11 @@
     const W = sp.monsterWelt, P = PAR[stufe]; if (!W || !P) return;
     const st = sp._mg = { P, W, merk: [], spuren: null, neu: 0, letzte: [null, null], lampen: [], acc: [0, 0, 0, 0], t0: 0 }, env = sp._g1 && sp._g1.envTex;
     const tausch = (o, neu, wirft, empf) => { st.merk.push({ o, mat: o.material, c: o.castShadow, r: o.receiveShadow }); if (neu) o.material = neu; o.castShadow = wirft; o.receiveShadow = empf; };
-    const T = erde(); W.erde.forEach((o) => tausch(o, new THREE.MeshStandardMaterial({ map: T.map, bumpMap: T.bump, bumpScale: P.bump, vertexColors: o.material.vertexColors, side: o.material.side, roughness: 0.96, metalness: 0 }), o !== W.erde[0], true));
+    const T = erde(); W.erde.forEach((o) => tausch(o, M.stadion.erdig(new THREE.MeshStandardMaterial({ map: T.map, bumpMap: T.bump, bumpScale: P.bump, vertexColors: o.material.vertexColors, side: o.material.side, roughness: 0.96, metalness: 0 })), o !== W.erde[0], true)); M.stadion.dichte(W.stadion, stufe);
     Object.keys(W.autos).forEach((k) => tausch(W.autos[k], new THREE.MeshStandardMaterial({ vertexColors: true, roughness: stufe === 'ultra' ? 0.24 : 0.36, metalness: 0.25, envMap: env, envMapIntensity: stufe === 'ultra' ? 0.4 : 0.35 }), true, true));
-    tausch(W.rang, null, true, true); if (W.fest) tausch(W.fest.F.rumpf, null, true, false); tausch(W.tr, null, true, false); tausch(W.pub, null, stufe === 'ultra', false);
+    W.gefahr.wirft.forEach((o) => tausch(o, null, true, false)); if (W.fest) tausch(W.fest.F.rumpf, null, true, false); tausch(W.tr, null, true, false);
     // Schatten: ganze Arena, Licht steht fest über der Mitte
-    const s = sp.sonne, k = s.shadow.camera; s.shadow.mapSize.set(P.karte, P.karte); k.left = -92; k.right = 92; k.top = 112; k.bottom = -112; k.near = 60; k.far = 420; k.updateProjectionMatrix(); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.12; if (s.shadow.map) { s.shadow.map.dispose(); s.shadow.map = null; }
+    const s = sp.sonne, k = s.shadow.camera, W1 = A.wand + 22, L1 = A.wand + A.halb + 10; s.shadow.mapSize.set(P.karte, P.karte); k.left = -W1; k.right = W1; k.top = L1; k.bottom = -L1; k.near = 60; k.far = 620; k.updateProjectionMatrix(); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.12; if (s.shadow.map) { s.shadow.map.dispose(); s.shadow.map = null; }
     // Reifenspuren
     const sg = new THREE.PlaneGeometry(0.95, 1.0); sg.rotateX(-Math.PI / 2);
     const m = st.spuren = new THREE.InstancedMesh(sg, new THREE.MeshLambertMaterial({ map: spurTextur(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), P.spuren); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.renderOrder = 1; m.name = 'MonsterSpuren'; sp.szene.add(m);
@@ -54,6 +56,7 @@
   }
   function aus(sp) {
     const st = sp._mg; if (!st) return; sp._mg = null;
+    if (st.W && st.W.stadion) M.stadion.dichte(st.W.stadion, 'normal');
     st.merk.forEach((e) => { if (e.o.material !== e.mat) { e.o.material.dispose(); e.o.material = e.mat; } e.o.castShadow = e.c; e.o.receiveShadow = e.r; });
     if (st.spuren) { if (st.spuren.parent) st.spuren.parent.remove(st.spuren); st.spuren.geometry.dispose(); st.spuren.material.dispose(); st.spuren.dispose(); }
     st.lampen.forEach((l) => { if (l.parent) l.parent.remove(l); l.material.dispose(); });
@@ -71,7 +74,7 @@
   const staub = (sp, x, y, zz, vx, vy, vz, leben, s0, s1, a) => X && X.teilchen(sp, false, [x, y, zz, vx, vy, vz, leben, s0, s1, STAUB0, STAUB1, a, -0.2, 1.6]);
   function bild(sp) {
     const st = sp._mg; if (!st) return;
-    const s = sp.sonne; s.target.position.set(A.mx, 0, A.mz); s.position.copy(s.target.position).addScaledVector(sp._g1.richtung, 240); s.target.updateMatrixWorld(true);
+    const s = sp.sonne; s.target.position.set(A.mx, 0, A.mz); s.position.copy(s.target.position).addScaledVector(LICHT, 320); s.target.updateMatrixWorld(true);
     const jetzt = performance.now() / 1000, dt = Math.max(0, Math.min(0.05, st.t0 ? jetzt - st.t0 : 0)); st.t0 = jetzt;
     st.lampen.forEach((l) => { const an2 = (jetzt * 5 + l.userData.i * 0.5) % 1 < 0.5; l.scale.setScalar(an2 ? 2.3 : 0.5); l.material.opacity = an2 ? 1 : 0.25; });
     const w = M.show; if (!w || sp.pausiert || sp.zustand !== 'rennen') return;

@@ -17,20 +17,20 @@ function fahrt(X, Z, kopf, v0, sek, ein = {}, w = M.neueWelt(1)) {
   return { v, k, w, ev, yMax, luft, nan };
 }
 const B = Math.PI / 2;
-let r = fahrt(-36, 45, 0, 22, 4);
+let r = fahrt(-40, -34, 0, 22, 4);
 pruefe(r.luft > 0.7 && r.luft < 2.5, 'Rampe links: echter Sprung', `Luft ${r.luft.toFixed(2)} s, Höhe ${r.yMax.toFixed(1)} m`);
-r = fahrt(36, 48, 0, 24, 4); pruefe(r.luft > 0.8 && r.luft < 2.8, 'Rampe rechts (Busse): echter Sprung', `Luft ${r.luft.toFixed(2)} s, Höhe ${r.yMax.toFixed(1)} m`);
-r = fahrt(-36, 45, 0, 22, 5, { trick: true }); pruefe(r.ev.some((e) => e.art === 'trick'), 'Backflip über die Autos wird gewertet', JSON.stringify(r.ev.find((e) => e.art === 'trick' || e.art === 'verpatzt')));
-r = fahrt(-14, 56, 0, 6, 3.5, { gas: 0.3 }); pruefe(r.k.platt >= 1 && r.yMax < 3, 'langsam über ein Auto: platt, kein Riesensprung', `platt ${r.k.platt}, Höhe ${r.yMax.toFixed(2)}, Punkte ${r.k.punkte}`);
-r = fahrt(-50, 12.5, -B, 0, 5); pruefe(r.k.platt >= 1, 'aus dem Stand auf ein Auto: man kommt drüber', `platt ${r.k.platt}, x ${(r.v.x - A.mx).toFixed(0)}`);
-for (const X of [-0.9, 0, 0.9, 2]) { r = fahrt(-14 + X, 52, 0, 12, 2.5); pruefe(r.k.platt >= 1, `Auto auch bei Versatz ${X} m platt`); }
+r = fahrt(40, 114, 0, 24, 4); pruefe(r.luft > 0.8 && r.luft < 2.8, 'Rampe rechts (Busse): echter Sprung', `Luft ${r.luft.toFixed(2)} s, Höhe ${r.yMax.toFixed(1)} m`);
+r = fahrt(-40, -34, 0, 22, 5, { trick: true }); pruefe(r.ev.some((e) => e.art === 'trick'), 'Backflip über die Autos wird gewertet', JSON.stringify(r.ev.find((e) => e.art === 'trick' || e.art === 'verpatzt')));
+r = fahrt(-16, 56, 0, 6, 3.5, { gas: 0.3 }); pruefe(r.k.platt >= 1 && r.yMax < 3, 'langsam über ein Auto: platt, kein Riesensprung', `platt ${r.k.platt}, Höhe ${r.yMax.toFixed(2)}, Punkte ${r.k.punkte}`);
+r = fahrt(-54, -62.5, -B, 0, 5); pruefe(r.k.platt >= 1, 'aus dem Stand auf ein Auto: man kommt drüber', `platt ${r.k.platt}, x ${(r.v.x - A.mx).toFixed(0)}`);
+for (const X of [-0.9, 0, 0.9, 2]) { r = fahrt(-16 + X, 52, 0, 12, 2.5); pruefe(r.k.platt >= 1, `Auto auch bei Versatz ${X} m platt`); }
 // Nirgends hängen bleiben: aus dem Stand, alle 8 m, 8 Richtungen, nur Gas → nach 4 s muss der Truck sich bewegt haben (oder an der Wand stehen)
 let fest = 0, n = 0, hoch = 0, nan = 0, raus = 0;
-for (let X = -56; X <= 56; X += 8) for (let Z = -90; Z <= 90; Z += 8) { if (Math.hypot(X, Math.max(0, Math.abs(Z) - A.halb)) > 54) continue;
+for (let X = -100; X <= 100; X += 10) for (let Z = -160; Z <= 160; Z += 10) { if (Math.hypot(X, Math.max(0, Math.abs(Z) - A.halb)) > 100) continue;
   for (let h = 0; h < 8; h++) { n++; r = fahrt(X, Z, h * Math.PI / 4, 0, 4); const s = Math.hypot(r.v.x - A.mx - X, r.v.z - A.mz - Z), d = Math.hypot(r.v.x - A.mx, Math.max(0, Math.abs(r.v.z - A.mz) - A.halb));
     if (s < 6 && d < A.wand - 4) fest++; if (r.yMax > 14) hoch++; if (r.nan) nan++; if (d > A.wand) raus++; } }
 pruefe(fest === 0, 'nirgends hängen (Stand, nur Gas)', `${fest}/${n}`); pruefe(hoch === 0, 'kein Flug über 14 m', hoch); pruefe(nan === 0 && raus === 0, 'keine NaN, niemand verlässt die Arena', `${nan}/${raus}`);
 { const w = M.neueWelt(1); w.autos[8].platt = true; w.autos[8].p = 1; for (let i = 0; i < 60 * 14; i++) M.weltSchritt(w, [{ x: A.mx, z: A.mz - 60 }], true, DT); pruefe(!w.autos[8].platt && w.autos[8].fall === 0, 'plattes Auto wird ersetzt');
-  for (let i = 0; i < 60 * 110; i++) M.weltSchritt(w, [], true, DT); pruefe(w.vorbei && w.rest === 0, 'Show endet nach 2 Minuten'); }
-{ const a = fahrt(-36, 45, 0.02, 20, 8, { lenkung: 0.2 }), b = fahrt(-36, 45, 0.02, 20, 8, { lenkung: 0.2 }); pruefe(a.v.x === b.v.x && a.k.punkte === b.k.punkte, 'deterministisch'); }
+  for (let i = 0; i < 60 * 170; i++) M.weltSchritt(w, [], true, DT); pruefe(w.vorbei && w.rest === 0, 'Show endet nach 3 Minuten'); }
+{ const a = fahrt(-40, -34, 0.02, 20, 8, { lenkung: 0.2 }), b = fahrt(-40, -34, 0.02, 20, 8, { lenkung: 0.2 }); pruefe(a.v.x === b.v.x && a.k.punkte === b.k.punkte, 'deterministisch'); }
 console.log(`\n${ok} OK, ${fehl} FEHL`); process.exit(fehl ? 1 : 0);

@@ -8,31 +8,34 @@
 (function () {
   const R = (window.Rennspiel = window.Rennspiel || {});
   const A = {
-    id: 'monsterarena', gerade: 70, radius: 34, breite: 66, mx: 34, mz: -35, halb: 35, wand: 62,       // Wand: Abstand zur Mittelachse (Stadionform)
-    dauer: 120, combo: 4.5, comboMax: 5,
+    id: 'monsterarena', gerade: 70, radius: 34, breite: 66, mx: 34, mz: -35, halb: 60, wand: 108,      // Wand: Abstand zur Mittelachse (Stadionform)
+    dauer: 180, combo: 5, comboMax: 5,
     g: 15, vyMax: 13, hang: 0.55,                                                                       // Schwerkraft (Arcade), höchste Absprung-Geschwindigkeit, Hangabtrieb
     rad: { x: 1.45, z: 1.75 },                                                                          // Radaufstand (halbe Spur, halber Radstand)
     trick: { dauer: 0.85, frueh: 0.08, fertig: 0.8, punkte: 250 },
     neu: { nach: 12, frei: 16, fall: 0.7, hoehe: 16 },                                                  // plattes Auto: nach s ersetzen, wenn kein Truck näher als frei m
     // rampe: steigt über laenge m in Blickrichtung (kopf: 0 = nach −Z), fällt dahinter über hinten m ab · tisch: hoch, flach, runter · huegel: runde Kuppe
+    // Spring-Rampen stehen immer paarweise: Absprung → Hindernis → Landung auf dem Rücken der zweiten Rampe (wie bei echten Shows)
     huegel: [
-      { typ: 'tisch', x: 0, z: 0, kopf: Math.PI / 2, laenge: 34, flach: 9, breite: 15, h: 3.4 },
-      { typ: 'rampe', x: -36, z: 27, kopf: 0, laenge: 14, hinten: 3, breite: 13, h: 3.3 },
-      { typ: 'rampe', x: -36, z: -27, kopf: Math.PI, laenge: 14, hinten: 3, breite: 13, h: 3.3 },
-      { typ: 'rampe', x: 36, z: 30, kopf: 0, laenge: 15, hinten: 3, breite: 13, h: 4.0 },
-      { typ: 'rampe', x: 36, z: -30, kopf: Math.PI, laenge: 15, hinten: 3, breite: 13, h: 4.0 },
-      { typ: 'huegel', x: 0, z: 66, r: 13, h: 2.9 },
-      { typ: 'huegel', x: 0, z: -66, r: 13, h: 2.9 },
-    ],
+      ['z', 0, 0, 13.5, 16, 12, 3.8], ['x', 0, 0, 13.5, 16, 12, 3.8],                                   // Lavasee: aus allen vier Richtungen
+      ['z', 64, 0, 10.5, 16, 20, 3.6], ['z', -64, 0, 9.5, 16, 16, 3.6],                                  // Wassergraben (Ost), Stachelgraben (West)
+      ['z', -40, -75, 19, 15, 13, 3.4], ['z', 40, 75, 14.5, 16, 13, 4.0],                                // sechs Autos, zwei Busse
+    ].flatMap(([achse, x, z, kante, laenge, breite, h]) => { const d = kante + laenge / 2; return [1, -1].map((q) => ({ typ: 'rampe', x: achse === 'x' ? x + q * d : x, z: achse === 'z' ? z + q * d : z, kopf: achse === 'z' ? (q > 0 ? 0 : Math.PI) : q * Math.PI / 2, laenge, hinten: 3, breite, h })); })
+      .concat([[-36, 34, 12, 2.8], [36, -34, 12, 2.8], [54, -108, 15, 3.4], [-54, 108, 15, 3.4]].map(([x, z, q, h]) => ({ typ: 'huegel', x, z, r: q, h })),
+        [[90, -46], [90, -37], [90, -28], [-90, 46], [-90, 37], [-90, 28]].map(([x, z]) => ({ typ: 'tisch', x, z, kopf: 0, laenge: 7.5, flach: 0.8, breite: 13, h: 1.05 }))),      // Buckelpisten
     typen: { auto: { L: 4.3, B: 1.9, H: 1.35, punkte: 100 }, bus: { L: 10.5, B: 2.5, H: 2.5, punkte: 300 } },
     autos: [
-      ['auto', -36, 12.5, 90], ['auto', -36, 7.5, 90], ['auto', -36, 2.5, 90], ['auto', -36, -2.5, 90], ['auto', -36, -7.5, 90], ['auto', -36, -12.5, 90],
-      ['bus', 36, 5, 90], ['bus', 36, -5, 90],
-      ['auto', -14, 40, 20], ['auto', 14, 42, -35], ['auto', -14, -42, -15], ['auto', 15, -40, 60],
-      ['auto', 0, 26, 90], ['auto', 0, -26, 90], ['auto', -52, 45, 0], ['auto', 52, -45, 0], ['auto', 24, 78, 40], ['auto', -24, -78, 40],
+      ['auto', -40, -62.5, 90], ['auto', -40, -67.5, 90], ['auto', -40, -72.5, 90], ['auto', -40, -77.5, 90], ['auto', -40, -82.5, 90], ['auto', -40, -87.5, 90],
+      ['bus', 40, 80, 90], ['bus', 40, 70, 90],
+      ['auto', 0, 84, 90], ['auto', 0, 93, 90], ['auto', 0, 107, 90], ['auto', 0, 116, 90],                                                    // in der Feuerstraße
+      ['auto', -16, 40, 20], ['auto', 18, 42, -35], ['auto', -17, -44, -15], ['auto', 16, -42, 60], ['auto', 38, 22, 15], ['auto', -38, -22, 75],
+      ['auto', 76, 58, 40], ['auto', -78, -56, 10], ['auto', 66, 92, -30], ['auto', -70, -96, 50], ['auto', 82, -78, 80], ['auto', -84, 78, 0],
+      ['auto', 14, -84, 30], ['auto', -14, -86, -60], ['bus', 20, 138, 75], ['bus', -20, -146, -75], ['bus', -92, -10, 0], ['bus', 92, 12, 0],
+      ['auto', 34, -96, 0], ['auto', -30, 92, 45], ['auto', 26, 58, 10], ['auto', -22, -60, 80],
     ],
-    start: [[10, 48, 0], [-10, 48, 0]],
+    start: [[4.5, 68, 0], [-4.5, 68, 0], [16, 70, 0], [-16, 70, 0], [28, 72, 0]],
   };
+  A.huegel.forEach((H) => { H.weit = H.r || Math.max(H.laenge / 2 + (H.hinten || 0), H.breite / 2 + 2) + 0.5; });
   const klemm = (x, a, b) => Math.max(a, Math.min(b, x));
   const glatt = (t) => t * t * (3 - 2 * t);
 
@@ -52,7 +55,7 @@
   /** Höhe der Erdhügel an Weltposition (x, z). */
   function hoeheHuegel(x, z, w) {
     if (w && w.huegel) { let h = 0; for (let i = 0; i < w.huegel.length; i++) { const H = w.huegel[i]; if (Math.abs(x - H.x) < H.weit && Math.abs(z - H.z) < H.weit) h = Math.max(h, einHuegel(H, x, z)); } return h; }      // Strecke: Weltkoordinaten
-    const X = x - A.mx, Z = z - A.mz; let h = 0; for (let i = 0; i < A.huegel.length; i++) h = Math.max(h, einHuegel(A.huegel[i], X, Z)); return h; }
+    const X = x - A.mx, Z = z - A.mz; let h = 0; for (let i = 0; i < A.huegel.length; i++) { const H = A.huegel[i]; if (Math.abs(X - H.x) < H.weit && Math.abs(Z - H.z) < H.weit) h = Math.max(h, einHuegel(H, X, Z)); } return h; }
 
   function neueWelt(spieler) {
     const autos = A.autos.map((a, nr) => { const t = A.typen[a[0]]; return { nr, typ: a[0], x: A.mx + a[1], z: A.mz + a[2], kopf: a[3] * Math.PI / 180, L: t.L, B: t.B, H: t.H, punkte: t.punkte, p: 0, platt: false, zeit: 0, fall: 0 }; });
@@ -127,6 +130,7 @@
     const zn = k.luft ? klemm(Math.atan2(k.vy, Math.max(8, Math.abs(v.vLaengs))) * 0.6 * (v.vLaengs < 0 ? -1 : 1), -0.45, 0.5) : Math.atan2(hv - hh, 2 * rz), zw = k.luft ? 0 : Math.atan2(hr - hl, 2 * rx);
     const f = 1 - Math.exp(-dt / (k.luft ? 0.3 : 0.05));
     k.nick += (zn - k.nick) * f; k.wank += (klemm(zw, -0.6, 0.6) - k.wank) * f;
+    if (Math.abs(k.nick) < 0.004 && H[0] + H[2] + H[3] + H[5] < 1e-9 && vornA + hintA === 0) k.nick = 0;      // sonst bleibt ein winziger Rest: der Truck käme aus dem Stand nie rückwärts weg
     if (!k.luft) { v.vLaengs -= A.g * A.hang * Math.sin(k.nick) * dt; v.vLaengs = klemm(v.vLaengs, -v.daten.rueckwaertsMax, v.daten.vMax * 1.15); }
 
     // Federung (nur Optik): Karosserie schwingt nach

@@ -28,12 +28,12 @@
   });
 
   function tafeln(g) {
-    const pos = [], uv = [], idx = [], B = 44, H = 9.6, Y = 16.5, b = new Bau(), ab = A.wand + 20.5;
+    const pos = [], uv = [], idx = [], B = 58, H = 12.6, Y = 53, b = new Bau(), ab = A.wand + 17;
     [[0, -(A.halb + ab), 0], [0, A.halb + ab, Math.PI], [ab, 0, -Math.PI / 2], [-ab, 0, Math.PI / 2]].forEach(([x, zz, k]) => {      // k = Drehung um y; Vorderseite (+z) zeigt zur Mitte
       const c = Math.cos(k), s = Math.sin(k), P = (u, y, v) => [x + u * c + v * s, y, zz - u * s + v * c], n = pos.length / 3;
       [[-B / 2, Y - H / 2, 0, 0], [B / 2, Y - H / 2, 1, 0], [B / 2, Y + H / 2, 1, 1], [-B / 2, Y + H / 2, 0, 1]].forEach((q) => { pos.push(...P(q[0], q[1], 0.5)); uv.push(q[2], q[3]); }); idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
       const m = P(0, Y, 0); b.box(0x39415a, B + 0.8, H + 0.8, 0.8, m[0], m[1], m[2], 0, k, 0);
-      [-0.36, 0.36].forEach((u) => { const f = P(u * B, 0, -0.6); b.rohr(0x8a929c, 0.5, Y, f[0], Y / 2, f[2], 0, 0, 0, 8); });
+      [-0.36, 0.36].forEach((u) => { const f = P(u * B, 0, -0.6); b.rohr(0x59637f, 0.6, 8, f[0], 44, f[2], 0, 0, 0, 8); });      // steht auf der Dachkante
     });
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
     const t = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tafelTex(), fog: false, toneMapped: false })), r = new THREE.Mesh(b.geo(), new THREE.MeshLambertMaterial({ vertexColors: true }));
@@ -41,7 +41,7 @@
   }
 
   // ---------- Flugzeug (Nase zeigt nach -z) ----------
-  const N = 26, LANG = 34, HOCH = 7.4, SEIL = 9, BAHN = { x: 66, z: 100, y: 29, w: 0.25 };
+  const N = 26, LANG = 34, HOCH = 7.4, SEIL = 9, BAHN = { x: 80, z: 128, y: 33, w: 0.25 };
   function flugzeug(g) {
     const b = new Bau(), rot = 0xe23b2e, gelb = 0xffc21a, weiss = 0xffffff, dunkel = 0x20242c;
     b.box(rot, 1.9, 1.9, 6.2, 0, 0, -0.2); b.box(gelb, 1.6, 1.6, 1.2, 0, 0, -3.8); b.box(rot, 1.2, 1.2, 3.6, 0, 0.2, 4.4);
@@ -112,7 +112,7 @@
     }
   }
   /** Irgendwo hinter den Rängen. */
-  const amRand = (K, t, gross) => { const w = z() * 6.283; rakete(K, t, Math.cos(w) * (A.wand + 26), zw(27, 39), Math.sin(w) * (A.wand + A.halb + 26), z() < 0.3 ? 'ring' : 'kugel', gross); };
+  const amRand = (K, t, gross) => { const w = z() * 6.283; rakete(K, t, Math.cos(w) * (A.wand + 34), zw(66, 92), Math.sin(w) * (A.wand + A.halb + 34), z() < 0.3 ? 'ring' : 'kugel', gross * 1.7); };
   /** Im Blickfeld eines Trucks: vor ihm, seitlich versetzt. */
   function vorne(K, t, f, quer, weit, hoch, art, gross) {
     const h = f.anzeige.heading, sx = -Math.sin(h), sz = -Math.cos(h), rx = Math.cos(h), rz = -Math.sin(h); rakete(K, t, f.mesh.position.x - (K.welt ? 0 : A.mx) + sx * weit + rx * quer, hoch, f.mesh.position.z - (K.welt ? 0 : A.mz) + sz * weit + rz * quer, art, gross, rx, rz, K.welt ? f.vehicle.y : 0);
