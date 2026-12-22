@@ -677,6 +677,7 @@ Rennspiel.config = {
     marge: 0.02,               // Vorhersage < Mindesttempo × (1 + marge) → Bremse
     schanzeMin: 14,            // m/s (50 km/h) Mindesttempo auf eine Sprungschanze
     frei: 8,                   // m Abstand zu anderen Autos an der Anlaufposition (sonst 10 m weiter zurück)
+    menschWarten: 0.8,         // 22.12.: s: Mensch steht an der Linie und hält Gas → Raketenstart auf Mindesttempo (sonst käme er mit Vollgas nie weg); 0 = aus
     kiWarten: 2,               // s: KI steht so lange an der Linie → setzt sich selbst auf die Anlaufposition
     loopingHilfe: 0.9,         // Looping oben: ab Tempo ≥ 0,9 · nötiges Tempo schiebt die Arcade-Hilfe (mit Gas) nach
     resetMaxZurueck: 150,      // 13.10.: Reset (Abschleppen, R/T, KI festgefahren) im Anlaufbereich → Anlaufposition, höchstens so viele m hinter dem Checkpoint

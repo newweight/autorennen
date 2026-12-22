@@ -100,7 +100,7 @@
 
   /** Neuer Zustand je Fahrzeug (f.anlauf = Anlauf.zustand()). */
   function zustand() {
-    return { stelle: null, bremst: false, schub: false, stehZeit: 0, gestoppt: 0, eingriffe: 0, gemeldet: false };
+    return { stelle: null, bremst: false, schub: false, hilfe: false, mensch: false, stehZeit: 0, gestoppt: 0, eingriffe: 0, gemeldet: false };
   }
 
   /**
@@ -133,12 +133,12 @@
   /**
    * Nach vehicle.schritt (vor Looping-Einfahrt und Schanzen-Rampe!): Anlauf-Bremse.
    * nah = strecke.abfrage(...) VOR dem Schritt, xAlt/zAlt = Position vor dem Schritt, steuerung = Eingabe.
-   * Liefert null, 'zuLangsam' (Bremse greift neu → HUD-Meldung), 'gestoppt' (steht an der Linie) oder 'frei'.
+   * Liefert null, 'hilfe' (Raketenstart für Menschen), 'zuLangsam' (Bremse greift neu → HUD-Meldung), 'gestoppt' (steht an der Linie) oder 'frei'.
    */
   function nachSchritt(az, vehicle, strecke, nah, xAlt, zAlt, steuerung, dt) {
     if (!az || !strecke || !nah) return null;
     const l = stellen(strecke);
-    if (!l.length || vehicle.imLooping || vehicle.imFlug) { az.bremst = false; az.schub = false; az.stehZeit = 0; az.stelle = null; return null; }
+    if (!l.length || vehicle.imLooping || vehicle.imFlug) { az.bremst = false; az.schub = false; az.hilfe = false; az.stehZeit = 0; az.stelle = null; return null; }
     const c = C(), sp = strecke.spline, pt = sp.punktBei(nah.s);
     const dx = vehicle.x - xAlt, dz = vehicle.z - zAlt;
     const sNeu = nah.s + dx * pt.tx + dz * pt.tz, q = nah.seitenabstand + dx * pt.nx + dz * pt.nz;
@@ -152,7 +152,7 @@
     }
     if (!st || Math.abs(q) > st.halb) {
       if (az.bremst) ereignis = 'frei';
-      az.bremst = false; az.schub = false; az.stehZeit = 0;
+      az.bremst = false; az.schub = false; az.hilfe = false; az.stehZeit = 0;
       if (!st) az.stelle = null;
       return ereignis;
     }
@@ -164,8 +164,20 @@
     const schubZiel = st.art === 'looping' && vehicle.daten.vMax < st.vMin * wert(c.schubSchwelle, 1.05) ? st.vMin * (1 + wert(c.schubReserve, 0.05)) : 0;
     if (az.bremst && (v < -0.3 || !vorwaerts)) { az.bremst = false; az.stehZeit = 0; }   // rückwärts: Bremse löst
     if (az.schub && (v < -0.3 || !vorwaerts || !schubZiel)) az.schub = false;
+    // 22.12. Raketenstart: ein MENSCH, der an der Linie steht und Gas hält, wurde bisher für immer festgehalten (nur R/T oder weit zurücksetzen half).
+    // Nach menschWarten s beschleunigt er jetzt auf Mindesttempo + 6 % und kommt sicher über Schanze/Looping. Computerfahrer (az.mensch falsch) wie bisher.
+    const gas = (steuerung && steuerung.gas) || 0, warten = wert(c.menschWarten, 0.8);
+    if (az.hilfe && (!(gas > 0) || !vorwaerts || v < -0.3 || !az.stelle || az.stelle.art !== st.art || az.stelle.nr !== st.nr)) az.hilfe = false;
+    if (az.mensch && warten > 0 && !az.hilfe && gas > 0 && vorwaerts && az.stehZeit >= warten && Math.abs(v) < 0.3) {
+      az.hilfe = true; az.bremst = false; az.schub = false; az.stelle = st; az.stehZeit = 0; ereignis = 'hilfe';
+    }
+    if (az.hilfe) {
+      const ziel = st.vMin * 1.06, a = ziel * ziel / (2 * Math.max(4, stopp - 3));
+      const vNeu = Math.min(ziel, Math.max(0, v) + a * dt);
+      vehicle.vLaengs = d <= Math.max(2, Math.max(0, v) * dt * 3) ? Math.max(v, ziel) : Math.max(v, vNeu);
+      return ereignis;
+    }
     if (!az.bremst && vorwaerts && v > -0.3) {
-      const gas = (steuerung && steuerung.gas) || 0;
       // ohne Gas: Tempo halten (nicht pessimistisch ausrollen lassen – sonst würde z. B. die KI, die vor einer Rampe
       // kurz vom Gas geht, unnötig gestoppt); mit Gas: 85 % der möglichen Beschleunigung
       const a = gas > 0 ? 0.85 * gas * gasBeschleunigung(vehicle, Math.max(0, v)) : 0;

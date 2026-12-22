@@ -1552,6 +1552,7 @@
         // --- 6a. Runde 5: Anlauf-Bremse vor Looping/Schanze (VOR Rampe/Einfahrt), KI stellt sich nach kiWarten s selbst
         //         auf die Anlaufposition; Klebestreifen (kleben/lösen) ---
         if (az && f.nah) {
+          az.mensch = !!f.istSpieler && !f.autopilot;     // 22.12.: Raketenstart nur für Menschen
           this._anlaufEreignis(i, R.Anlauf.nachSchritt(az, v, strecke, f.nah, xAlt, zAlt, s, dt));
           if ((!f.istSpieler || f.autopilot) && R.Anlauf.aktiv(az) && az.stehZeit > ((R.config.anlauf && R.config.anlauf.kiWarten) || 2)) {
             this._zurAnlauf(i); return;
@@ -1824,13 +1825,14 @@
      * (steht an der Linie) → HUD „Zu langsam! Zurück und Anlauf nehmen – oder R: Anlaufposition" (Spieler 2: T).
      */
     _anlaufEreignis(i, e) {
+      if (e === 'hilfe') { const fh = this.fahrzeuge[i]; if (fh && fh.istSpieler) this._meldung(i, 'Raketenstart! 🚀', 1400); return; }
       if (e === 'schub') { const fs = this.fahrzeuge[i]; if (fs && fs.istSpieler) this._meldung(i, 'Looping-Schub! 🔥', 1600); return; }
       if (e !== 'zuLangsam' && e !== 'gestoppt') return;
       const f = this.fahrzeuge[i];
       if (!f || !f.istSpieler) return;
       const T = R.config.tasten, code = f.spielerNr === 1 ? T.resetSpieler2 : T.resetSpieler1;
       const taste = String(code || '').replace(/^Key/, '') || (f.spielerNr === 1 ? 'T' : 'R');
-      this._meldung(i, 'Zu langsam! 🐢\nZurück und Anlauf nehmen – oder ' + taste + ': Anlaufposition', 3500);
+      this._meldung(i, 'Zu langsam! 🐢\nGas halten = Raketenstart 🚀 (oder ' + taste + ': Anlauf)', 2500);
     }
 
     /** Runde 5 (M6): Fahrzeug i auf die Anlaufposition vor dem Looping/der Schanze setzen (Tempo 0). */

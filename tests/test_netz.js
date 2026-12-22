@@ -350,7 +350,7 @@ const Msz = (() => {
     { name: 'Schanze/Flug', art: 'flug', id: 'wiese', welt: 'stunt', s0: 2560, v0: 28, ticks: 60 * 14, soll: () => 45,   // 12°-Rampe bei 2730 m, im Flug gelenkt (links, dann rechts)
       eingabe: (c, s) => { const f = c.F.flug; return f && f.aktiv ? { gas: 1, bremse: 0, lenkung: f.t < 1.2 ? 0.7 : -0.5 } : s; } },
     { name: 'Looping', art: 'looping', id: 'fantasie', welt: 'fantasie', s0: 20, v0: 22, ticks: 60 * 14, soll: () => 40 },
-    { name: 'Looping-Absturz', art: 'looping', id: 'fantasie', welt: 'fantasie', s0: 150, v0: 25.5, ticks: 60 * 12, soll: () => 40,   // im Looping voll bremsen → fällt zurück (Fall-Animation)
+    { name: 'Looping-Absturz', art: 'looping', mit: { anlauf: true },   /* 22.12.: nach dem Absturz folgt mit Gas der Raketenstart (track/anlauf.js) – gehört zum Ablauf dazu */ id: 'fantasie', welt: 'fantasie', s0: 150, v0: 25.5, ticks: 60 * 12, soll: () => 40,   // im Looping voll bremsen → fällt zurück (Fall-Animation)
       eingabe: (c, s) => { const l = c.F.looping; return l && l.aktiv ? { gas: 0, bremse: 1, lenkung: 0 } : s; } },
   ];
 
@@ -428,7 +428,7 @@ const Msz = (() => {
   const f = (r) => `Ø ${r.mittel.toFixed(3)} m, max ${r.max.toFixed(2)} m, Sprung max ${r.jmax.toFixed(2)} m, ${r.j05}× > 0,5 m, ${r.hart} hart`;
   for (const def of Msz.SZENARIEN) {
     const alt = Msz.lauf(def, false, 6);                       // v15: Server rechnet Sonderzustände allein, Anzeige folgt ihm
-    const art = Msz.lauf(def, { [def.art]: true }, 6);         // nur diese Art vorhergesagt
+    const art = Msz.lauf(def, Object.assign({ [def.art]: true }, def.mit), 6);         // nur diese Art vorhergesagt
     const alle = Msz.lauf(def, true, 6);                       // alle Arten (Standard)
     const alt12 = Msz.lauf(def, false, 12), alle12 = Msz.lauf(def, true, 12);   // Zustände 200 ms verzögert
     pruefe(`M ${def.name}: Server im Sonderzustand (≥ 1 s) – sonst misst der Test nichts`, alt.so >= 60, alt.so + ' Ticks');

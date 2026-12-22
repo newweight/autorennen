@@ -275,6 +275,7 @@
       if (az) {
         const a = sz && sz.a, l = R.Anlauf.stellen(st);
         az.stelle = a && a[0] >= 0 ? l[a[0]] || null : null; az.bremst = !!(a && a[1]); az.stehZeit = a ? a[2] : 0;
+        az.hilfe = !!(a && a[3]); if (a) az.mensch = a.length > 3;     // 22.12. Raketenstart: nur mitrechnen, wenn der Server ihn kennt
       } else if (sz && sz.a && (sz.a[1] || sz.a[0] >= 0)) fremd = true;
       if (fz) {
         const f = sz && sz.f;

@@ -566,7 +566,7 @@ class Simulation {
    * v16: Zustand der Sonderfälle des Fahrzeugs f für `ich.sz` (Protokoll v2, abwärtskompatibel: alte Browser ignorieren das Feld).
    * Je Teil ein kurzes Zahlen-Array, nur wenn der Teil nicht in Ruhe ist (fehlt = Ruhe/Standardzustand):
    *   k Kleber  [zeit, klebt, frei, anzeige]
-   *   a Anlauf  [stelle (Index in Anlauf.stellen, −1 keine), bremst 0/1, stehZeit]
+   *   a Anlauf  [stelle (Index in Anlauf.stellen, −1 keine), bremst 0/1, stehZeit, Raketenstart 0/1 (22.12., additiv)]
    *   f Flug    [aktiv 0/1, rampe (Index in Schanzen.liste, −1 keine), rampenH, vy, t, y, nicken, index]
    *   l Looping [aktiv 0/1, fallen 0/1, Looping-Index, winkel, winkelVorher, v, qEin, fallZeit]
    * Zahlen ungerundet (volle double-Genauigkeit): Schwellen wie `zeit > 2`, `y <= boden`, `winkel >= 2π` müssen im selben Tick auslösen wie im Server.
@@ -581,7 +581,7 @@ class Simulation {
     if (az && R.Anlauf && (az.bremst || az.stelle || az.stehZeit > 0)) {
       const l = R.Anlauf.stellen(st);
       // (Anlauf.stellen baut bei Strecken ohne Schanzen die Liste jedes Mal neu → Stelle über art/nr suchen, nicht über die Objekt-Identität)
-      z.a = [az.stelle ? l.findIndex(x => x.art === az.stelle.art && x.nr === az.stelle.nr) : -1, az.bremst ? 1 : 0, az.stehZeit]; any = true;
+      z.a = [az.stelle ? l.findIndex(x => x.art === az.stelle.art && x.nr === az.stelle.nr) : -1, az.bremst ? 1 : 0, az.stehZeit, az.hilfe ? 1 : 0]; any = true;
     }
     const fz = f.flug;
     if (fz && (fz.aktiv || fz.rampe || Math.abs(fz.nicken) > 1e-3)) {
