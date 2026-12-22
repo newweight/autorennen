@@ -15,7 +15,7 @@
 .mm .mm-los{font-size:clamp(22px,5vh,52px);padding:.22em 1.4em;background:#2fa84a;border-color:#fff}.mm-unten{display:flex;align-items:center;justify-content:center;gap:1.6em;flex-wrap:wrap}.mm-grafik{display:flex;align-items:center;gap:.35em;background:rgba(27,32,54,.9);border-radius:.8em;padding:.4em .7em}.mm-grafik kbd{font:inherit;font-size:.85em;color:#ffd23a;background:#111527;border:.08em solid #59659a;border-radius:.3em;padding:.05em .4em}.mm-grafik button{padding:.3em .7em}
 .mm-auto{color:#fff;text-decoration:none;background:#2a3152;border:.13em solid #59659a;border-radius:.6em;padding:.45em .9em}.mm-auto:hover,.mm-auto:focus-visible{background:#3a4478;border-color:#fff}
 .mm-orte{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.35em;max-width:92vw}.mm-orte button{padding:.3em .6em}.mm-orte kbd{font:inherit;font-size:.85em;color:#ffd23a;background:#111527;border:.08em solid #59659a;border-radius:.3em;padding:.05em .4em}
-.mm-hilfe{font-weight:700;text-align:center;font-size:.92em}
+.mm-unten kbd{font:inherit;font-size:.8em;color:#ffd23a;background:#111527;border:.08em solid #59659a;border-radius:.3em;padding:.05em .35em}.mm-hilfe{font-weight:700;text-align:center;font-size:.92em}
 .mo-knoepfe{display:flex;gap:.8em;justify-content:center}#mo-karte button:first-child{background:#2fa84a;border-color:#fff}@media (orientation:portrait){.mm-wahl{flex-direction:column}.mm-seite{flex:none}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -54,7 +54,7 @@
       T.map((t) => `<button class="mm-truck${e.autoIds[i] === t.id ? ' an' : ''}" style="--f:#${t.farbe.toString(16).padStart(6, '0')}" data-a="truck:${i}:${t.id}">${b[t.id] ? `<img alt="" src="${b[t.id]}">` : `<span class="mm-warte">${t.emoji}</span>`}${t.name}</button>`).join('') + `</div></div>`;
     this.wurzel.className = 'overlay menue mm';
     this.wurzel.innerHTML = `<h1>Jonas Monster Show</h1><div class="mm-zahl"><button data-a="zahl:solo" class="${zwei ? '' : 'an'}">1 Spieler</button><button data-a="zahl:zwei" class="${zwei ? 'an' : ''}">2 Spieler</button></div>` + ortWahl() +
-      `<div class="mm-wahl">${zwei ? (R.config.tasten.zweiLinks === 1 ? seite(1) + seite(0) : seite(0) + seite(1)) : seite(0)}</div><div class="mm-unten"><button class="mm-los" data-a="los">Los geht’s!</button>${grafik()}${wetterKnoepfe()}<a class="mm-auto" href="Autorennen.html">🏎️ Zum Autorennen</a></div>` +
+      `<div class="mm-wahl">${zwei ? (R.config.tasten.zweiLinks === 1 ? seite(1) + seite(0) : seite(0) + seite(1)) : seite(0)}</div><div class="mm-unten"><button class="mm-los" data-a="los">Los geht’s!</button><button data-a="werkstatt">🔧 Werkstatt <kbd>P</kbd></button>${grafik()}${wetterKnoepfe()}<a class="mm-auto" href="Autorennen.html">🏎️ Zum Autorennen</a></div>` +
       `<div class="mm-hilfe">${M.wahl === M.arena.id ? 'Spring über Lava, Wasser und Stacheln! Ramm die anderen und den Robo-Dino. Ist deine Kraft leer, verlierst du ein Leben. 🩺 Der Arztkoffer repariert und schützt.' : 'Rennen: Alles darf kaputtgehen! Plattfahren und Tricks geben Turbo.'} In der Luft: ${zwei ? 'links <kbd>⇧ links</kbd>, rechts <kbd>⇧ rechts</kbd>' : '<kbd>⇧ Umschalt</kbd>'} = Backflip, mit Lenken = Fassrolle.</div>`;
   };
   const wetterKnoepfe = () => `<div class="mm-grafik" role="group" aria-label="Wetter"><span>Wetter <kbd>R</kbd></span>${M.WETTER.map((w) => `<button data-a="wetter:${w[0]}" title="${w[2]}" class="${M.wetterWahl === w[0] ? 'an' : ''}">${w[1]}</button>`).join('')}</div>`;
@@ -65,6 +65,7 @@
   P.aktion = function (a) {
     const [was, i, id] = a.split(':'), e = this.e;
     if (was === 'los') { this.spiel.rennenStarten(); return; }
+    if (was === 'werkstatt') { if (this.garageOeffnen) this.garageOeffnen(); return; }
     if (was === 'ort') ort(this, i); else if (was === 'wetter') wetter(this, i); else if (was === 'grafik') R.Grafik.setzen(i); else if (was === 'zahl') e.modus = i; else if (was === 'truck') e.autoIds[+i] = id; else if (was === 'name') name(e, +i, 1);
     this.zeichnen();
   };
@@ -73,6 +74,7 @@
     const e = this.e, S = R.config.tasten.spieler;
     if (R.config.tasten.bestaetigen.includes(c)) { this.aktion('los'); return; }
     if (c === 'KeyG' && R.Grafik) { R.Grafik.weiter(); this.zeichnen(); return; }
+    if (c === 'KeyP') { this.aktion('werkstatt'); return; }
     if (c === 'KeyR') { wetter(this, blaettern(M.WETTER.map((x) => x[0]), M.wetterWahl, 1)); this.zeichnen(); return; }
     if (c === 'KeyT') { const l = orte().map((d) => d.id); ort(this, blaettern(l, M.wahl, 1)); this.zeichnen(); return; }
     if (c === 'Digit1' || c === 'Digit2') { this.aktion('zahl:' + (c === 'Digit1' ? 'solo' : 'zwei')); return; }

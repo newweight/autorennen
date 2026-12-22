@@ -227,10 +227,12 @@
     const liste = w.trucks.map((k, i) => ({ k, i, n: M.fahrerName(sp, i), t: sp.fahrzeuge[i].auto })).sort((a, b) => (a.k.raus - b.k.raus) || b.k.punkte - a.k.punkte), ich = liste.filter((q) => q.i < w.menschen), best = Math.max(...ich.map((q) => q.k.punkte)), zwei = w.menschen === 2, sieger = liste[0], mensch = sieger.i < w.menschen;
     let rekord = 0; try { rekord = +localStorage.getItem('monster.rekord3') || 0; if (best > rekord) localStorage.setItem('monster.rekord3', best); } catch (e) { /* egal */ }
     const raus = ich.filter((q) => q.k.raus), titel = w.grund === 'alle' ? '🏆 Alle besiegt! ' + ich[0].n + ' gewinnt!' : w.grund === 'raus' && !zwei ? '💥 ' + ich[0].n + ' ist raus!' : mensch ? '🏆 ' + sieger.n + ' gewinnt!' : '🏁 ' + sieger.n + ' gewinnt!';
+    // Goldstücke für die Werkstatt: je 400 Punkte eins (höchstens 60), für jeden besiegten Gegner 5
+    const gold = ich.map((q) => { const n = Math.min(60, Math.round(q.k.punkte / 400)) + q.k.siege * 5; if (n > 0 && R.Garage) try { R.Garage.gutschreiben(q.n, n); } catch (e) { /* egal */ } return n > 0 ? q.n + ' +' + n + ' 🪙' : ''; }).filter(Boolean).join(' · ');
     const d = document.createElement('div'); d.id = 'mo-karte';
     d.innerHTML = '<div><h1>' + titel + '</h1>' + (zwei && raus.length ? '<p>' + raus.map((q) => q.n).join(' und ') + (raus.length > 1 ? ' haben' : ' hat') + ' kein Leben mehr.</p>' : '') + '<table class="mo-tab"><tr><th></th><th></th><th>Punkte</th><th>platt</th><th>K. o. verteilt</th><th>Leben</th></tr>' +
       liste.map((q, p) => `<tr class="${q.i < w.menschen ? 'ich' : ''}"><td>${p + 1}.</td><td>${q.t.emoji} ${q.n}</td><td><b>${q.k.punkte.toLocaleString('de-DE')}</b></td><td>${q.k.platt}</td><td>${q.k.siege}</td><td>${q.k.raus ? 'raus' : '❤️'.repeat(q.k.leben)}</td></tr>`).join('') +
-      `</table><p>${best > rekord && best > 0 ? '🎉 Neuer Rekord: ' : 'Rekord: '}${Math.max(best, rekord).toLocaleString('de-DE')}</p><div class="mo-knoepfe"><button data-m="nochmal">Nochmal (Enter)</button><button data-m="menue">Menü (Esc)</button></div></div>`;
+      `</table>${gold ? '<p>Für die Werkstatt: ' + gold + '</p>' : ''}<p>${best > rekord && best > 0 ? '🎉 Neuer Rekord: ' : 'Rekord: '}${Math.max(best, rekord).toLocaleString('de-DE')}</p><div class="mo-knoepfe"><button data-m="nochmal">Nochmal (Enter)</button><button data-m="menue">Menü (Esc)</button></div></div>`;
     d.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b) wahl(sp, b.dataset.m); }); document.body.appendChild(d);
   }
   function wahl(sp, was) { if (was === 'nochmal') sp.rennenStarten(); else sp.zumMenue(true); }

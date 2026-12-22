@@ -122,7 +122,11 @@
     "src/spass/spassOnlineR2.js",
     "src/spass/spassOnlineR3.js",
     "src/spass/spassArena.js",
-    "src/spass/editorUI.js"
+    "src/spass/editorUI.js",
+    {"kommentar":"Jonas Werkstatt (22.12.): Aussehen und Tuning für alle Fahrzeuge"},
+    "src/pimp/teile.js",
+    "src/pimp/halle.js",
+    "src/pimp/ui.js"
    ]
   },
   "motorrad": {
@@ -267,7 +271,11 @@
     "src/spass/spassR2Kern.js",
     "src/spass/spassOnlineR2.js",
     "src/spass/spassOnlineR3.js",
-    "src/spass/editorUI.js"
+    "src/spass/editorUI.js",
+    {"kommentar":"Jonas Werkstatt (22.12.): Aussehen und Tuning für alle Fahrzeuge"},
+    "src/pimp/teile.js",
+    "src/pimp/halle.js",
+    "src/pimp/ui.js"
    ]
   },
   "monster": {
@@ -334,6 +342,7 @@
     "src/ui/cockpit.js",
     "src/ui/hud.js",
     "src/ui/garage.js",
+    "src/spass/spassTuning.js",
     "src/ui/menu.js",
     "src/world/themenS5.js",
     "src/monster/arena.js",
@@ -352,7 +361,11 @@
     "src/grafik/effekte.js",
     "src/monster/monsterStart.js",
     "src/monster/monsterGrafik.js",
-    "src/monster/strecken.js"
+    "src/monster/strecken.js",
+    {"kommentar":"Jonas Werkstatt (22.12.): Aussehen und Tuning für alle Fahrzeuge"},
+    "src/pimp/teile.js",
+    "src/pimp/halle.js",
+    "src/pimp/ui.js"
    ]
   },
   "radwelt": {
