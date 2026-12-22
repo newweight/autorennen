@@ -10,3 +10,8 @@
 - `src/grafik/grafik.js`: Schlüssel/Standard/Spiegelung nur bei `window.MONSTER` anders; `effekte.js`: neue Funktion `G.Effekte.teilchen`.
 - Truck-Farben (Gummi, Chrom, Glas) minimal auf die Materialklassen von G1 gelegt.
 - Zeichenschritte zu zweit (inkl. Schatten): Normal 36, Schön 90, Ultra 92. Bildrate auf echtem Mac NICHT gemessen.
+
+## 22.12.2026 – Jonas-Stadion: Schilder, Flugzeug, Feuerwerk
+- Neu `src/monster/fest.js` (reine Optik, alle Grafikstufen): vier Tafeln „JONAS STADION“, Doppeldecker mit Fahne „JONAS“ (von beiden Seiten lesbar), Feuerwerk beim Start, bei Tricks, bei platten Bussen, alle 11–17 s; Finale mit „JONAS“ aus Funken.
+- `monsterStart.js`: Ergebniskarte erst 4,6 s nach Schluss (vorher 1,6 s), damit man das Finale sieht.
+- Name steht einmal oben in fest.js (`NAME`).

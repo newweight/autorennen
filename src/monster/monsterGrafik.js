@@ -42,7 +42,7 @@
     const tausch = (o, neu, wirft, empf) => { st.merk.push({ o, mat: o.material, c: o.castShadow, r: o.receiveShadow }); if (neu) o.material = neu; o.castShadow = wirft; o.receiveShadow = empf; };
     const T = erde(); W.erde.forEach((o) => tausch(o, new THREE.MeshStandardMaterial({ map: T.map, bumpMap: T.bump, bumpScale: P.bump, vertexColors: o.material.vertexColors, side: o.material.side, roughness: 0.96, metalness: 0 }), o !== W.erde[0], true));
     Object.keys(W.autos).forEach((k) => tausch(W.autos[k], new THREE.MeshStandardMaterial({ vertexColors: true, roughness: stufe === 'ultra' ? 0.24 : 0.36, metalness: 0.25, envMap: env, envMapIntensity: stufe === 'ultra' ? 0.4 : 0.35 }), true, true));
-    tausch(W.rang, null, true, true); tausch(W.tr, null, true, false); tausch(W.pub, null, stufe === 'ultra', false);
+    tausch(W.rang, null, true, true); if (W.fest) tausch(W.fest.F.rumpf, null, true, false); tausch(W.tr, null, true, false); tausch(W.pub, null, stufe === 'ultra', false);
     // Schatten: ganze Arena, Licht steht fest über der Mitte
     const s = sp.sonne, k = s.shadow.camera; s.shadow.mapSize.set(P.karte, P.karte); k.left = -92; k.right = 92; k.top = 112; k.bottom = -112; k.near = 60; k.far = 420; k.updateProjectionMatrix(); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.12; if (s.shadow.map) { s.shadow.map.dispose(); s.shadow.map = null; }
     // Reifenspuren

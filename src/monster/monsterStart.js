@@ -93,6 +93,7 @@
     const ton = R.Audio, W = sp.monsterWelt, liste = w.ereignisse; w.ereignisse = [];
     const krach = (staerke) => { try { if (ton) { ton.kollision(staerke); ton._bereit && ton._bereit() && ton._stoss(0.35, 0.5, 'lowpass', 900, 120, 0.8); } } catch (e) { /* nur Ton */ } };
     for (const e of liste) {
+      if (M.fest) { try { M.fest(sp, w, e); } catch (x) { /* nur Optik */ } }
       if (M.effekt) { try { M.effekt(sp, w, e); } catch (x) { /* nur Optik */ } }
       const kam = e.nr !== undefined ? sp.kameras[e.nr] : null;
       if (e.art === 'platt') { krach(e.luft ? 12 : 8); M.welt.truemmer(W, w.autos[e.auto], w.autos[e.auto].typ === 'bus' ? 26 : 12); W.jubel = 1.6; if (kam) kam.wackeln(e.luft ? 9 : 5);
@@ -102,7 +103,7 @@
       else if (e.art === 'verpatzt') blase(e.nr, '😵 Fast geschafft!', 1);
       else if (e.art === 'landung') { if (e.stoss > 5) { try { ton && ton.kollision(Math.min(7, e.stoss * 0.5)); } catch (x) { /* nur Ton */ } if (kam) kam.wackeln(Math.min(8, e.stoss * 0.5)); } }
       else if (e.art === 'wand') { try { ton && ton.kollision(Math.min(6, e.stoss * 0.3)); } catch (x) { /* nur Ton */ } }
-      else if (e.art === 'ende') { W.jubel = 9; try { ton && ton.ziel(1); } catch (x) { /* nur Ton */ } sp._monsterEnde = 1.6; }
+      else if (e.art === 'ende') { W.jubel = 9; try { ton && ton.ziel(1); } catch (x) { /* nur Ton */ } sp._monsterEnde = 4.6;      /* erst das Finale sehen, dann die Karte */ }
     }
   }
 
