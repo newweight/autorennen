@@ -126,6 +126,16 @@
     for (let i = 0; i < liste.length; i++) {
       const s = liste[i], gx = vehicle.x - s.x, gz = vehicle.z - s.z;
       if (gx * gx + gz * gz > (gr + s.r) * (gr + s.r)) continue;
+      if (vehicle.daten.breite > 2.2) {      // 22.12.: LKW und Monstertrucks sind eckig: genaues Rechteck (die runde Kapsel ließ Pfosten bis 0,5 m in die Ecken)
+        const b = box(vehicle), lx = (s.x - b.x) * b.rx + (s.z - b.z) * b.rz, lq = (s.x - b.x) * b.qx + (s.z - b.z) * b.qz, cx = Math.max(-b.hl, Math.min(b.hl, lx)), cq = Math.max(-b.hb, Math.min(b.hb, lq));
+        const ex = -(b.rx * (lx - cx) + b.qx * (lq - cq)), ez = -(b.rz * (lx - cx) + b.qz * (lq - cq)), d = Math.hypot(ex, ez); if (d >= s.r) continue;
+        let nx, nz, tief;
+        if (d > 1e-6) { nx = ex / d; nz = ez / d; tief = s.r - d; } else { const uL = b.hl - Math.abs(lx), uQ = b.hb - Math.abs(lq); if (uL < uQ) { const w = lx > 0 ? -1 : 1; nx = b.rx * w; nz = b.rz * w; tief = uL + s.r; } else { const w = lq > 0 ? -1 : 1; nx = b.qx * w; nz = b.qz * w; tief = uQ + s.r; } }
+        vehicle.x += nx * (tief + 0.01); vehicle.z += nz * (tief + 0.01);
+        const vw = vehicle.weltGeschwindigkeit(), vn = vw.x * nx + vw.z * nz;
+        if (vn < 0) { vehicle.weltGeschwindigkeitSetzen((vw.x - nx * vn) * BANDE_PARALLEL, (vw.z - nz * vn) * BANDE_PARALLEL); staerke = Math.max(staerke, -vn); }
+        continue;
+      }
       const ka = kapsel(vehicle);
       for (const c of ka.kreise) {
         const dx = c.x - s.x, dz = c.z - s.z, dd = Math.hypot(dx, dz), g = ka.rad + s.r;
@@ -143,18 +153,19 @@
     return staerke;
   }
 
-  /** Kreise (2 pro Auto) einer Kapsel: Mittelpunkte vorne/hinten + Radius. */
+  /** Kreise einer Kapsel: Mittelpunkte vorne/hinten, dazwischen so viele wie nötig, + Radius. */
   function kapsel(v) {
     const d = v.daten, rad = d.breite / 2;
     const halb = Math.max(0, d.laenge / 2 - rad);
     const r = v.richtung();
-    return {
-      rad,
-      kreise: [
-        { x: v.x + r.x * halb, z: v.z + r.z * halb },
-        { x: v.x - r.x * halb, z: v.z - r.z * halb },
-      ],
-    };
+    const kreise = [
+      { x: v.x + r.x * halb, z: v.z + r.z * halb },
+      { x: v.x - r.x * halb, z: v.z - r.z * halb },
+    ];
+    // 22.12.: Lücke in der Mitte füllen (Abstand ≤ Radius) – vorher standen Laternen, Schilder und Pylonen seitlich mitten im Auto, beim LKW passten sie ganz hindurch
+    const n = Math.ceil(2 * halb / rad - 0.001) - 1;
+    for (let i = 1; i <= n; i++) { const t = halb * (1 - 2 * i / (n + 1)); kreise.push({ x: v.x + r.x * t, z: v.z + r.z * t }); }
+    return { rad, kreise };
   }
 
   // ------------------------------------------------------------------ Runde 6: Auto↔Auto als gedrehte Rechtecke

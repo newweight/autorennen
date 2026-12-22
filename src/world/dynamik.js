@@ -947,6 +947,8 @@
         return m;
       });
       // Warnschilder (am rechten Rand, schauen den Autos entgegen)
+      // 22.12.: Pfosten sind fest wie die anderen Schilder (vor der Bild-Abfrage: gilt auch auf dem Server)
+      this.stellen.forEach((q0) => { const p = sp.punktBei(q0.s - wert((C.baelle || {}).warnAbstand, 100)), q = st.breite / 2 + st.randBreite + 1.6, x = p.x + p.nx * q, z = p.z + p.nz * q; if (!(st.saeulen || []).some((k) => k.art === 'warnschild' && k.x === x && k.z === z)) st.saeulen = (st.saeulen || []).concat({ x, z, r: 0.2, art: 'warnschild' }); });
       if (this.stellen.length && typeof document !== 'undefined') {
         const tex = this._schildTextur(), warn = wert((C.baelle || {}).warnAbstand, 100);
         const schildMat = new THREE.MeshLambertMaterial({ map: tex });

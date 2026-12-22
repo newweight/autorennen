@@ -276,6 +276,7 @@
     {"kommentar":"Jonas Werkstatt (22.12.): Aussehen und Tuning für alle Fahrzeuge"},
     "src/pimp/teile.js",
     "src/pimp/halle.js",
+    "src/moto/motoPfosten.js",
     "src/pimp/ui.js",
     "src/physics/schaltung.js"
    ]

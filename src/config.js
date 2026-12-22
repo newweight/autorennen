@@ -456,7 +456,7 @@ Rennspiel.config = {
   // Pflanzen/Felsen zwischen Straße und Zaun (Kreis-Kollider aus den Deko-Instanzen, nur Physik):
   // fest → wie eine Säule (Stoß, −3 % bei Schaden an), weich → Tempo × weichTempo (kein Schaden).
   pflanzen: {
-    fest: ['Baeume', 'Tannen', 'Laubbaeume', 'Baumstuempfe', 'Felsen', 'Kakteen', 'Palmen', 'Riesenpilze', 'Zuckerbaeume'],
+    fest: ['Baeume', 'Tannen', 'Laubbaeume', 'Baumstuempfe', 'Felsen', 'Kakteen', 'Palmen', 'Riesenpilze', 'Zuckerbaeume', 'Kuehe'],      // 22.12.: Kühe auf der Wiese sind fest (vorher fuhr man durch sie hindurch)
     weich: ['Buesche', 'Farne', 'Gestruepp', 'Riesenfarne', 'Kugelkakteen', 'Pilze', 'Heuballen'],
     zugabe: 2,                 // m: gesammelt wird bis grenzeBei(s) + zugabe
     fussHoehe: 0.9,            // m über dem Boden: nur dieser Teil der Geometrie zählt (Stamm statt Krone)
