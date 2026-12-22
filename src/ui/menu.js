@@ -20,6 +20,9 @@
   // Link zu den Brettspielen (4 gewinnt, Schach) – nur wenn das Spiel vom Server kommt (http/https), nicht von file://
   const WEITERE_SPIELE = typeof location !== 'undefined' && /^https?:$/.test(location.protocol) && window.MOTORRAD !== true   // FIX3: Motorrad-Spiel bleibt in sich geschlossen, kein Link zu anderen Spielen
     ? '<a class="weitere-spiele" href="spiele/">🎲 Weitere Spiele</a>' : '';
+  // 22.12.: Monstertrucks direkt aus der Auswahl starten (eigene Seite im selben Ordner); nur im Autorennen
+  const MONSTER_KARTE = typeof window !== 'undefined' && window.MOTORRAD !== true && window.MONSTER !== true && window.RADWELT !== true
+    ? '<a class="monster-karte" href="Monster.html"><span class="mk-bild">🦖🦈🚒🐉</span><span><b>Monstertrucks</b><small>Jonas Stadion und 10 Strecken: alles plattfahren!</small></span><kbd>T</kbd></a>' : '';
   const SCHRITTE = [
     { id: 'modus', name: 'Modus' },
     { id: 'strecke', name: 'Strecke' },
@@ -298,6 +301,7 @@
       if (code === T.pause) { this.zurueck(); return true; }
       if (T.bestaetigen.includes(code)) { this.weiter(); return true; }
       const id = SCHRITTE[this.schritt].id;
+      if (code === 'KeyT' && id === 'modus' && MONSTER_KARTE) { window.location.href = 'Monster.html'; return true; }
       if (code === 'KeyG' && R.Garage) { this.garageOeffnen(); return true; }   // W3-G: Taste G = Garage
       if (id === 'auto' && DREH_TASTEN[code] && R.AutoVorschau) {
         const [sp, r] = DREH_TASTEN[code];
@@ -517,7 +521,7 @@
         `<div class="m-schritt${i === this.schritt ? ' aktiv' : ''}${i < this.schritt ? ' fertig' : ''}" data-a="schritt:${i}">` +
         `<b>${i + 1}</b> ${s.name}</div>`).join('<span class="m-pfeil">›</span>');
       let inhalt = '', hinweis = '', titel = '';
-      if (id === 'modus') { titel = 'Wie wollt ihr fahren?'; inhalt = this.htmlModus() + this.htmlGarageKarte(); hinweis = '<kbd>←</kbd><kbd>→</kbd> auswählen · <kbd>Enter</kbd> weiter' + (R.Garage ? ' · <kbd>G</kbd> Garage' : ''); }
+      if (id === 'modus') { titel = 'Wie wollt ihr fahren?'; inhalt = MONSTER_KARTE + this.htmlModus() + this.htmlGarageKarte(); hinweis = '<kbd>←</kbd><kbd>→</kbd> auswählen · <kbd>Enter</kbd> weiter' + (R.Garage ? ' · <kbd>G</kbd> Garage' : ''); }
       if (id === 'strecke') { titel = 'Welche Strecke?'; inhalt = this.htmlStrecke(); hinweis = '<kbd>←</kbd><kbd>→</kbd> Strecke · <kbd>↑</kbd><kbd>↓</kbd> Welt · <kbd>Enter</kbd> weiter · <kbd>Esc</kbd> zurück'; }
       if (id === 'fahrer') {
         titel = this.zwei ? 'Wer fährt? Wählt eure Fahrer!' : 'Wer fährt?';

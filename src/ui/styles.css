@@ -523,3 +523,10 @@ h3.pokal-zeile.fokus { outline: .12em solid var(--gelb); background: rgba(40, 60
 .karte.strecke.t-regenbogen { border-color: #ffc2e6; background: rgba(120, 90, 170, .72); }
 .karte.strecke.t-regenbogen .strecken-hinweis { background: rgba(255,200,120,.4); }
 .karte.strecke.t-regenbogen.gewaehlt { background: rgba(150, 110, 210, .92); }
+
+/* 22.12.: Monstertrucks in der Modus-Auswahl des Autorennens */
+.monster-karte { display: flex; align-items: center; justify-content: center; gap: 1em; width: fit-content; max-width: 94vw; margin: .2em auto .5em; padding: .25em 1.1em; border-radius: 1em; border: .16em solid #ffd23a; background: #c1360f; color: #fff; text-decoration: none; text-align: left; pointer-events: auto; cursor: pointer; }
+.monster-karte:hover, .monster-karte:focus-visible { background: #e0411f; border-color: #fff; outline: none; }
+.monster-karte .mk-bild { font-size: 1.4em; letter-spacing: .08em; white-space: nowrap; }
+.monster-karte b { display: block; font-size: 1.15em; line-height: 1.15; }
+.monster-karte small { display: block; font-size: .8em; }

@@ -23,3 +23,6 @@
 - Alle Spiele: dunkler Rand + Tempo-Streifen („Maske“) entfernt (`effekte.js`, `RAND = false`).
 - Alle Spiele: im Looping fällt niemand mehr herunter (`config.fantasie.looping.nieFallen`, `minTempo` 9 m/s); altes Verhalten per Schalter, beide getestet.
 - Tests: `tests/test_monster_strecken.js` neu; alle 10 Strecken mit 4 Computer-Trucks durchgefahren (alle im Ziel, längster Stillstand 0,1 s).
+
+## 22.12.2026 – Monstertrucks in der Auswahl des Autorennens
+- Autorennen, Schritt „Modus“: Karte „Monstertrucks“ (Klick oder Taste T) öffnet Monster.html. Dort „Zum Autorennen“ zurück. Motorrad-Menü unverändert.
