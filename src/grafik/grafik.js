@@ -38,13 +38,24 @@
   klasse([0x80868d], 0.8, 0.35);                                                // Bremse
   klasse([0xd9a626], 0.9, 0.28);                                                // Gold (Gabel)
   klasse([0x4b5058], 0.7, 0.4);                                                 // Motorblock
-  klasse([0x18222c, 0x2c3c4c, 0x3b4d62, 0x2b78e0], 0.5, 0.06);                 // Glas (Scheiben, Verkleidungsscheibe)
+  klasse([0x18222c, 0x2c3c4c, 0x3b4d62, 0x2b78e0, 0x22303d], MONSTER ? 0.5 : 0.62, 0.04);                 // Glas (Scheiben, Verkleidungsscheibe)
   klasse([0x26292e, 0x131518, 0x0d0e10, 0x17181a, 0x1b1b1c, 0x25272b, 0x2c2e33, 0xcdb48a, 0x1e1f23, 0x41454c, 0x15171a,
     0x16171b, 0x111214, 0x23262d, 0x16181c, 0x6a707a], 0.0, 0.88);               // matt: Kunststoff, Reifen, Innenraum, Verdeck, Stiefel …
   const GLEICH = 0.0025;
   // Standardklasse je Mesh-Name, wenn die Farbe keine bekannte ist
   const STANDARD = { rad: [0.92, 0.2], teile: [0.3, 0.55], lenkTeile: [0.3, 0.55], fahrer: [0.0, 0.85] };
-  const LACK = { schoen: [0.08, 0.4], ultra: [0.1, 0.32] };
+  const LACK = MONSTER ? { schoen: [0.08, 0.4], ultra: [0.1, 0.32] } : { schoen: [0.22, 0.2], ultra: [0.28, 0.17] };      // 22.12.: Autolack spiegelt sichtbar
+
+  /** 22.12.: Rundungen wirken rund: Flächen gleicher Farbe, die sich an einem Punkt mit weniger als 42° treffen, bekommen eine gemeinsame Normale. Scharfe Kanten bleiben scharf. */
+  function weicheNormalen(geo) {
+    const P = geo.attributes.position, N = geo.attributes.normal, C = geo.attributes.color, I = geo.index; if (!N) return null;
+    const n = P.count, nT = (I ? I.count : n) / 3, sum = new Float32Array(n * 3), ecke = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), idx = (i) => (I ? I.getX(i) : i), fl = new Float32Array(nT * 3), gr = new Float32Array(nT);
+    for (let t = 0; t < nT; t++) { a.fromBufferAttribute(P, idx(t * 3)); b.fromBufferAttribute(P, idx(t * 3 + 1)).sub(a); c.fromBufferAttribute(P, idx(t * 3 + 2)).sub(a); b.cross(c); const l = b.length(); gr[t] = l; if (l > 1e-10) b.divideScalar(l); fl[t * 3] = b.x; fl[t * 3 + 1] = b.y; fl[t * 3 + 2] = b.z;
+      for (let e = 0; e < 3; e++) { const v = idx(t * 3 + e), k = Math.round(P.getX(v) * 2000) + ',' + Math.round(P.getY(v) * 2000) + ',' + Math.round(P.getZ(v) * 2000) + ',' + Math.round(C.getX(v) * 60) + ',' + Math.round(C.getY(v) * 60) + ',' + Math.round(C.getZ(v) * 60); let l2 = ecke.get(k); if (!l2) ecke.set(k, l2 = [[], []]); l2[0].push(t); if (l2[1].indexOf(v) < 0) l2[1].push(v); } }
+    const GR = Math.cos(42 * Math.PI / 180);
+    ecke.forEach(([ts, vs]) => { vs.forEach((v) => { const nx = N.getX(v), ny = N.getY(v), nz = N.getZ(v); let x = 0, y = 0, z = 0; ts.forEach((t) => { if (fl[t * 3] * nx + fl[t * 3 + 1] * ny + fl[t * 3 + 2] * nz >= GR) { x += fl[t * 3] * gr[t]; y += fl[t * 3 + 1] * gr[t]; z += fl[t * 3 + 2] * gr[t]; } }); const l = Math.hypot(x, y, z); if (l > 1e-9) { sum[v * 3] = x / l; sum[v * 3 + 1] = y / l; sum[v * 3 + 2] = z / l; } else { sum[v * 3] = nx; sum[v * 3 + 1] = ny; sum[v * 3 + 2] = nz; } }); });
+    return new THREE.BufferAttribute(sum, 3);
+  }
 
   function geoMitPbr(geo, name, stufe) {
     const cache = geoMitPbr.cache || (geoMitPbr.cache = new WeakMap());
@@ -61,15 +72,18 @@
         for (let j = 0; j < KLASSEN.length; j++) { const c = KLASSEN[j].rgb; if (Math.abs(c[0] - r) < GLEICH && Math.abs(c[1] - g) < GLEICH && Math.abs(c[2] - b) < GLEICH) { lm = KLASSEN[j].m; lr = KLASSEN[j].r; lack = false; break; } }
       }
       a[i * 2] = lm; a[i * 2 + 1] = lr;
-      const f = lack ? 0.62 : 1;           // Lack etwas abdunkeln (ACES hellt/sättigt auf), Chrom/Glas/Kunststoff unverändert
-      neuFarbe[i * 3] = r * f; neuFarbe[i * 3 + 1] = g * f; neuFarbe[i * 3 + 2] = b * f;
+      const f = lack ? (MONSTER ? 0.62 : 0.5) : 1;           // Lack etwas abdunkeln (ACES hellt/sättigt auf), Chrom/Glas/Kunststoff unverändert
+      const gm = lack && !MONSTER ? (r + g + b) / 3 * 0.18 : 0, sf = gm ? 1.18 : 1;      // satter, weil der Himmel im Lack mitspiegelt
+      neuFarbe[i * 3] = Math.max(0, r * sf - gm) * f; neuFarbe[i * 3 + 1] = Math.max(0, g * sf - gm) * f; neuFarbe[i * 3 + 2] = Math.max(0, b * sf - gm) * f;
     }
+    const weich = name === 'karosserie' && !MONSTER ? weicheNormalen(geo) : null;
     const g2 = new THREE.BufferGeometry();       // teilt alle Attribut-Puffer mit dem Original (kein Speicher-Mehrverbrauch außer g1Pbr)
     Object.keys(geo.attributes).forEach((k) => g2.setAttribute(k, geo.attributes[k]));
     if (geo.index) g2.setIndex(geo.index);
     g2.groups = geo.groups.map((x) => Object.assign({}, x));
     if (geo.boundingSphere) g2.boundingSphere = geo.boundingSphere.clone();
     if (geo.boundingBox) g2.boundingBox = geo.boundingBox.clone();
+    if (weich) g2.setAttribute('normal', weich);
     g2.setAttribute('color', new THREE.BufferAttribute(neuFarbe, 3));
     g2.setAttribute('g1Pbr', new THREE.BufferAttribute(a, 2));
     g2.userData.g1Original = geo;
@@ -102,15 +116,21 @@
       farben[i * 3] = c.r; farben[i * 3 + 1] = c.g; farben[i * 3 + 2] = c.b;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(farben, 3));
-    const szene = new THREE.Scene();
+    const szene = new THREE.Scene(), extra = [];
+    if (!MONSTER) {      // 22.12.: Lack und Scheiben brauchen etwas zum Spiegeln: helle Wolken, heller Horizont, dunkle Baumlinie
+      const hell = Math.max(0.12, 0.2126 * hz.r + 0.7152 * hz.g + 0.0722 * hz.b), neu = (g, f, x, y, z) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: f, side: THREE.DoubleSide })); m.position.set(x, y, z); extra.push(m); szene.add(m); return m; };
+      neu(new THREE.CylinderGeometry(43, 43, 5, 32, 1, true), hz.clone().lerp(new THREE.Color(1, 1, 1), 0.6).multiplyScalar(1.25 + hell * 0.5), 0, 5.6, 0);
+      for (let i = 0; i < 26; i++) { const a = i / 26 * 6.2832, h = 2.2 + (i * 7 % 5) * 0.8; const m = neu(new THREE.ConeGeometry(4.6, h * 2, 5), new THREE.Color(0.05, 0.09, 0.05).multiplyScalar(0.4 + hell), Math.cos(a) * 41, h * 0.7, Math.sin(a) * 41); m.rotation.y = i; }
+      [[0.3, 26, 11, 4], [1.5, 33, 14, 5], [2.6, 23, 12, 3.4], [3.7, 30, 15, 5], [4.6, 21, 9, 3], [5.6, 34, 13, 5]].forEach(([a, y, b, t]) => { const w = neu(new THREE.SphereGeometry(1, 12, 8), new THREE.Color(1, 1, 1).multiplyScalar(0.5 + hell * 2.3), Math.cos(a) * 30, y, Math.sin(a) * 30); w.scale.set(b, t * 0.55, b * 0.6); w.rotation.y = a; });
+    }
     szene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
     const sonne = new THREE.Mesh(new THREE.SphereGeometry(4, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff3d6).multiplyScalar(14) }));
     sonne.position.copy(sonnenRichtung).multiplyScalar(44);
     szene.add(sonne);
     const pm = new THREE.PMREMGenerator(sp.renderer);
-    const rt = pm.fromScene(szene, 0.03);
+    const rt = pm.fromScene(szene, MONSTER ? 0.03 : 0.012);
     pm.dispose();
-    geo.dispose(); sonne.geometry.dispose();
+    geo.dispose(); sonne.geometry.dispose(); extra.forEach((m) => { m.geometry.dispose(); m.material.dispose(); });
     st.env = rt;
     return rt.texture;
   }
@@ -138,7 +158,7 @@
 
   function matVeredeln(st, orig, name, stufe) {
     const k = orig; let m = st.mats.get(k); if (m) return m;
-    const schoen = stufe === 'schoen', ei = MONSTER ? (schoen ? 0.3 : 0.26) : schoen ? 0.45 : 0.55;
+    const schoen = stufe === 'schoen', ei = MONSTER ? (schoen ? 0.3 : 0.26) : schoen ? 0.72 : 0.62;
     const gemeinsam = { envMap: st.envTex, envMapIntensity: orig.vertexColors ? ei : name === 'rad' ? 0.15 : name === 'felge' ? ei * 1.5 : ei * 0.5, side: orig.side };
     if (orig.vertexColors) {
       Object.assign(gemeinsam, { vertexColors: true, roughness: 1, metalness: 1 });
@@ -147,7 +167,7 @@
       Object.assign(gemeinsam, { color: orig.color.clone().multiplyScalar(0.8), roughness: c[1], metalness: c[0] });
     }
     if (schoen) m = new THREE.MeshStandardMaterial(gemeinsam);
-    else m = new THREE.MeshPhysicalMaterial(Object.assign(gemeinsam, { clearcoat: MONSTER ? 0.35 : 0.7, clearcoatRoughness: 0.05 }));
+    else m = new THREE.MeshPhysicalMaterial(Object.assign(gemeinsam, { clearcoat: MONSTER ? 0.35 : 1, clearcoatRoughness: 0.05 }));
     if (orig.vertexColors) pbrEinhaengen(m);
     st.mats.set(k, m); st.erzeugt.set(m, orig);
     return m;
