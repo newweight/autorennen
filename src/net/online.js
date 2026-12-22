@@ -27,7 +27,7 @@
     return e;
   }
   /** M4: Motorrad-Modus (Motorrad.html setzt window.MOTORRAD, src/moto/motoOnline.js stellt R.Moto.online bereit). Im Autorennen immer null → alles wie bisher. */
-  const MO = () => (window.LKW === true && R.LKW && R.LKW.online ? R.LKW.online : window.MOTORRAD === true && R.Moto && R.Moto.online ? R.Moto.online : null);
+  const MO = () => (window.MONSTER === true && R.Monster && R.Monster.online ? R.Monster.online : window.LKW === true && R.LKW && R.LKW.online ? R.LKW.online : window.MOTORRAD === true && R.Moto && R.Moto.online ? R.Moto.online : null);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const HEX = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
   /**

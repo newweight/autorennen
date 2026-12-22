@@ -22,7 +22,7 @@ const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
-const { laden, ladenMoto, ladenLkw, Simulation, einstellungenPruefen, eigenPruefen, EIGEN_CODE_MAX } = require('./simulation');
+const { laden, ladenMoto, ladenLkw, ladenMonster, Simulation, einstellungenPruefen, eigenPruefen, EIGEN_CODE_MAX } = require('./simulation');
 const RadApi = require('./radApi');                 // Radwelt R3c-D: Speicher-API (/api/rad/…, nur 127.0.0.1), eigene Datei
 const Brett = require('./brettspiele');            // Brettspiele (4 gewinnt, Schach): eigener WebSocket-Pfad /ws-brett, eigene Datei
 const RadRaum = require('./radRaum');              // Radwelt R4-F: „Zusammen fahren“, eigener WebSocket-Pfad /ws-rad, eigene Datei
@@ -289,10 +289,10 @@ function starten(opt) {
   const fahrerNamen = R.config.fahrer.map(f => f.name);
   const autoIds = R.carCatalog.waehlbare().map(a => a.id);
   /** M4: wählbare Fahrzeuge je Raumart (Autos wie bisher; Motorrad-Räume: Katalog des Motorrad-Kontexts inkl. M3-Typen). */
-  let motoIdsListe = null, lkwIdsListe = null;
-  const artWert = (raum) => (raum && raum.art === 'lkw' ? 'lkw' : !!(raum && raum.art === 'moto'));      // 3. Wert für einstellungenPruefen
-  const ART_TEXT = { moto: ['ein Motorrad-Raum', 'im Motorrad-Spiel'], lkw: ['ein LKW-Raum', 'im LKW-Spiel'], auto: ['ein Auto-Raum', 'im Autorennen'] };
-  const idsFuer = (raum) => (raum && raum.art === 'lkw' ? (lkwIdsListe || (lkwIdsListe = ladenLkw().carCatalog.waehlbare().map(a => a.id))) : raum && raum.art === 'moto' ? (motoIdsListe || (motoIdsListe = ladenMoto().carCatalog.waehlbare().map(a => a.id))) : autoIds);
+  let motoIdsListe = null, lkwIdsListe = null, monsterIdsListe = null;
+  const artWert = (raum) => (raum && (raum.art === 'lkw' || raum.art === 'monster') ? raum.art : !!(raum && raum.art === 'moto'));      // 3. Wert für einstellungenPruefen
+  const ART_TEXT = { moto: ['ein Motorrad-Raum', 'im Motorrad-Spiel'], monster: ['ein Monster-Raum', 'in der Monster Show'], lkw: ['ein LKW-Raum', 'im LKW-Spiel'], auto: ['ein Auto-Raum', 'im Autorennen'] };
+  const idsFuer = (raum) => (raum && raum.art === 'monster' ? (monsterIdsListe || (monsterIdsListe = ladenMonster().carCatalog.waehlbare().map(a => a.id))) : raum && raum.art === 'lkw' ? (lkwIdsListe || (lkwIdsListe = ladenLkw().carCatalog.waehlbare().map(a => a.id))) : raum && raum.art === 'moto' ? (motoIdsListe || (motoIdsListe = ladenMoto().carCatalog.waehlbare().map(a => a.id))) : autoIds);
   const hilfen = Object.keys(R.config.fahrhilfen);
   /** S2: Tuning-Stufen aus der Nachricht (Liste von 3 ganzen Zahlen 0..5) – alles andere → null (kein Tuning). */
   const tuningAus = (t) => (R.SpassTuning && Array.isArray(t) && t.length === 3 ? R.SpassTuning.alsListe(R.SpassTuning.saeubern(t)) : null);
@@ -383,7 +383,7 @@ function starten(opt) {
     let sim;
     try {
       sim = new Simulation({ einstellungen: raum.einstellungen, spieler: spieler.map(c => ({ fahrer: c.fahrer, auto: c.auto, hilfe: c.hilfe, tuning: c.tuning })),
-        seed: crypto.randomInt(1, 2 ** 31), moto: raum.art === 'moto', lkw: raum.art === 'lkw' });
+        seed: crypto.randomInt(1, 2 ** 31), moto: raum.art === 'moto', lkw: raum.art === 'lkw', monster: raum.art === 'monster' });
     } catch (e) {
       console.error('Simulation konnte nicht gebaut werden:', e && e.stack);
       for (const c of spieler) fehler(c.ws, 'intern', 'Rennen konnte nicht gestartet werden');
@@ -465,7 +465,7 @@ function starten(opt) {
     const raum = c.raum;
     switch (m.t) {
       case 'hallo':
-        senden(c.ws, motorradAn() ? { t: 'hallo', v: N.VERSION, id: c.id, moto: true, lkw: true, hs: true, r2: true, r3: true } : { t: 'hallo', v: N.VERSION, id: c.id, lkw: true, hs: true, r2: true, r3: true });     // R2: `r2: true` = Kurz-Level/K.-o./Freie Fahrt/Geist/Dino online verfügbar     // M4: `moto: true` nur mit eingeschaltetem Schalter
+        senden(c.ws, motorradAn() ? { t: 'hallo', v: N.VERSION, id: c.id, moto: true, lkw: true, monster: true, hs: true, r2: true, r3: true } : { t: 'hallo', v: N.VERSION, id: c.id, lkw: true, monster: true, hs: true, r2: true, r3: true });     // R2: `r2: true` = Kurz-Level/K.-o./Freie Fahrt/Geist/Dino online verfügbar     // M4: `moto: true` nur mit eingeschaltetem Schalter
         return;
       case 'ping':
         senden(c.ws, { t: 'pong', z: typeof m.z === 'number' ? m.z : 0, k: raum && raum.sim ? raum.sim.tick : 0 });
@@ -483,7 +483,8 @@ function starten(opt) {
         if (raeume.size >= 30) return fehler(c.ws, 'voll', 'Zu viele Räume – später nochmal');
         if (c.ws.ipKey) { let n = 0; for (const r of raeume.values()) if (r.host && r.host.ws && r.host.ws.ipKey === c.ws.ipKey) n++; if (n >= MAX_RAEUME_PRO_IP) return fehler(c.ws, 'voll', 'Zu viele Räume von dieser Adresse'); }   // v27 F4 (H2)
         const code = zufallsCode(new Set(raeume.keys()));
-        const art = m.lkw === true ? 'lkw' : m.moto === true ? 'moto' : 'auto';
+        const art = m.monster === true ? 'monster' : m.lkw === true ? 'lkw' : m.moto === true ? 'moto' : 'auto';
+        if (art === 'monster') { try { idsFuer({ art }); } catch (e) { console.error('Monster-Kontext:', e && e.stack); return fehler(c.ws, 'keinMonster', 'Monster-Teil des Servers konnte nicht geladen werden'); } }
         if (art === 'lkw') { try { idsFuer({ art }); } catch (e) { console.error('LKW-Kontext:', e && e.stack); return fehler(c.ws, 'keinLkw', 'LKW-Teil des Servers konnte nicht geladen werden'); } }
         if (art === 'moto') { try { idsFuer({ art }); } catch (e) { console.error('Motorrad-Kontext:', e && e.stack); return fehler(c.ws, 'keinMotorrad', 'Motorrad-Teil des Servers konnte nicht geladen werden'); } }   // Review 28.10.: vor raeume.set, sonst Geisterraum
         const neu = { code, host: c, spieler: [c], zustand: 'lobby', art, einstellungen: einstellungenPruefen(Object.assign({}, m.einstellungen || {}, { r2b: undefined }), 1, artWert({ art })), sim: null };
@@ -508,7 +509,7 @@ function starten(opt) {
         if (!ziel) { c.beitrittFehler.push(jetztB); return fehler(c.ws, 'unbekannt', 'Diesen Raum gibt es nicht'); }
         if (ziel === raum) return lobbySenden(ziel);
         // M4: Autos und Motorräder fahren nie im selben Raum – wer mit der falschen Art kommt, bekommt einen freundlichen Hinweis (kein Fehlversuch-Zähler)
-        if (ziel.art !== (m.lkw === true ? 'lkw' : m.moto === true ? 'moto' : 'auto')) return fehler(c.ws, 'falscheArt', 'Das ist ' + ART_TEXT[ziel.art][0] + ' – bitte ' + ART_TEXT[ziel.art][1] + ' beitreten');
+        if (ziel.art !== (m.monster === true ? 'monster' : m.lkw === true ? 'lkw' : m.moto === true ? 'moto' : 'auto')) return fehler(c.ws, 'falscheArt', 'Das ist ' + ART_TEXT[ziel.art][0] + ' – bitte ' + ART_TEXT[ziel.art][1] + ' beitreten');
         if (ziel.spieler.length >= N.MAX_SPIELER) return fehler(c.ws, 'voll', 'Der Raum ist voll (6 Spieler)');
         if (ziel.zustand === 'laden' || ziel.zustand === 'rennen') return fehler(c.ws, 'laeuft', 'Dort läuft gerade ein Rennen – gleich nochmal versuchen');
         if (raum) verlassen(c, 'Raumwechsel');
@@ -685,7 +686,7 @@ function starten(opt) {
   // --- Eingaben je Tick ---
   const flankenAnwenden = (sim, c, e) => { if (e.r) sim.reset(c.simNr); if (e.i) sim.item(c.simNr); if (e.f) sim.freikaufen(c.simNr); if (e.d) sim.dachGeste(c.simNr); if (e.k) c.trickTipp = true; if (e.u) sim.schalten(c.simNr, e.u); };
   /** M4: Trick-Taste dieses Ticks (nur Motorrad-Räume): gehalten ODER in einer verworfenen/ausgelassenen Eingabe angetippt (Tipp geht nicht verloren). */
-  const trickAnwenden = (sim, c, e) => { if (sim.moto || sim.r3 || sim.lkw) { sim.trickSetzen(c.simNr, e.k === true || c.trickTipp === true); c.trickTipp = false; } };
+  const trickAnwenden = (sim, c, e) => { if (sim.moto || sim.r3 || sim.lkw || sim.monster) { sim.trickSetzen(c.simNr, e.k === true || c.trickTipp === true); c.trickTipp = false; } };
 
   /**
    * v23 (Online-Ruckeln): Eingabe nach INDEX statt „eine Eingabe je Tick aus der Warteschlange“.
@@ -739,7 +740,7 @@ function starten(opt) {
       c.warLeer = true;
       // Tab im Hintergrund: nach 0,7 s ohne Eingabe rollt das Auto ohne Gas (v22b: 0,3 s – ein Netz-Aussetzer von 0,3 s riss dann Lenkung und Gas weg:
       // Auto in der Kurve geradeaus, Abweichung 3–4 m = harte Korrektur). Neue Browser schicken im Hintergrund selbst neutrale Eingaben.
-      if (jetzt - c.letzteEingabe > 700) { sim.eingabeSetzen(c.simNr, { gas: 0, bremse: 0, lenkung: 0 }); if (sim.moto || sim.r3 || sim.lkw) sim.trickSetzen(c.simNr, false); }
+      if (jetzt - c.letzteEingabe > 700) { sim.eingabeSetzen(c.simNr, { gas: 0, bremse: 0, lenkung: 0 }); if (sim.moto || sim.r3 || sim.lkw || sim.monster) sim.trickSetzen(c.simNr, false); }
     }
     c.ack = c.erw;                                             // dieser Tick deckt die Eingabe `erw` ab (echt oder gehalten)
     c.erw++;

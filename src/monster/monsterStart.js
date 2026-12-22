@@ -15,7 +15,7 @@
   const bande = R.Kollisionen.bande; R.Kollisionen.bande = function (v, st) { return st && st.id === A.id ? 0 : bande.apply(this, arguments); };
   const GS = M.gefahrSchritt, GF = M.gefahr;
   /** Name eines Teilnehmers: Spieler mit Vornamen, Computer nach seinem Truck. */
-  M.fahrerName = (sp, i) => (i < sp.kameras.length ? sp.einstellungen.fahrer[i] : sp.fahrzeuge[i] && sp.fahrzeuge[i].auto ? sp.fahrzeuge[i].auto.name : 'Truck');
+  M.fahrerName = (sp, i) => (sp.zustand === 'online' && sp.rennen && sp.rennen.teilnehmer[i] ? sp.rennen.teilnehmer[i].name : i < sp.kameras.length ? sp.einstellungen.fahrer[i] : sp.fahrzeuge[i] && sp.fahrzeuge[i].auto ? sp.fahrzeuge[i].auto.name : 'Truck');
 
   // ---------- Szene ----------
   { const SP = R.Strecke.prototype, boden = SP._bodenBauen; SP._bodenBauen = function (farbe) { if (this.id !== A.id) return boden.apply(this, arguments); const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this._material(undefined, 0)); m.name = 'Boden'; return m; }; }      // die Wiese liegt hier unsichtbar unter der Arena: nicht erst ausrechnen (Startzeit)
@@ -75,9 +75,7 @@
     const s = steuerung.call(this, nr), w = M.show, k = w && w.trucks[nr], b = M.bahn && M.bahn.trucks[nr];
     if (b && b.luft) return { gas: s.gas, bremse: 0, lenkung: s.lenkung * 0.5 };      // Strecke: in der Luft ein bisschen lenken
     if (!k) return s;
-    if (w.vorbei) return { gas: 0, bremse: 0.7, lenkung: 0 };
-    if (k.sturz || k.ko || k.raus) return { gas: 0, bremse: 0, lenkung: 0 };
-    return k.luft ? { gas: 0, bremse: 0, lenkung: 0 } : s;
+    return R.spiel && R.spiel.zustand === 'online' ? s : GS.steuer(w, k, s);      // online sperrt der Server (und die Vorhersage) selbst
   };
   const TRICK = ['ShiftRight', 'ShiftLeft'];
   window.addEventListener('keydown', (e) => { const i = TRICK.indexOf(e.code); if (i >= 0 && !e.repeat && M.tasten) M.tasten[R.spiel && R.spiel.kameras.length === 1 ? 0 : i] = true; });
@@ -88,18 +86,10 @@
     if (!w || this.zustand !== 'rennen') return alt();
     w.trucks.forEach((k, i) => { const f = this.fahrzeuge[i]; if (f) f.vehicle.imFlug = (k.luft && k.y > 2.4) || !!k.sturz; });      // hoch genug: über andere hinweg
     alt();
-    const laeuft = !!(this.rennen && this.rennen.gasErlaubt), vs = this.fahrzeuge.map((f) => f.vehicle);
-    M.weltSchritt(w, vs, laeuft, dt);
-    w.trucks.forEach((k, i) => {
-      const f = this.fahrzeuge[i], v = f.vehicle, T = R.config.tasten.spieler[i], ein = this.input;
-      const taste = k.ki ? GS.kiTrick(w, k) : M.tasten[i] && T ? { trick: true, hoch: ein.istGedrueckt(T.gas), links: ein.istGedrueckt(T.links), rechts: ein.istGedrueckt(T.rechts) } : null;
-      if (!k.ki && taste && (k.luft || k.y < 0.05)) M.tasten[i] = false;
-      k.alt = { nick: k.nick, wank: k.wank, trickW: k.trickW, feder: k.feder }; const xa = v.x, za = v.z;
-      if (!GS.gesperrt(w, k, v, dt)) { M.schritt(w, k, v, taste, dt); GS.truck(w, k, v, dt); }
-      k.kam = k.sturz || (k.ko && k.ko.grube) ? (k.kam || 0) + (4.6 - (k.kam || 0)) * Math.min(1, dt * 5) : (k.kam || 0) * Math.max(0, 1 - dt * 8);      // in der Grube schaut die Kamera von oben hinein
-      v.y = k.y + k.kam; v.nicken = 0; v.neigung = 0; v.imFlug = false; if (Math.hypot(v.x - xa, v.z - za) > 6) { this._vorherAngleichen(f); k.alt = null; if (i < this.kameras.length) this.kameras[i]._erstesMal = true; }      // neu abgesetzt: kein Wischen durchs Stadion
-    });
-    GS.welt(w, vs, laeuft, dt);
+    GS.alle(w, this.fahrzeuge, !!(this.rennen && this.rennen.gasErlaubt), dt, (i, k) => {
+      const T = R.config.tasten.spieler[i], ein = this.input, t = M.tasten[i] && T ? { trick: true, hoch: ein.istGedrueckt(T.gas), links: ein.istGedrueckt(T.links), rechts: ein.istGedrueckt(T.rechts) } : null;
+      if (t && (k.luft || k.y < 0.05)) M.tasten[i] = false; return t;
+    }, (i, k, f) => { this._vorherAngleichen(f); k.alt = null; if (i < this.kameras.length) this.kameras[i]._erstesMal = true; });      // neu abgesetzt: kein Wischen durchs Stadion
     ereignisse(this, w);
   });
 
@@ -121,7 +111,7 @@
       else if (e.art === 'verpatzt') blase(e.nr, '😵 Fast geschafft!', 1);
       else if (e.art === 'landung') { if (e.stoss > 5) { try { ton && ton.kollision(Math.min(7, e.stoss * 0.5)); } catch (x) { /* nur Ton */ } if (kam) kam.wackeln(Math.min(8, e.stoss * 0.5)); } }
       else if (e.art === 'wand') { try { ton && ton.kollision(Math.min(6, e.stoss * 0.3)); } catch (x) { /* nur Ton */ } }
-      else if (e.art === 'ende') { W.jubel = 9; try { ton && ton.ziel(1); } catch (x) { /* nur Ton */ } sp._monsterEnde = 4.6;      /* erst das Finale sehen, dann die Karte */ }
+      else if (e.art === 'ende') { W.jubel = 9; try { ton && ton.ziel(1); } catch (x) { /* nur Ton */ } if (sp.zustand !== 'online') sp._monsterEnde = 4.6;      /* erst das Finale sehen, dann die Karte */ }
     }
   }
 
@@ -238,7 +228,7 @@
   function wahl(sp, was) { if (was === 'nochmal') sp.rennenStarten(); else sp.zumMenue(true); }
   window.addEventListener('keydown', (e) => { if (!document.getElementById('mo-karte')) return; e.stopImmediatePropagation(); e.preventDefault(); if (e.repeat) return; if (e.code === 'Enter' || e.code === 'Space') wahl(R.spiel, 'nochmal'); else if (e.code === 'Escape') wahl(R.spiel, 'menue'); }, true);
 
-  M.ui = { blase, felder, css: () => el };
+  M.ui = { blase, felder, css: () => el, ereignisse, anzeigeBauen, anzeigeWeg, stil };
   let letzt = 0;
   huelle('zeichnen', function (alt) {
     const j = performance.now(), dt = this.pausiert ? 0 : Math.min(0.05, Math.max(0, (j - letzt) / 1000)); letzt = j;

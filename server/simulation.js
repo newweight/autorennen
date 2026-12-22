@@ -18,6 +18,7 @@ const path = require('path');
 const vm = require('vm');
 const MotoSim = require('./motoSim');     // M4: Motorrad-Zusatz der Simulation (nur in Motorrad-Räumen benutzt)
 const LkwSim = require('./lkwSim');     // 22.12.: LKW-Räume (Bremsen, Kippen, Ladung, Anhänger)
+const MonsterSim = require('./monsterSim');     // 22.12.: Monster-Räume (Jonas Stadion)
 const R3Sim = require('./r3Sim');         // R3: Auto-Tricks online (Raum-Schalter `tricks`; Motorrad-Räume: nur Computer-Tricks über spassTricks.js)
 const R2Sim = require('./r2Sim');         // R2: Kurz-Level, K.-o.-Rallye, Freie Fahrt, Dino-Aufgaben online (nur bei gesetzter R2-Wahl benutzt)
 
@@ -124,6 +125,18 @@ function ladenLkw() {
   RL = kontextLaden(liste, { LKW: true });
   return kollisionsHuelle(RL);
 }
+let RS = null;
+function ladenMonster() {
+  if (RS) return RS;
+  const liste = MODULE.slice(0, MODULE.indexOf('src/world/themenS5.js') + 1).concat(['src/monster/arena.js', 'src/monster/gefahr.js', 'src/monster/trucks.js', 'src/monster/vorbereiten.js', 'src/main.js', 'server/monsterHaken.js', 'src/physics/schaltung.js']);
+  RS = kontextLaden(liste, { MONSTER: true });
+  return kollisionsHuelle(RS);
+}
+/** Raum-Einstellungen für die Monster Show: immer das Jonas Stadion, höchstens 6 Trucks. */
+function monsterEinstellungen(erg, spieler) {
+  ladenMonster(); delete erg.eigen; delete erg.tricks; delete erg.loopMag;
+  return Object.assign(erg, { monster: true, streckeId: 'monsterarena', welt: '', variante: '', runden: 10, gegner: Math.max(0, Math.min(erg.gegner, 3, 6 - Math.max(1, spieler || 1))), tempoKlasse: 'schnell', tageszeit: 'daemmerung', hindernisMenge: 'normal', polizei: false, geisterfahrer: false, krankenwagen: false, abschleppwagen: false, verkehr: 'aus', tiere: false, nurRennautos: false, zufall: false, spass: false, zauber: false, tuning: false });
+}
 /** Raum-Einstellungen für LKW: nur die fünf LKW-Strecken, keine Spaß-Elemente, kein Verkehr, keine Polizei. */
 function lkwEinstellungen(erg) {
   if (!ladenLkw().LKW.STRECKEN.includes(erg.streckeId)) erg.streckeId = 'wiese';
@@ -222,6 +235,7 @@ function einstellungenPruefen(roh, spielerAnzahl, moto) {
       moto: true, unfall: MOTO_UNFALL.includes(r.unfall) ? r.unfall : 'sanft', stuntrennen: r.stuntrennen === true });
   }
   if (moto === 'lkw') return lkwEinstellungen(erg);
+  if (moto === 'monster') return monsterEinstellungen(erg, spielerAnzahl);
   // R3 (additiv): Raum-Schalter Tricks (Auto: Fassrolle/Schraube der Menschen + Computer-Tricks, Motorrad: Computer-Tricks); nur ein echtes true trägt den Schlüssel ein (sonst bitgleich wie vorher)
   if (r.tricks === true && P('tricks')) erg.tricks = true;
   // R4 P5 (additiv): Loopings als Magnet-Röhre (`loopMag`, nur Autorennen, braucht Spaß-Elemente + Fahr-Zauber); nur ein echtes true trägt den Schlüssel ein (sonst bitgleich wie vorher)
@@ -237,11 +251,12 @@ class Simulation {
   constructor(opt) {
     const moto = opt.moto === true;                  // M4: Motorrad-Raum → eigener Kontext (Motorrad-Katalog, Stunts, Unfälle); Standard (fehlt/false) = Autorennen wie bisher
     const lkw = opt.lkw === true;                    // 22.12.: LKW-Raum → eigener Kontext
-    const R = lkw ? ladenLkw() : moto ? ladenMoto() : laden(), c = R.config;
+    const monster = opt.monster === true;            // 22.12.: Monster-Raum → eigener Kontext
+    const R = monster ? ladenMonster() : lkw ? ladenLkw() : moto ? ladenMoto() : laden(), c = R.config;
     this.R = R;
-    this.moto = null; this.lkw = null;
-    const spieler = opt.spieler || [];
-    const e = einstellungenPruefen(opt.einstellungen, spieler.length, lkw ? 'lkw' : moto);
+    this.moto = null; this.lkw = null; this.monster = null;
+    const spieler = monster ? (opt.spieler || []).map((s) => Object.assign({}, s, { hilfe: 'aus' })) : opt.spieler || [];
+    const e = einstellungenPruefen(opt.einstellungen, spieler.length, monster ? 'monster' : lkw ? 'lkw' : moto);
     this.einstellungen = e;
     this.kollisionen = e.kollisionen;
     this.tick = 0;
@@ -388,17 +403,18 @@ class Simulation {
     // M4: Motorrad-Zusatz (Stunts, Sturz, Unfälle, Stationen) – nur in Motorrad-Räumen; Autorennen-Räume laufen ohne diese Zeile
     if (moto) this.moto = MotoSim.einbauen(this, R, e);
     if (lkw) this.lkw = LkwSim.einbauen(this, R, e);
+    if (monster) this.monster = MonsterSim.einbauen(this, R, seed);
     // R2: Kurz-Level, K.-o.-Rallye, Freie Fahrt, Dino-Aufgaben – nur bei gesetzter R2-Wahl (Raum-Einstellungen modus/dino); sonst bleibt this.r2 null und nichts ändert sich
-    this.r2 = !lkw && R.SpassR2 && (e.modus || e.dino) ? R2Sim.einbauen(this, R, e, seed) : null;
+    this.r2 = !lkw && !monster && R.SpassR2 && (e.modus || e.dino) ? R2Sim.einbauen(this, R, e, seed) : null;
     // R3: Auto-Tricks online – nur in Auto-Räumen mit Raum-Schalter `tricks`; sonst bleibt this.r3 null und nichts ändert sich
-    this.r3 = !moto && !lkw && e.tricks === true && R.SpassTricks ? R3Sim.einbauen(this, R, e) : null;
+    this.r3 = !moto && !lkw && !monster && e.tricks === true && R.SpassTricks ? R3Sim.einbauen(this, R, e) : null;
   }
 
   /** Steuerung für Spieler nr setzen (bereits dekodiert: { gas, bremse, lenkung }). */
   eingabeSetzen(nr, s) { const z = this.eingaben[nr]; if (z) { z.gas = s.gas; z.bremse = s.bremse; z.lenkung = s.lenkung; } }
 
   /** M4 (nur Motorrad-Räume): Trick-Taste von Spieler nr in diesem Schritt gehalten? (Eingabe-Bit k; tippen = kurz halten.) */
-  trickSetzen(nr, an) { if (this.lkw) this.lkw.wasser(nr, an); else if (this.moto) this.moto.trick[nr] = !!an; else if (this.r3) this.r3.trick[nr] = !!an; }
+  trickSetzen(nr, an) { if (this.monster) this.monster.trick(nr, an); else if (this.lkw) this.lkw.wasser(nr, an); else if (this.moto) this.moto.trick[nr] = !!an; else if (this.r3) this.r3.trick[nr] = !!an; }
 
   /** 22.12. Handschaltung: Spieler nr schaltet selbst. hs = [Schaltzeit, Übersetzungen …] (geprüft) oder null = Automatik. */
   schaltungSetzen(nr, hs) {
@@ -423,6 +439,7 @@ class Simulation {
 
   /** v24 (15.10., Eingabe-Bit d): Dach-Geste (↑+↓ im Stand) von Spieler nr – der nächste Physikschritt prüft Stand/Klappzeit autoritativ (main.js _dachVorab). */
   dachGeste(nr) {
+    if (this.monster) return;
     if (this.lkw) { this.lkw.hupen(nr); return; }      // LKW-Räume: Bit d = Hupe
     const f = this.sim.fahrzeuge.find(x => x.istSpieler && x.spielerNr === nr);
     if (f && f.dachL !== null) f.dachGeste = true;
@@ -445,6 +462,7 @@ class Simulation {
       if (this.lkw) this.lkw.vor();
       this.sim.physikSchritt(dt);
       if (this.moto) this.moto.nachSchritt(dt);       // M4: Sturz-Purzelbaum weiterzählen, Quad entschärfen, Stunt-/Sturz-/Unfall-Ereignisse
+      if (this.monster) this.monster.nach(dt);
       if (this.r3) this.r3.nachSchritt(dt);           // R3: Trick-Ereignisse der Auto-Räume sammeln
       if (this.r2) this.r2.nachSchritt(dt);           // R2: Kurz-Wertung, K.-o.-Ereignisse, Freie-Fahrt-Kisten, Dino-Aufgaben
       this.zufallSchritt(dt);                         // Z1: Zufällige Strecke – Rundenwechsel des Führenden / Nachzügler → Neuverteilung + Ereignis `zufall`
@@ -486,7 +504,7 @@ class Simulation {
     f.driver = new R.Driver(f.vehicle, sim.strecke, { schwierigkeit: this.einstellungen.schwierigkeit, seed: 5000 + i * 31, name: t.name });
     if (f.driver.hindernisseSetzen) f.driver.hindernisseSetzen(sim.strecke.hindernisse);
     f.driver.zurueckgesetzt(f.index);
-    f.vehicle.schalt = null; if (this.lkw) this.lkw.zuKI(f);
+    f.vehicle.schalt = null; if (this.lkw) this.lkw.zuKI(f); if (this.monster) this.monster.zuKI(i);
     this.teilnehmerInfo[i].mensch = false;
     this.teilnehmerInfo[i].weg = true;
     if (this.r2) this.r2.weg(nr, i);            // R2: laufende Aufgabe/Kiste freigeben, Ergebnis „weg“
@@ -529,6 +547,7 @@ class Simulation {
     // M4 (nur Motorrad-Räume, additiv): mo[i] = Motorrad-Zustand von Teilnehmer i (Sturz, Stunts, Unfall, Pose) – Format in server/PROTOKOLL.md
     if (this.moto) z.mo = this.moto.zustand();
     if (this.lkw) this.lkw.zustand(z);
+    if (this.monster) this.monster.zustand(z);
     // R3 (nur Auto-Räume mit Raum-Schalter `tricks`, additiv): at[i] = [Code 0 keiner · 4 Fassrolle · 5 Schraube, Fortschritt 0..1, Richtung ±1] je Teilnehmer
     if (this.r3) z.at = this.r3.zustand();
     // v4 (14.10.): Polizei. po[k] = Streifenwagen k im Format von `a` (x, z, y, richtung, tempo, lenkung, flags, nicken, neigung, 0, 0, 0, 0, resetZaehler),
@@ -587,6 +606,7 @@ class Simulation {
     if (dl) erg.dz = [dl.ziel, dl.rest, dl.nass ? 1 : 0, dl.uhr, dl.gesund];
     // M4 (nur Motorrad-Räume, additiv): mu = [Motorrad %, Fahrer %, Haltebremse 0/1] des eigenen Fahrers (ungerundet) – die Vorhersage rechnet Tempo-Wirkung und Haltebremse wie der Server
     if (this.moto) { const mu = this.moto.ich(i); if (mu) erg.mu = mu; }
+    if (this.monster) this.monster.ich(i, erg);
     if (this.lkw) { const lk = this.lkw.ich(i); if (lk) erg.lk = lk; }
     if (v.schalt) erg.hg = [v.schalt.gang, v.schalt.pause, v.schalt.schub, v.schalt.wunsch];      // 22.12. Handschaltung (ungerundet, für die Vorhersage)
     if (this.r2) { const r2 = this.r2.ich(i); if (r2) erg.r2 = r2; }       // R2: eigener Zähler (Kurz-Level)
@@ -660,8 +680,9 @@ class Simulation {
       })),
       ...(this.moto ? { stuntrennen: this.einstellungen.stuntrennen === true } : {}),
     };
+    if (this.monster) return this.monster.ergebnis(erg);
     return this.r2 ? this.r2.ergebnis(erg) : erg;       // R2: Kurz-/Frei-/K.-o.-Zusatzfelder und Reihenfolge
   }
 }
 
-module.exports = { laden, ladenMoto, ladenLkw, kontextLaden, Simulation, einstellungenPruefen, eigenRegistrieren, eigenPruefen, EIGEN_CODE_MAX, MODULE, MOTO_UNFALL };
+module.exports = { laden, ladenMoto, ladenLkw, ladenMonster, kontextLaden, Simulation, einstellungenPruefen, eigenRegistrieren, eigenPruefen, EIGEN_CODE_MAX, MODULE, MOTO_UNFALL };

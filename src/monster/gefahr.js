@@ -142,7 +142,7 @@
     // Ende: ein Spieler ist raus, oder (allein) alle Gegner sind raus
     if (laeuft && !w.vorbei) {
       const M0 = w.trucks.slice(0, w.menschen), K = w.trucks.slice(w.menschen);
-      if (M0.some((k) => k.raus)) { w.vorbei = true; w.grund = 'raus'; w.ereignisse.push({ art: 'ende' }); }
+      if (w.menschen > 2 ? M0.filter((k) => !k.raus).length <= 1 : M0.some((k) => k.raus)) { /* online zu mehreren: weiter, bis nur noch einer übrig ist */ w.vorbei = true; w.grund = 'raus'; w.ereignisse.push({ art: 'ende' }); }
       else if (K.length && w.menschen === 1 && K.every((k) => k.raus)) { w.vorbei = true; w.grund = 'alle'; M0[0].punkte += 3000; w.ereignisse.push({ art: 'ende' }); }
     }
   }
@@ -182,5 +182,18 @@
   }
   /** Computer-Trucks zeigen ab und zu einen Trick. */
   function kiTrick(w, k) { if (!k.ki || !k.luft || k.abgesetzt || k.trick || k.luftT < 0.1 || k.luftT > 0.13 || k.vy < 4.2) return null; const z = zufall(w); return z < 0.55 ? { trick: true, links: z < 0.12, rechts: z > 0.44, hoch: z > 0.36 && z < 0.44 } : null; }
-  Object.assign(M, { gefahr: G, gefahrSchritt: { vorbereiten, gesperrt, truck, welt, schaden, absetzen, kiSteuern, kiTrick, birneOrt, duese, grubeBei } });
+  /** Was aus der Lenkung wird: in der Luft, in der Grube und nach dem Ende keine Bodensteuerung. */
+  const steuer = (w, k, s) => (w.vorbei ? { gas: 0, bremse: 0.7, lenkung: 0 } : k.sturz || k.ko || k.raus || k.luft ? { gas: 0, bremse: 0, lenkung: 0 } : s);
+  /** Ein Physikschritt der ganzen Show, nach den Fahrschritten. Browser und Server benutzen dasselbe. taste(i, k) = Trick-Wunsch des Spielers, versetzt(i, k, f) = Truck wurde neu abgesetzt. */
+  function alle(w, fz, laeuft, dt, taste, versetzt) {
+    const vs = fz.map((f) => f.vehicle); M.weltSchritt(w, vs, laeuft, dt);
+    w.trucks.forEach((k, i) => {
+      const f = fz[i], v = f.vehicle, t = k.ki ? kiTrick(w, k) : taste(i, k); k.alt = { nick: k.nick, wank: k.wank, trickW: k.trickW, feder: k.feder }; const xa = v.x, za = v.z;
+      if (!gesperrt(w, k, v, dt)) { M.schritt(w, k, v, t, dt); truck(w, k, v, dt); }
+      k.kam = k.sturz || (k.ko && k.ko.grube) ? (k.kam || 0) + (4.6 - (k.kam || 0)) * Math.min(1, dt * 5) : (k.kam || 0) * Math.max(0, 1 - dt * 8);      // in der Grube schaut die Kamera von oben hinein
+      v.y = k.y + k.kam; v.nicken = 0; v.neigung = 0; v.imFlug = false; if (Math.hypot(v.x - xa, v.z - za) > 6) versetzt(i, k, f);
+    });
+    welt(w, vs, laeuft, dt);
+  }
+  Object.assign(M, { gefahr: G, gefahrSchritt: { steuer, alle, vorbereiten, gesperrt, truck, welt, schaden, absetzen, kiSteuern, kiTrick, birneOrt, duese, grubeBei } });
 })();

@@ -407,3 +407,4 @@ Die früheren Garage-Upgrades (Motor/Reifen/Bremsen Stufe 0–3, Einstellung `up
 - `hallo` meldet `lkw: true` und `hs: true`. `raumErstellen`/`raumBeitreten` mit `lkw: true` = LKW-Raum (Auto-, Motorrad- und LKW-Räume sind getrennt). Felder: Kopf von `server/lkwSim.js`.
 - Handschaltung (alle Raumarten): `geladen.hs = [Schaltzeit s, Übersetzung Gang 1 … n]` schaltet sie für diesen Spieler ein; `eingabe.u = 1 | -1` = hoch/runter; `ich.hg = [Gang, Schaltpause, Schub, Wunsch]` für die Vorhersage. Ohne `hs` rechnet alles bitgleich wie vorher.
 - LKW: `eingabe.k` = Wasser gehalten, `eingabe.d` = Hupe → Ereignis `hupe` an alle.
+- Monster-Räume: `monster: true` in `hallo`, `raumErstellen`, `raumBeitreten`. Immer Jonas Stadion, höchstens 6 Trucks. Felder (`mw`, `ich.mk`, Ereignis `mon`, `zeilen[].mon`): Kopf von `server/monsterSim.js`.
