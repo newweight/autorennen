@@ -415,11 +415,12 @@
 
   // ------------------------------------------------------------------ Wiese
 
-  /** 23.12.: runde Kühe (tierform.js): stehend und grasend gemischt. posen = Matrizen (Blick −z). false = Datei fehlt → Kasten-Kühe. */
+  /** 23.12.: runde Kühe (tierform.js): stehend und grasend gemischt. posen = Matrizen (Blick −z).
+   *  Die Kasten-Kühe („Kuehe“) bleiben unsichtbar in der Gruppe: daraus entstehen die Zusammenstöße – auf Server und Browser gleich wie bisher. */
   function kuehePflanzen(gruppe, posen, art) {
-    if (!R.TierForm) return false;
-    [0, 1].forEach((grast) => { const l = posen.filter((p, i) => (i % 5 < 3 ? 1 : 0) === grast); if (l.length) instanzMesh(gruppe, 'Kuehe', R.TierForm.weide(art, !!grast), new THREE.MeshLambertMaterial({ vertexColors: true }), l, (m, d) => { m.decompose(d.position, d.quaternion, d.scale); }); });
-    return true;
+    if (!R.TierForm) return;
+    gruppe.children.forEach((m) => { if (m.name === 'Kuehe') m.visible = false; });
+    [0, 1].forEach((grast) => { const l = posen.filter((p, i) => (i % 5 < 3 ? 1 : 0) === grast); if (l.length) instanzMesh(gruppe, 'KueheRund', R.TierForm.weide(art, !!grast), new THREE.MeshLambertMaterial({ vertexColors: true }), l, (m, d) => { m.decompose(d.position, d.quaternion, d.scale); }); });
   }
 
   function wieseDeko(gruppe, thema, strecke, rnd) {
@@ -549,11 +550,12 @@
         }
       }
     }
-    if (!kuehePflanzen(gruppe, kuhPosen, 'kuh')) [[weiss, 0xf5f5f0], [schwarz, 0x1d1d1d]].forEach(([liste, f]) => {
+    [[weiss, 0xf5f5f0], [schwarz, 0x1d1d1d]].forEach(([liste, f]) => {
       instanzMesh(gruppe, 'Kuehe', kastenGeo, new THREE.MeshLambertMaterial({ color: f }), liste, (mat, d) => {
         mat.decompose(d.position, d.quaternion, d.scale);
       });
     });
+    kuehePflanzen(gruppe, kuhPosen, 'kuh');
 
     // ---------- Teich (in einer flachen Mulde, mit Schilf aus Büschen) ----------
     const teich = wasserStelle(strecke, rnd, 13, 20, 70, 80);
@@ -1904,9 +1906,10 @@
       }));
       kuehe++;
     }
-    if (!kuehePflanzen(gruppe, kuhPosen, 'kuhBraun')) [['braun', 0x8a5a32], ['weiss', 0xf2efe8], ['glocke', 0xd8b04a]].forEach(([k, f]) => {
+    [['braun', 0x8a5a32], ['weiss', 0xf2efe8], ['glocke', 0xd8b04a]].forEach(([k, f]) => {
       instanzMesh(gruppe, 'Kuehe', kastenGeo, new THREE.MeshLambertMaterial({ color: f }), listen[k], (mat, d) => mat.decompose(d.position, d.quaternion, d.scale));
     });
+    kuehePflanzen(gruppe, kuhPosen, 'kuhBraun');
 
     // ---------- Almblumen (Enzian blau, Edelweiß weiß, Alpenrosen pink, gelb) ----------
     const blumen = [];
@@ -2054,7 +2057,7 @@
         m.getMatrixAt(i, m4); s.setMatrixAt(j, m4);
         if (m.instanceColor) { m.getColorAt(i, farbe); s.setColorAt(j, farbe); }
       });
-      s.name = m.name;
+      s.name = m.name; s.visible = m.visible;
       s.userData = Object.assign({}, m.userData, { stueck: stuecke.length });
       s.renderOrder = m.renderOrder;
       s.frustumCulled = true;

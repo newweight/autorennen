@@ -452,6 +452,7 @@
 
   // ------------------------------------------------------------------ Zuschauer-Figur (sitzend, Ursprung = Sitzfläche, blickt nach +z)
   function figurGeometrie() {
+    if (R.Leute) { const g = R.Leute.geometrie(0.62, 1.16); g.translate(0, -0.42, 0.1); return g; }      // 23.12.: gemalte Fans (leute.js); darunter der alte Kasten-Zuschauer als Ersatz
     const pos = [], nor = [], teil = [];
     const box = (x0, x1, y0, y1, z0, z1, t, tOben) => {
       const f = [[[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]], [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1]],
@@ -475,6 +476,8 @@
 
   // ------------------------------------------------------------------ Shader-Anpassungen
   function zuschauerMaterial(uni) {
+    if (R.Leute) return R.Leute.material({ uT: uni.uZeit, uniforms: { uJub: uni.uJub }, kopf: 'uniform vec4 uJub[' + MAX_ZONEN + '];', schluessel: 'T', hell: 1.15,
+      jubel: 'float j = 0.0; for (int i = 0; i < ' + MAX_ZONEN + '; i++) { vec4 z = uJub[i]; vec2 d = ip.xz - z.xy; j = max(j, z.w * step(dot(d, d), z.z * z.z)); }' });
     const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uZeit = uni.uZeit; sh.uniforms.uJub = uni.uJub;

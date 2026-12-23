@@ -308,6 +308,7 @@ void main(){
     const grund = new THREE.Color(0x5f9e3a);
     sp.szene.traverse((o) => { if (o.isMesh && o.name === 'Boden' && o.geometry.attributes.color) { const a = o.geometry.attributes.color, n = a.count, k = Math.max(1, Math.floor(n / 60)); let r = 0, g = 0, b = 0, c = 0; for (let i = 0; i < n; i += k) { r += a.getX(i); g += a.getY(i); b += a.getZ(i); c++; } grund.setRGB(r / c, g / c, b / c); } });
     const tuft = wueste ? new THREE.Color(0xb59a5a) : grund.clone().lerp(new THREE.Color(0x9ad24e), 0.55);
+    if (/fantasie|regenbogen/.test(thema)) tuft.copy(grund).lerp(new THREE.Color(0xff8fd0), 0.45).multiplyScalar(1.7);
     const dichte = (wueste ? 0.45 : f1 ? 0.8 : 1) * (strecke.daten && strecke.daten.zaunLos ? 1 : 1);
     const anzahl = Math.floor(Math.min(P.gras * dichte, L * (P === PARAM.ultra ? 32 : 14) * dichte));
     const b2 = (s) => (strecke.breiteBei ? strecke.breiteBei(s) : strecke.breite) / 2, rb = strecke.randBreite || 1;
@@ -322,7 +323,7 @@ void main(){
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     st.windT = st.windT || { value: 0 };
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uT = st.windT;
+      sh.uniforms.uT = st.windT; sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0;\nvec3 normal = normalize( vNormal );\nvec3 nonPerturbedNormal = normal;');      // Halme von hinten nicht schwarz
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
         vec4 g2w = instanceMatrix * vec4(position, 1.0);
@@ -366,7 +367,7 @@ void main(){
         }
       }
       if (liste.length) {
-        const gm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); st.blumenMat = gm;
+        const gm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); st.blumenMat = gm; gm.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0;\nvec3 normal = normalize( vNormal );\nvec3 nonPerturbedNormal = normal;'); }; gm.customProgramCacheKey = () => 'g2blume';
         const bg = blumeGeo(); st.blumenGeo = bg;
         const m = new THREE.InstancedMesh(bg, gm, liste.length);
         liste.forEach((e, i) => { d.position.set(e.x, e.y - 0.01, e.z); d.rotation.set(0, e.w, 0); d.scale.set(e.sc, e.sc, e.sc); d.updateMatrix(); m.setMatrixAt(i, d.matrix); m.setColorAt(i, c.setHex(e.f)); });

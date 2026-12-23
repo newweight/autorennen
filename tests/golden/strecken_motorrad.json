@@ -59,9 +59,9 @@
    "hash": "126a813a92a43bf6"
   },
   "deko": {
-   "n": 8,
-   "ecken": 57042,
-   "hash": "c2c9d79f305153f3"
+   "n": 10,
+   "ecken": 57186,
+   "hash": "136db739eaaa4a50"
   }
  },
  "wiese|hindernisse": {
@@ -1826,9 +1826,9 @@
    "hash": "224eac917b34246d"
   },
   "deko": {
-   "n": 11,
-   "ecken": 159144,
-   "hash": "51fb0d8d65b38a04"
+   "n": 14,
+   "ecken": 159360,
+   "hash": "0dfaaf1d2ed8abba"
   }
  },
  "alpen|stunt": {
@@ -2435,9 +2435,9 @@
    "hash": "bdf6e4dc18580fba"
   },
   "deko": {
-   "n": 118,
-   "ecken": 768018,
-   "hash": "49510e777b9db5c0"
+   "n": 132,
+   "ecken": 769026,
+   "hash": "e47e17be1845bbad"
   }
  },
  "mega|stunt": {

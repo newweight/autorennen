@@ -38,12 +38,20 @@
     m.customProgramCacheKey = () => 'boden1';
     void schluessel;
   }
+  /** Teiche und Seen: Wellen aus zwei wandernden Strukturen, Himmel spiegelt sich, zum flachen Blick heller. */
+  function wasser(alt, sp, st) {
+    const m = new THREE.MeshStandardMaterial({ color: alt.color.clone().multiplyScalar(0.55), roughness: 0.12, metalness: 0.25, envMap: (sp._g1 && sp._g1.envTex) || null, envMapIntensity: 1.1, transparent: alt.transparent, opacity: Math.max(0.93, alt.opacity), side: alt.side, polygonOffset: alt.polygonOffset, polygonOffsetFactor: alt.polygonOffsetFactor, polygonOffsetUnits: alt.polygonOffsetUnits });
+    m.onBeforeCompile = (sh) => { sh.uniforms.bT = { value: struktur('sand', sp.renderer) }; sh.uniforms.uT = st.natT || { value: 0 }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(position, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;\nuniform sampler2D bT;\nuniform float uT;\nfloat hoehe(vec2 q){ return texture2D(bT, q * 0.05 + vec2(uT * 0.011, uT * 0.007)).g + texture2D(bT, q * 0.11 - vec2(uT * 0.013, -uT * 0.009)).b * 0.6; }').replace('#include <normal_fragment_maps>', '{ float e = 0.16, h0 = hoehe(vWp.xz); vec3 w = normalize(vec3((h0 - hoehe(vWp.xz + vec2(e, 0.0))) * 0.75, 1.0, (h0 - hoehe(vWp.xz + vec2(0.0, e))) * 0.75)); normal = normalize((viewMatrix * vec4(w, 0.0)).xyz); }'); };
+    m.customProgramCacheKey = () => 'wasser1'; return m;
+  }
   function tauschen(sp, stufe, st) {
-    st.boden = []; st.bodenMat = new Map(); const thema = (sp.strecke && sp.strecke.daten && sp.strecke.daten.thema) || 'wiese', sand = /wueste|ozean|mond/.test(thema), hell = { wald: 1.55, dino: 1.4, wiese: 1.12, alpen: 1.08 }[thema] || 1.05;
+    st.boden = []; st.bodenMat = new Map(); const thema = (sp.strecke && sp.strecke.daten && sp.strecke.daten.thema) || 'wiese', sand = /wueste|ozean|mond/.test(thema), hell = { wald: 1.55, dino: 1.4, wiese: 1.12, alpen: 1.08, regenbogen: 1.3, fantasie: 1.12 }[thema] || 1.05;
     sp.szene.traverse((o) => {
+      if (o.isMesh && (o.name === 'Wasser' || o.name === 'Bergsee') && o.material && !Array.isArray(o.material) && !o.userData.boden) { const m = wasser(o.material, sp, st); st.bodenMat.set(o.material, m); o.userData.boden = o.material; o.material = m; st.boden.push(o); return; }
       if (!o.isMesh || !NAMEN[o.name] || !o.material || Array.isArray(o.material) || !o.material.isMeshLambertMaterial || o.material.map || o.userData.boden) return;
       if (o.name === 'Gabelung' && !o.material.vertexColors) return;
-      let m = st.bodenMat.get(o.material); if (!m) { m = o.material.clone(); const fels = /Berg|Felsen|Tafel|Vulkan|Schlucht|Tunnel/.test(o.name); shader(m, struktur(fels ? 'fels' : sand ? 'sand' : 'gras', sp.renderer), struktur('fels', sp.renderer), new THREE.Vector4(sand ? 0.42 : fels ? 0.75 : 0.95, sand ? 0.26 : 0.55, sand || fels ? 0.12 : 0.5, fels || o.name === 'Gabelung' || o.name === 'Senke' ? 1.0 : hell)); st.bodenMat.set(o.material, m); }
+      let m = st.bodenMat.get(o.material); if (!m) { m = o.material.clone(); const fels = /Berg|Felsen|Tafel|Vulkan|Schlucht|Tunnel/.test(o.name); shader(m, struktur(fels ? 'fels' : sand ? 'sand' : 'gras', sp.renderer), struktur('fels', sp.renderer), new THREE.Vector4(sand ? 0.42 : fels ? 0.75 : 0.95, sand ? 0.26 : 0.55, /fantasie|regenbogen|mond|ozean/.test(thema) ? 0 : sand || fels ? 0.12 : 0.5, fels || o.name === 'Gabelung' || o.name === 'Senke' ? 1.0 : hell)); st.bodenMat.set(o.material, m); }
       o.userData.boden = o.material; o.material = m; st.boden.push(o);
     });
   }
