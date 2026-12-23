@@ -55,9 +55,12 @@
   /** Je Bild: Schrottautos (Matrix aus Physikzustand), Trümmer, Zuschauer. welt = null im Menü. */
   function bild(W, welt, dt) {
     W.zeit += dt; W.jubel = Math.max(0, W.jubel - dt);
-    Object.keys(W.autos).forEach((t) => { const im = W.autos[t]; im.userData.nr.forEach((nr, j) => {
-      const a = welt ? welt.autos[nr] : null, d = A.autos[nr], p = a ? a.p : 0, fall = a && a.fall > 0 ? a.fall / A.neu.fall : 0;
-      _e.set(0, d[3] * Math.PI / 180, p > 0.5 ? (wahl(nr) - 0.5) * 0.08 : 0); _q.setFromEuler(_e); _p.set(d[1], 0.16 + fall * fall * A.neu.hoehe, d[2]); _s.set(1 + p * 0.16, 1 - p * 0.62, 1 + p * 0.06); im.setMatrixAt(j, _m.compose(_p, _q, _s)); M.schrott.druck(im, j, p); }); im.instanceMatrix.needsUpdate = true; });
+    Object.keys(W.autos).forEach((t) => { const im = W.autos[t]; let letzt = 0; im.userData.nr.forEach((nr, j) => {
+      const a = welt ? welt.autos[nr] : null, d = A.autos[nr], p = a ? a.p : 0;
+      if (a ? a.weg : d[4]) { if (im.userData.weg === undefined) im.userData.weg = {}; if (!im.userData.weg[j]) { im.userData.weg[j] = 1; im.setMatrixAt(j, _m.makeScale(0, 0, 0)); } return; } letzt = j + 1; if (im.userData.weg) im.userData.weg[j] = 0;
+      // Lieferung (lieferung.js): rollt gerade von der Rampe oder hängt am Hubschrauber
+      let X = a ? a.x - A.mx : d[1], Z = a ? a.z - A.mz : d[2], Y = 0, K = a ? a.kopf : d[3] * Math.PI / 180, N = 0; if (a && a.fall > 0) { const LW = M.lieferungWelt, an = LW && (a.art === 'heli' ? LW.haken(nr) : LW.ankunft(a)); if (an && a.art === 'heli') { X = an[0]; Y = an[1]; Z = an[2]; N = Math.sin(W.zeit * 2.1) * 0.06; } else if (an) { X = an[0]; Y = an[1]; Z = an[2]; K = an[3]; N = an[4]; } else if (a.art === 'heli') Y = -60; else { const f = a.fall / A.neu.fall; Y = f * f * A.neu.hoehe; } }
+      _e.set(N, K, p > 0.5 ? (wahl(nr) - 0.5) * 0.08 : 0, 'YXZ'); _q.setFromEuler(_e); _p.set(X, 0.16 + Y, Z); _s.set(1 + p * 0.16, 1 - p * 0.62, 1 + p * 0.06); im.setMatrixAt(j, _m.compose(_p, _q, _s)); M.schrott.druck(im, j, p); }); im.count = letzt; /* noch nicht gelieferte Autos stehen hinten in der Liste und kosten so nichts */ im.instanceMatrix.needsUpdate = true; });
     let lebt = false;
     W.teile.forEach((t, i) => { if (t.t <= 0 && !t.an) return; lebt = true; t.t -= dt; t.an = t.t > 0; t.vy -= 20 * dt; t.x += t.vx * dt; t.y += t.vy * dt; t.z += t.vz * dt; if (t.y < 0.25) { t.y = 0.25; t.vy *= -0.4; t.vx *= 0.6; t.vz *= 0.6; }
       const g = t.an ? Math.min(1, t.t * 2) : 0; _e.set(t.t * t.d, t.t * t.d * 0.7, 0); _q.setFromEuler(_e); _p.set(t.x, t.y, t.z); _s.set(g, g, g); W.tr.setMatrixAt(i, _m.compose(_p, _q, _s)); });

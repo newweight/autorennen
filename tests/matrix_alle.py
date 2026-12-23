@@ -32,7 +32,7 @@ basis = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
         '--autoplay-policy=no-user-gesture-required']
 GRAFIKEN = ['normal', 'schoen', 'ultra']
-SPIELE = {'auto': ('Autorennen.html', 'rennspiel.grafik.v1'), 'moto': ('Motorrad.html', 'motorrad.grafik.v1')}
+SPIELE = {'auto': ('Autorennen.html', 'rennspiel.grafik.v2'), 'moto': ('Motorrad.html', 'motorrad.grafik.v2')}
 ONLINE_STRECKEN = ['mond', 'unterwasser', 'regenbogenland', 'wiese']
 SCHNELL_STRECKEN = ['unterwasser', 'mond', 'wiese']
 HARMLOS = ('GPU stall',)          # bekannte, harmlose Konsolenmeldungen (SwiftShader)

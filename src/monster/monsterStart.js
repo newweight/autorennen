@@ -29,7 +29,7 @@
     st.hoeheAn = () => 0; st.bodenHoehe = undefined;      // kein Gras (läge unter den Rängen)
     const gras = new THREE.Mesh(new THREE.CircleGeometry(700, 40), new THREE.MeshLambertMaterial({ color: 0x5f9a45 })); gras.rotation.x = -Math.PI / 2; gras.position.set(A.mx, -4.5, A.mz); this.szene.add(gras);
     { const a = this.wetter && this.wetter.wetterArt; M.erdWetter.schnee.value = a === 'schnee' ? 0.85 : a === 'hagel' ? 0.35 : 0; M.erdWetter.nass.value = a === 'regen' ? 1 : 0; }
-    this.monsterWelt = M.welt.bauen(); this.szene.add(this.monsterWelt.gruppe); if (this.szene.fog) { this.szene.fog.near = 230; this.szene.fog.far = 900; }
+    this.monsterWelt = M.welt.bauen(); this.szene.add(this.monsterWelt.gruppe); if (this.szene.fog) { this.szene.fog.near = 330; this.szene.fog.far = 1300; }
     // Flutlicht statt Abendsonne: hell und fast weiß, der Himmel bleibt abendlich
     this.szene.children.forEach((o) => { if (o.isDirectionalLight) { o.color.setHex(0xfff6e6); o.intensity = 2.3; } else if (o.isHemisphereLight) { o.color.setHex(0xdfe6ff); o.groundColor.setHex(0x9a7a5c); o.intensity = 1.5; } });
     M.show = null;
@@ -39,7 +39,7 @@
   huelle('menueKameraFlug', function (alt, dt) {
     if (!arena(this)) return alt();
     this.menueS = (this.menueS || 0) + dt * 0.12; const w = this.menueS;
-    this.menueKamera.position.set(A.mx + Math.sin(w) * 74, 24, A.mz + Math.cos(w) * 118); this.menueKamera.lookAt(A.mx - Math.sin(w) * 20, 7, A.mz - Math.cos(w) * 30);
+    this.menueKamera.position.set(A.mx + Math.sin(w) * 110, 30, A.mz + Math.cos(w) * 175); this.menueKamera.lookAt(A.mx - Math.sin(w) * 20, 5, A.mz - Math.cos(w) * 30);
   });
 
   // ---------- Start ----------
@@ -102,10 +102,11 @@
       if (M.fest && ich) { try { M.fest(sp, w, e); } catch (x) { /* nur Optik */ } }
       if (M.effekt) { try { M.effekt(sp, w, e); } catch (x) { /* nur Optik */ } }
       const kam = e.nr !== undefined ? sp.kameras[e.nr] : null;
+      if (M.lieferEreignis && w.lief && M.lieferEreignis(sp, w, e, blase, krach)) continue;
       if (gefahrTon(sp, w, e, kam, krach)) continue;
       if (!ich) { if (e.art === 'platt') M.welt.truemmer(W, w.autos[e.auto], w.autos[e.auto].typ === 'bus' ? 20 : 9); continue; }
       if (e.art === 'platt') { krach(e.luft ? 12 : 8); M.welt.truemmer(W, w.autos[e.auto], w.autos[e.auto].typ === 'bus' ? 26 : 12); W.jubel = 1.6; if (kam) kam.wackeln(e.luft ? 9 : 5);
-        blase(e.nr, (e.luft ? '💥 Volltreffer! ' : '💥 Platt! ') + '+' + e.punkte, e.combo); }
+        blase(e.nr, (w.autos[e.auto].typ === 'turm' ? '🛢️ Rumms! ' : e.luft ? '💥 Volltreffer! ' : '💥 Platt! ') + '+' + e.punkte, e.combo); }
       else if (e.art === 'trick') { W.jubel = 2.5; blase(e.nr, '🤸 ' + (e.anzahl > 1 ? e.anzahl + '× ' : '') + TRICKNAME[e.trick] + '! +' + e.punkte, e.combo); try { ton && ton.runde(); } catch (x) { /* nur Ton */ } }
       else if (e.art === 'flug') { W.jubel = 1.5; blase(e.nr, '✈️ ' + e.zeit.toFixed(1).replace('.', ',') + ' s geflogen! +' + e.punkte, e.combo); }
       else if (e.art === 'verpatzt') blase(e.nr, '😵 Fast geschafft!', 1);
@@ -168,6 +169,7 @@
 .mo-punkte{position:absolute;top:1.4vh;padding:.3em .7em;background:rgba(20,24,42,.82);border-radius:.6em;border-left:.35em solid var(--f)}.mo-punkte b{display:block;font-size:1.9em;line-height:1;color:#ffd23a}.mo-punkte small{font-size:.8em;font-weight:700}
 .mo-kraft{display:block;width:9.5em;height:.62em;margin:.3em 0 .15em;background:#3a415f;border-radius:.3em;overflow:hidden}.mo-kraft i{display:block;height:100%;background:#3ed060;transition:width .2s}.mo-herz{font-size:.95em;letter-spacing:.08em}.mo-rot{position:absolute;inset:0;box-shadow:inset 0 0 14vh 3vh rgba(255,30,10,.75);opacity:0;transition:opacity .5s}.mo-rot.an{opacity:1;transition:none}
 #mo-karte2{position:fixed;right:1.2vw;top:1.4vh;z-index:89;pointer-events:none;opacity:.88}
+.mo-auf{position:absolute;left:50%;top:10.5vh;transform:translateX(-50%);display:none;white-space:nowrap;padding:.3em .8em;border-radius:.6em;background:rgba(20,24,42,.86);border:.1em solid #ffc21a;font-size:.86em}.mo-auf.zwei{top:auto;bottom:11vh}.mo-auf.ok{border-color:#3ed060;color:#8dffb0}
 .mo-combo{position:absolute;bottom:3vh;left:50%;transform:translateX(-50%);padding:.2em .7em;border-radius:.5em;background:#e0411f;font-size:1.25em;opacity:0;transition:opacity .15s}.mo-combo.an{opacity:1}.mo-combo i{display:block;height:.18em;margin-top:.12em;background:#ffd23a;border-radius:.1em}
 .mo-blase{position:absolute;left:50%;top:22%;transform:translateX(-50%);white-space:nowrap;font-size:1.75em;text-shadow:0 .07em 0 #111,0 0 .25em #000;animation:mo-hoch 1.3s ease-out both}@keyframes mo-hoch{0%{transform:translate(-50%,40%) scale(.5);opacity:0}15%{transform:translate(-50%,0) scale(1.12);opacity:1}75%{opacity:1}100%{transform:translate(-50%,-130%) scale(1);opacity:0}}
 #mo-karte{position:fixed;inset:0;z-index:240;display:flex;align-items:center;justify-content:center;background:rgba(14,16,30,.62);color:#fff;font:800 clamp(15px,2.7vh,28px)/1.3 Arial,sans-serif;text-align:center}#mo-karte>div{background:#1b2036;border:.14em solid #ffc21a;border-radius:1em;padding:1em 1.6em;max-width:92vw}#mo-karte h1{margin:0 0 .5em;font-size:1.8em;color:#ffd23a}
@@ -181,8 +183,8 @@
     sp.kameras.forEach((_, i) => {
       const t = R.carCatalog.find((a) => a.id === sp.einstellungen.autoIds[i]), zwei = sp.kameras.length === 2, h = sp.halbe(i), d = document.createElement('div');
       d.className = 'mo-feld' + (arena(sp) ? '' : ' bahn'); d.style.left = zwei && h === 1 ? '50%' : '0'; d.style.width = zwei ? '50%' : '100%'; d.style.setProperty('--f', '#' + t.farbe.toString(16).padStart(6, '0'));
-      d.innerHTML = `<div class="mo-punkte" style="${zwei && h === 1 && arena(sp) ? 'right:1.2vw' : 'left:1.2vw'}">${t.emoji} ${sp.einstellungen.fahrer[i]}<b>0</b>${arena(sp) ? '<span class="mo-kraft"><i></i></span><span class="mo-herz"></span><br>' : ''}<small></small></div><div class="mo-combo"></div><div class="mo-rot"></div>`;
-      document.body.appendChild(d); el.alle.push(d); el.felder.push({ d, p: d.querySelector('b'), k: d.querySelector('small'), c: d.querySelector('.mo-combo'), kr: d.querySelector('.mo-kraft i'), hz: d.querySelector('.mo-herz'), rot: d.querySelector('.mo-rot') });
+      d.innerHTML = `<div class="mo-punkte" style="${zwei && h === 1 && arena(sp) ? 'right:1.2vw' : 'left:1.2vw'}">${t.emoji} ${sp.einstellungen.fahrer[i]}<b>0</b>${arena(sp) ? '<span class="mo-kraft"><i></i></span><span class="mo-herz"></span><br>' : ''}<small></small></div>${arena(sp) ? '<div class="mo-auf"></div>' : ''}<div class="mo-combo"></div><div class="mo-rot"></div>`;
+      document.body.appendChild(d); el.alle.push(d); el.felder.push({ d, p: d.querySelector('b'), k: d.querySelector('small'), c: d.querySelector('.mo-combo'), kr: d.querySelector('.mo-kraft i'), hz: d.querySelector('.mo-herz'), rot: d.querySelector('.mo-rot'), auf: d.querySelector('.mo-auf') });
     });
     if (arena(sp)) { const c = document.createElement('canvas'); c.id = 'mo-karte2'; c.width = 190; c.height = 290; c.style.height = 'clamp(90px,19vh,200px)'; if (sp.kameras.length === 2) Object.assign(c.style, { right: 'auto', left: '50%', top: '9.2vh', transform: 'translateX(-50%)' }); document.body.appendChild(c); el.alle.push(c); el.karte = c.getContext('2d'); }
   }
@@ -194,10 +196,12 @@
   function rot(nr) { const f = el && el.felder[nr]; if (!f) return; f.rot.classList.add('an'); clearTimeout(f.rt); f.rt = setTimeout(() => f.rot.classList.remove('an'), 160); }
   /** Kleine Übersichtskarte: Gefahren, Kisten, Trucks. */
   function karteMalen(sp, w) {
-    const g = el.karte, S = 0.83, X = (x) => 95 + x * S, Z = (z) => 145 + z * S; g.clearRect(0, 0, 190, 290); g.fillStyle = 'rgba(16,20,40,.78)'; g.strokeStyle = '#ffc21a'; g.lineWidth = 3; g.beginPath(); g.arc(95, Z(A.halb), A.wand * S, 0, Math.PI); g.arc(95, Z(-A.halb), A.wand * S, Math.PI, 2 * Math.PI); g.closePath(); g.fill(); g.stroke();
+    const g = el.karte, S = 90 / A.wand, X = (x) => 95 + x * S, Z = (z) => 145 + z * S; g.clearRect(0, 0, 190, 290); g.fillStyle = 'rgba(16,20,40,.78)'; g.strokeStyle = '#ffc21a'; g.lineWidth = 3; g.beginPath(); g.arc(95, Z(A.halb), A.wand * S, 0, Math.PI); g.arc(95, Z(-A.halb), A.wand * S, Math.PI, 2 * Math.PI); g.closePath(); g.fill(); g.stroke();
     A.huegel.forEach((H) => { if (H.typ !== 'rampe') return; const q = H.kopf === 0 || H.kopf === Math.PI; g.fillStyle = '#7d6a4c'; g.fillRect(X(H.x - (q ? H.breite : H.laenge) / 2), Z(H.z - (q ? H.laenge : H.breite) / 2), (q ? H.breite : H.laenge) * S, (q ? H.laenge : H.breite) * S); });
     GF.gruben.forEach((q) => { g.fillStyle = q.art === 'lava' ? '#ff6a1e' : q.art === 'wasser' ? '#3aa8e8' : '#8b93a6'; if (q.r) { g.beginPath(); g.arc(X(q.x), Z(q.z), q.r * S + 1, 0, 7); g.fill(); } else g.fillRect(X(q.x - q.b / 2), Z(q.z - q.l / 2), q.b * S, q.l * S); });
     g.fillStyle = '#ff6a1e'; GF.duesen.forEach((d) => g.fillRect(X(d.x) - 2, Z(d.z) - 2, 4, 4)); g.font = '18px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; if (w.gef.dino.tot <= 0) g.fillText('🦖', X(GF.dino.x), Z(GF.dino.z)); g.font = '12px sans-serif'; GF.kisten.forEach((c, i) => { if (w.gef.kisten[i] <= 0) g.fillText('🩺', X(c[0]), Z(c[1])); });
+    const LI = M.lieferung; if (LI && w.lief) { g.fillStyle = '#d9dee8'; w.autos.forEach((a) => { if (a.weg || a.platt || a.typ === 'transport' || a.fall > 3) return; g.fillStyle = a.typ === 'turm' ? '#ff9a2a' : a.lager ? '#7dff8a' : '#c9d2e6'; const q = a.typ === 'bus' ? 3.4 : 2.2; g.fillRect(X(a.x - A.mx) - q / 2, Z(a.z - A.mz) - q / 2, q, q); }); g.fillStyle = '#ff4fa0'; LI.FEDERN.forEach((q) => { g.beginPath(); g.arc(X(q[0]), Z(q[1]), 3, 0, 7); g.fill(); }); g.strokeStyle = '#3ad1ff'; g.lineWidth = 2; LI.TORE.forEach((q) => { const c = Math.cos(q[2]) * 4, s = Math.sin(q[2]) * 4; g.beginPath(); g.moveTo(X(q[0]) - c, Z(q[1]) + s); g.lineTo(X(q[0]) + c, Z(q[1]) - s); g.stroke(); });
+      g.font = '15px sans-serif'; w.lief.lkw.forEach((q) => { if (q.ph) { const o = LI.lkwOrt(q); g.fillText('🚛', X(o.x), Z(o.z)); } }); w.lief.heli.forEach((q) => { const a = q.nr >= 0 && w.autos[q.nr]; if (a && q.t < 9) g.fillText('🚁', X(a.x - A.mx), Z(a.z - A.mz)); }); }
     w.trucks.forEach((k, i) => { if (k.raus) return; const f = sp.fahrzeuge[i], ich = i < sp.kameras.length, r = ich ? 8.5 : 5.5; g.save(); g.translate(X(f.vehicle.x - A.mx), Z(f.vehicle.z - A.mz)); g.rotate(-f.vehicle.heading); g.fillStyle = '#' + f.auto.farbe.toString(16).padStart(6, '0'); g.strokeStyle = ich ? '#fff' : '#111'; g.lineWidth = ich ? 2.5 : 1.5; g.beginPath(); g.moveTo(0, -r * 1.3); g.lineTo(r * 0.85, r); g.lineTo(-r * 0.85, r); g.closePath(); g.fill(); g.stroke(); g.restore(); });
   }
   M.TRICKNAME = TRICKNAME;
@@ -208,7 +212,7 @@
     felder(w); if (el.karte && (el.kt = (el.kt || 0) + 1) % 4 === 0) karteMalen(R.spiel, w);
   }
   function felder(w) {
-    el && el.felder.forEach((f, i) => { const k = w.trucks[i]; if (!k) return; setze(f.p, k.punkte.toLocaleString('de-DE')); setze(f.k, k.platt + (w.huegel ? ' kaputt' : k.platt === 1 ? ' Auto platt' : ' Autos platt'));
+    el && el.felder.forEach((f, i) => { const k = w.trucks[i]; if (!k) return; setze(f.p, k.punkte.toLocaleString('de-DE')); if (f.auf && M.aufgabenText) { const t = M.aufgabenText(w, i); if (f.at !== t) { f.at = t; f.auf.textContent = t; f.auf.style.display = t ? 'block' : 'none'; f.auf.classList.toggle('zwei', R.spiel.kameras.length > 1); f.auf.classList.toggle('ok', t[0] === '✅'); } } setze(f.k, k.platt + (w.huegel ? ' kaputt' : k.platt === 1 ? ' Auto platt' : ' Autos platt'));
       if (f.kr && k.kraft !== undefined) { const kr = Math.round(k.kraft); if (f.kw !== kr) { f.kw = kr; f.kr.style.width = kr + '%'; f.kr.style.background = kr > 50 ? '#3ed060' : kr > 25 ? '#ffb02a' : '#ff3b2a'; } setze(f.hz, '❤️'.repeat(k.leben) + '🖤'.repeat(Math.max(0, GF.leben - k.leben))); }
       const an = k.combo > 1; f.c.classList.toggle('an', an); if (an) { const breit = Math.round(k.comboT / A.combo * 20) * 5; if (f.cw !== breit || f.cc !== k.combo) { f.cw = breit; f.cc = k.combo; f.c.innerHTML = 'Combo ×' + k.combo + '<i style="width:' + breit + '%"></i>'; } } });
   }
@@ -220,8 +224,8 @@
     // Goldstücke für die Werkstatt: je 400 Punkte eins (höchstens 60), für jeden besiegten Gegner 5
     const gold = ich.map((q) => { const n = Math.min(60, Math.round(q.k.punkte / 400)) + q.k.siege * 5; if (n > 0 && R.Garage) try { R.Garage.gutschreiben(q.n, n); } catch (e) { /* egal */ } return n > 0 ? q.n + ' +' + n + ' 🪙' : ''; }).filter(Boolean).join(' · ');
     const d = document.createElement('div'); d.id = 'mo-karte';
-    d.innerHTML = '<div><h1>' + titel + '</h1>' + (zwei && raus.length ? '<p>' + raus.map((q) => q.n).join(' und ') + (raus.length > 1 ? ' haben' : ' hat') + ' kein Leben mehr.</p>' : '') + '<table class="mo-tab"><tr><th></th><th></th><th>Punkte</th><th>platt</th><th>K. o. verteilt</th><th>Leben</th></tr>' +
-      liste.map((q, p) => `<tr class="${q.i < w.menschen ? 'ich' : ''}"><td>${p + 1}.</td><td>${q.t.emoji} ${q.n}</td><td><b>${q.k.punkte.toLocaleString('de-DE')}</b></td><td>${q.k.platt}</td><td>${q.k.siege}</td><td>${q.k.raus ? 'raus' : '❤️'.repeat(q.k.leben)}</td></tr>`).join('') +
+    d.innerHTML = '<div><h1>' + titel + '</h1>' + (zwei && raus.length ? '<p>' + raus.map((q) => q.n).join(' und ') + (raus.length > 1 ? ' haben' : ' hat') + ' kein Leben mehr.</p>' : '') + '<table class="mo-tab"><tr><th></th><th></th><th>Punkte</th><th>platt</th><th>K. o. verteilt</th><th>Aufgaben</th><th>Leben</th></tr>' +
+      liste.map((q, p) => `<tr class="${q.i < w.menschen ? 'ich' : ''}"><td>${p + 1}.</td><td>${q.t.emoji} ${q.n}</td><td><b>${q.k.punkte.toLocaleString('de-DE')}</b></td><td>${q.k.platt}</td><td>${q.k.siege}</td><td>${q.k.aufgaben || 0}</td><td>${q.k.raus ? 'raus' : '❤️'.repeat(q.k.leben)}</td></tr>`).join('') +
       `</table>${gold ? '<p>Für die Werkstatt: ' + gold + '</p>' : ''}<p>${best > rekord && best > 0 ? '🎉 Neuer Rekord: ' : 'Rekord: '}${Math.max(best, rekord).toLocaleString('de-DE')}</p><div class="mo-knoepfe"><button data-m="nochmal">Nochmal (Enter)</button><button data-m="menue">Menü (Esc)</button></div></div>`;
     d.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b) wahl(sp, b.dataset.m); }); document.body.appendChild(d);
   }

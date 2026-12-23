@@ -11,13 +11,13 @@
   // ---------- Vorhersage des eigenen Trucks ----------
   R.NetzZusatz.push({
     vor(V, e) { const X = V.monster; if (!X) return; const k = X.k; if (!e.roh) e.roh = e.s; e.s = X.w.ende ? { gas: 0, bremse: 0.7, lenkung: 0 } : k.luft ? NULLS : e.roh; if (e.k) k.wunsch = true; V.vp.imFlug = k.luft && k.y > 2.4; },
-    nach(V, e) { const X = V.monster; if (!X) return; const k = X.k, v = V.vp, s = e.roh || e.s, t = k.wunsch ? { trick: true, hoch: s.gas > 0.3, links: s.lenkung < -0.3, rechts: s.lenkung > 0.3 } : null; if (t && (k.luft || k.y < 0.05)) k.wunsch = false; X.w.zeit += R.config.physik.schritt; M.schritt(X.w, k, v, t, R.config.physik.schritt); X.w.ereignisse.length = 0; v.y = k.y; v.nicken = v.neigung = 0; v.imFlug = false; },
+    nach(V, e) { const X = V.monster; if (!X) return; const k = X.k, v = V.vp, s = e.roh || e.s, t = k.wunsch ? { trick: true, hoch: s.gas > 0.3, links: s.lenkung < -0.3, rechts: s.lenkung > 0.3 } : null; if (t && (k.luft || k.y < 0.05)) k.wunsch = false; X.w.zeit += R.config.physik.schritt; const sp0 = X.sp || (X.sp = {}); for (const n in sp0) sp0[n] = Math.max(0, sp0[n] - R.config.physik.schritt); M.schritt(X.w, k, v, t, R.config.physik.schritt); if (M.lieferung) M.lieferung.antrieb(k, v, v.x - A.mx, v.z - A.mz, R.config.physik.schritt, sp0, () => {}); X.w.ereignisse.length = 0; v.y = k.y; v.nicken = v.neigung = 0; v.imFlug = false; },
     laden(V, ich) { const X = V.monster, a = ich.mk; if (!X || !a) return; const k = X.k; k.y = a[0]; k.vy = a[1]; k.gH = a[2]; k.gA = a[3]; k.luft = !!a[4]; k.luftT = a[5]; k.nick = a[6]; k.wank = a[7]; k.trick = a[8] ? { art: TRICK[a[8]], t: a[9] } : null; k.tricks = a[10]; k.feder = a[11]; k.federV = a[12]; k.wunsch = !!a[13]; X.w.autos = M.show ? M.show.autos.map((q) => Object.assign({}, q)) : []; X.w.ende = !!(M.show && M.show.vorbei); },
   });
   // ---------- Plätze tauschen: ich bin immer Platz 0 ----------
   const B = R.Online.Bildschirm.prototype, um = (du, i) => (i === du ? 0 : i === 0 ? du : i), tausch = (l, du) => { if (Array.isArray(l) && du > 0 && du < l.length) { const x = l[0]; l[0] = l[du]; l[du] = x; } }, vor = (name, fn) => { const alt = B[name]; B[name] = function (m) { fn.call(this, m); return alt.apply(this, arguments); }; };
   vor('startEmpfangen', function (m) { this._platz = m.du; tausch(m.teilnehmer, m.du); m.du = 0; M.wahl = A.id; M.modus(A.id); });
-  vor('zustandEmpfangen', function (z) { const d = this._platz; if (!(d > 0) || z._um) return; z._um = true; tausch(z.a, d); if (z.mw) tausch(z.mw.t, d); if (z.ich) z.ich.nr = um(d, z.ich.nr); });
+  vor('zustandEmpfangen', function (z) { const d = this._platz; if (!(d > 0) || z._um) return; z._um = true; tausch(z.a, d); if (z.mw) { tausch(z.mw.t, d); if (z.mw.au) { tausch(z.mw.au[2], d); tausch(z.mw.au[3], d); } } if (z.ich) z.ich.nr = um(d, z.ich.nr); });
   vor('ereignisEmpfangen', function (m) { const d = this._platz; if (!(d > 0)) return; if (Number.isInteger(m.nr)) m.nr = um(d, m.nr); if (m.l) m.l.forEach((e) => { ['nr', 'gegner'].forEach((n) => { if (Number.isInteger(e[n])) e[n] = um(d, e[n]); }); if (e.art === 'rums') { e.a = um(d, e.a); e.b = um(d, e.b); } }); });
   vor('ergebnisEmpfangen', function (m) { const d = this._platz; if (d > 0) m.zeilen.forEach((q) => { q.nr = um(d, q.nr); }); });
 
@@ -39,7 +39,7 @@
     werte(ui, zeile, e) { return zeile === 'gegner' ? { wert: e.gegner, liste: [0, 1, 2, 3].map((n) => ({ k: n, text: n ? String(n) : '0 – nur wir' })) } : zeile === 'hilfe' ? { wert: 'aus', liste: [{ k: 'aus', text: 'Aus' }] } : zeile === 'kollisionen' ? { wert: 'an', liste: [{ k: 'an', text: '💥 Rammen ist immer an' }] } : null; },
     wertSetzen: (ui, zeile) => zeile === 'kollisionen',
     lobbyHost: (ui, zeile) => '<h3>⚙️ Jonas Stadion (du bist der Host)</h3>' + zeile('gegner', '🤖 Computer-Trucks') + zeile('jahreszeit', '🍂 Jahreszeit') + zeile('wetter', '🌦️ Wetter') + '<div class="on-fest">3 Minuten Show · jeder hat drei Leben · schubst die anderen in die Lava! · kein Chat</div>',
-    lobbyGast: (ui, e) => `<h3>🏟️ Jonas Stadion (stellt der Host ein)</h3><div class="on-zusammen">🤖 ${e.gegner} Computer-Trucks<br>3 Minuten Show · jeder hat drei Leben<br>Schubst die anderen in die Lava!</div>`,
+    lobbyGast: (ui, e) => `<h3>🏟️ Jonas Stadion (stellt der Host ein)</h3><div class="on-zusammen">🤖 ${e.gegner} Computer-Trucks<br>3 Minuten Show · jeder hat drei Leben<br>Aufgaben, Autotransporter (nicht plattmachen!), Hubschrauber</div>`,
 
     aufbau(ui, m) {
       const sp = ui.spiel, n = m.teilnehmer.length, w = (M.show = GS.vorbereiten(M.neueWelt(n), 1, 1)); w.ereignisse = []; w.trucks.forEach((k) => { k.alt = { y: 0 }; k.soll = null; k.schutz = 0; });
@@ -51,7 +51,10 @@
     eingabe(ui, msg) { if (M.tasten && M.tasten[0]) { M.tasten[0] = false; msg.k = 1; } },
     zustand(ui, z) {
       const w = M.show, q = z.mw; if (!w || !q || !ui._monster) return; if (Math.abs(w.zeit - q.z) > 0.12) w.zeit = q.z; w.rest = q.r; w.vorbei = !!q.v;
-      const p = new Map((q.ap || []).map((a) => [a[0], a])); w.autos.forEach((a, i) => { const x = p.get(a.nr); a.platt = q.a[i] === '1'; a.p = a.platt ? 1 : x ? x[1] : 0; a.fall = x ? x[2] : 0; });
+      if (q.ln) q.ln.forEach((l) => { const a = w.autos[l[0]]; if (!a) return; a.x = l[1]; a.z = l[2]; a.kopf = l[3]; a.art = l[4] ? 'heli' : 'rampe'; a.her = l[5] === undefined ? null : [l[5], l[6]]; a.dauer = l[4] ? 8.1 : 1.5; });
+      if (q.lf && w.lief) { q.lf[0].forEach((l, i) => { const o = w.lief.lkw[i]; o.zone = l[0]; o.ph = l[1]; if (Math.abs(o.t - l[2]) > 0.12) o.t = l[2]; o.n = l[3]; o.steht = l[4]; }); q.lf[1].forEach((l, i) => { const o = w.lief.heli[i]; o.nr = l[0]; if (Math.abs(o.t - l[1]) > 0.12) o.t = l[1]; o.w = l[2]; }); }
+      if (q.au && w.auf) { w.auf.i = q.au[0]; w.auf.rest = q.au[1]; w.auf.stand = q.au[2]; w.auf.fertig = q.au[3].map(Boolean); }
+      const p = new Map((q.ap || []).map((a) => [a[0], a])); w.autos.forEach((a, i) => { const x = p.get(a.nr); a.weg = q.a[i] === '2'; a.platt = q.a[i] === '1'; a.p = a.platt ? 1 : x ? x[1] : 0; a.fall = x ? x[2] : 0; });
       const d = w.gef.dino; d.leben = q.d[0]; d.sollKopf = q.d[1]; if (d.kopf0 === undefined) { d.kopf = q.d[1]; d.kopf0 = 1; } d.t = q.d[2]; d.tot = q.d[3]; d.feuer = q.d[4]; d.warn = !!q.d[5]; d.zuck = q.d[6]; w.gef.kisten = q.k.split('').map((c) => (c === '1' ? 0 : 5));
       const alt = new Map(w.gef.bomben.map((b) => [b.nr, b])); w.gef.bomben = q.b.map((b) => { const o = alt.get(b[3]) || { x: b[0], z: b[1], t: b[2], nr: b[3] }; if (Math.abs(o.t - b[2]) > 0.12) o.t = b[2]; return o; });
       q.t.forEach((a, i) => { const k = w.trucks[i]; if (!k) return; k.soll = a; k.punkte = a[4]; k.platt = a[5]; k.combo = a[6]; k.comboT = a[7]; k.kraft = a[8]; k.leben = a[9]; const b = a[10]; k.raus = !!(b & 2); k.ko = b & 4 ? k.ko || { t: 0 } : null; if (k.ko) k.ko.grube = !!(b & 16); if (b & 8) { if (!k.sturz) { const f = ui.spiel.fahrzeuge[i].vehicle; k.sturz = { t: 0, g: GS.grubeBei(f.x - A.mx, f.z - A.mz, 3) || M.gefahr.gruben[0], y0: 0, seite: 1 }; } } else k.sturz = null; k.schild = a[12]; k.schutz = a[13]; k.brennt = a[14]; k.siege = a[16];
@@ -61,8 +64,8 @@
     ergebnis(ui, m) {
       const l = m.zeilen, kopf = ui.ergEl.querySelector('thead tr'), rumpf = ui.ergEl.querySelector('tbody'), h = ui.ergEl.querySelector('h1'), ich = l.find((q) => q.nr === 0); if (!kopf || !rumpf || !l[0].mon) return; const art = (id) => (R.carCatalog.find((a) => a.id === id) || {}).emoji || '🚚';
       M.ui.anzeigeWeg();
-      h.textContent = l[0].nr === 0 ? '🏆 Du hast gewonnen!' : '🏁 ' + l[0].name + ' gewinnt!'; kopf.innerHTML = '<th>Platz</th><th>Name</th><th>Punkte</th><th>platt</th><th>K. o. verteilt</th><th>Leben</th>';
-      rumpf.innerHTML = l.map((q) => `<tr class="${q.nr === 0 ? 'spieler p1' : q.mensch ? 'spieler p2' : 'computer'}"><td class="platz">${q.platz}.</td><td class="name">${art(q.autoId)} ${esc(q.name)}${q.weg ? ' <span class="on-weg">🚪 weg</span>' : ''}</td><td class="zeit"><b>${q.mon[0].toLocaleString('de-DE')}</b></td><td class="zeit">${q.mon[1]}</td><td class="zeit">${q.mon[2]}</td><td class="zeit">${q.mon[4] ? 'raus' : '❤️'.repeat(q.mon[3])}</td></tr>`).join('');
+      h.textContent = l[0].nr === 0 ? '🏆 Du hast gewonnen!' : '🏁 ' + l[0].name + ' gewinnt!'; kopf.innerHTML = '<th>Platz</th><th>Name</th><th>Punkte</th><th>platt</th><th>K. o. verteilt</th><th>Aufgaben</th><th>Leben</th>';
+      rumpf.innerHTML = l.map((q) => `<tr class="${q.nr === 0 ? 'spieler p1' : q.mensch ? 'spieler p2' : 'computer'}"><td class="platz">${q.platz}.</td><td class="name">${art(q.autoId)} ${esc(q.name)}${q.weg ? ' <span class="on-weg">🚪 weg</span>' : ''}</td><td class="zeit"><b>${q.mon[0].toLocaleString('de-DE')}</b></td><td class="zeit">${q.mon[1]}</td><td class="zeit">${q.mon[2]}</td><td class="zeit">${q.mon[5] || 0}</td><td class="zeit">${q.mon[4] ? 'raus' : '❤️'.repeat(q.mon[3])}</td></tr>`).join('');
       if (ich && R.Garage) { const g = Math.min(60, Math.round(ich.mon[0] / 400)) + ich.mon[2] * 5; if (g > 0) { try { R.Garage.gutschreiben(ich.name, g); } catch (e) { /* egal */ } const p = document.createElement('p'); p.textContent = 'Für die Werkstatt: +' + g + ' 🪙'; const kn = ui.ergEl.querySelector('.knoepfe'); if (kn) kn.parentNode.insertBefore(p, kn); } }
       texte(ui.ergEl);
     },
@@ -71,7 +74,7 @@
   const P = R.Spiel.prototype, schritt = P.physikSchritt;
   P.physikSchritt = function (dt) {
     const r = schritt.apply(this, arguments), w = M.show, ui = this.online; if (this.zustand !== 'online' || !w || !ui || !ui._monster || !ui.vorhersage) return r; const a = 1 - Math.exp(-dt / 0.06), V = ui.vorhersage; w.zeit += dt; if (this.rennen && this.rennen.zustand === 'laeuft') w.rest = Math.max(0, w.rest - dt);
-    w.autos.forEach((q) => { if (q.fall > 0) q.fall = Math.max(0, q.fall - dt); }); w.gef.bomben.forEach((b) => { b.t += dt; }); const d = w.gef.dino; if (d.sollKopf !== undefined) d.kopf += Math.atan2(Math.sin(d.sollKopf - d.kopf), Math.cos(d.sollKopf - d.kopf)) * a;
+    w.autos.forEach((q) => { if (q.fall > 0) q.fall = Math.max(0, q.fall - dt); }); if (w.lief) { w.lief.lkw.forEach((q) => { if (!q.ph) return; const a = w.autos[q.nr]; if (!q.steht && !a.platt) q.t += dt; const o = M.lieferung.lkwOrt(q); a.x = A.mx + o.x; a.z = A.mz + o.z; a.kopf = o.kopf; }); w.lief.heli.forEach((q) => { if (q.nr >= 0) q.t += dt; }); if (w.auf.i >= 0) w.auf.rest = Math.max(0, w.auf.rest - dt); } w.gef.bomben.forEach((b) => { b.t += dt; }); const d = w.gef.dino; if (d.sollKopf !== undefined) d.kopf += Math.atan2(Math.sin(d.sollKopf - d.kopf), Math.cos(d.sollKopf - d.kopf)) * a;
     w.trucks.forEach((k, i) => { const f = this.fahrzeuge[i], s = k.soll; if (!f || !s) return; k.alt = { nick: k.nick, wank: k.wank, trickW: k.trickW, feder: k.feder }; k.kam = (k.kam || 0) + (s[15] - (k.kam || 0)) * a; k.kippe += (s[11] - k.kippe) * a; if (k.sturz) k.sturz.t += dt; if (k.ko) k.ko.t += dt;
       if (i === 0 && !V.sonder) { const p = V.monster.k; k.nick = p.nick; k.wank = p.wank; k.trick = p.trick; k.trickW = p.trickW; k.feder = p.feder; k.luft = p.luft; k.wackel = p.wackel; }
       else { k.nick += (s[0] - k.nick) * a; k.wank += (s[1] - k.wank) * a; if (k.trick) { k.trick.t = Math.min(A.trick.dauer, k.trick.t + dt); k.trickW = winkel(k.trick.t); } else k.trickW = 0; k.feder *= 0.9; }

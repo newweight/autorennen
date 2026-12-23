@@ -46,7 +46,7 @@
     Object.keys(W.autos).forEach((k) => tausch(W.autos[k], M.schrott.blech(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: stufe === 'ultra' ? 0.24 : 0.36, metalness: 0.25, envMap: env, envMapIntensity: stufe === 'ultra' ? 0.75 : 0.6 })), true, true));
     W.gefahr.wirft.forEach((o) => tausch(o, null, true, false)); if (W.fest) tausch(W.fest.F.rumpf, null, true, false); tausch(W.tr, null, true, false);
     // Schatten: ganze Arena, Licht steht fest über der Mitte
-    const s = sp.sonne, k = s.shadow.camera, W1 = A.wand + 22, L1 = A.wand + A.halb + 10; s.shadow.mapSize.set(P.karte, P.karte); k.left = -W1; k.right = W1; k.top = L1; k.bottom = -L1; k.near = 60; k.far = 620; k.updateProjectionMatrix(); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.12; if (s.shadow.map) { s.shadow.map.dispose(); s.shadow.map = null; }
+    const s = sp.sonne, k = s.shadow.camera, W1 = 130, L1 = 130; st.halb = 130; s.shadow.mapSize.set(P.karte, P.karte); k.left = -W1; k.right = W1; k.top = L1; k.bottom = -L1; k.near = 40; k.far = 700; k.updateProjectionMatrix(); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.12; if (s.shadow.map) { s.shadow.map.dispose(); s.shadow.map = null; }
     // Reifenspuren
     const sg = new THREE.PlaneGeometry(0.95, 1.0); sg.rotateX(-Math.PI / 2);
     const m = st.spuren = new THREE.InstancedMesh(sg, new THREE.MeshLambertMaterial({ map: spurTextur(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), P.spuren); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.renderOrder = 1; m.name = 'MonsterSpuren'; sp.szene.add(m);
@@ -74,7 +74,8 @@
   const staub = (sp, x, y, zz, vx, vy, vz, leben, s0, s1, a) => X && X.teilchen(sp, false, [x, y, zz, vx, vy, vz, leben, s0, s1, STAUB0, STAUB1, a, -0.2, 1.6]);
   function bild(sp) {
     const st = sp._mg; if (!st) return;
-    const s = sp.sonne; s.target.position.set(A.mx, 0, A.mz); s.position.copy(s.target.position).addScaledVector(LICHT, 320); s.target.updateMatrixWorld(true);
+    const s = sp.sonne; /* 23.12.: große Arena – der Schatten folgt den Spielern (zu zweit wächst er mit dem Abstand), auf Bildpunkte gerastet, damit nichts flimmert */
+    { const K = (sp.kameras || []).map((q) => q.ziel).filter(Boolean); let x = A.mx, zz = A.mz, h = 130; if (K.length && sp.zustand !== 'menue') { x = K.reduce((a, q) => a + q.x, 0) / K.length; zz = K.reduce((a, q) => a + q.z, 0) / K.length; h = Math.max(130, Math.ceil((Math.max(...K.map((q) => Math.hypot(q.x - x, q.z - zz))) + 85) / 40) * 40); } else h = 300; const c = s.shadow.camera; if (st.halb !== h) { st.halb = h; c.left = c.bottom = -h; c.right = c.top = h; c.updateProjectionMatrix(); } const r = 8; s.target.position.set(Math.round(x / r) * r, 0, Math.round(zz / r) * r); } s.position.copy(s.target.position).addScaledVector(LICHT, 320); s.target.updateMatrixWorld(true);
     const jetzt = performance.now() / 1000, dt = Math.max(0, Math.min(0.05, st.t0 ? jetzt - st.t0 : 0)); st.t0 = jetzt;
     st.lampen.forEach((l) => { const an2 = (jetzt * 5 + l.userData.i * 0.5) % 1 < 0.5; l.scale.setScalar(an2 ? 2.3 : 0.5); l.material.opacity = an2 ? 1 : 0.25; });
     const w = M.show; if (!w || sp.pausiert || sp.zustand !== 'rennen') return;

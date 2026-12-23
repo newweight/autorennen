@@ -57,7 +57,7 @@
       else { w.translate(q.x, 0, q.z); const f = fluessig(w, q.art === 'lava', W.uT); f.position.y = q.art === 'lava' ? -0.75 : -0.85; fest(f); if (q.art === 'lava') { const gl = new THREE.Mesh(new THREE.CircleGeometry(q.r * 2.1, 40), new THREE.MeshBasicMaterial({ color: 0xff5a14, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, map: scheinTex() })); gl.rotation.x = -Math.PI / 2; gl.position.set(q.x, 0.06, q.z); gl.renderOrder = 2; fest(gl); W.schein = gl; } }
     });
     // Haifischflossen im Wasser
-    { const f = new Bau(); f.platte(0x4a5a6a, [[0, -0.9], [1.35, 0.35], [1.2, 0.6], [0, 0.8]], 0.16, 0); W.flossen = [0, 1, 2].map(() => fest(new THREE.Mesh(f.geo(), lam()))); }
+    { const f = new Bau(); f.platte(0x4a5a6a, [[0, -0.9], [1.35, 0.35], [1.2, 0.6], [0, 0.8]], 0.16, 0); W.flossen = [0, 1, 2, 3, 4, 5].map(() => fest(new THREE.Mesh(f.geo(), lam()))); }
     // Feuerdüsen
     G.duesen.forEach((d) => { b.rohr(0x2a2e38, 1.25, 0.22, d.x, 0.1, d.z, 0, 0, 0, 14); b.rohr(0xe23b2e, 1.32, 0.12, d.x, 0.06, d.z, 0, 0, 0, 14); b.rohr(0x0c0d10, 0.6, 0.26, d.x, 0.13, d.z, 0, 0, 0, 10); });
     // Abrissbirnen: Tore
@@ -66,7 +66,7 @@
       const p = new THREE.Group(), pb = new Bau(); pb.rohr(0x2c313c, 0.13, B.seil - B.r, 0, -(B.seil - B.r) / 2, 0, 0, 0, 0, 6); pb.kugel(0x353b48, B.r, 0, -B.seil, 0); pb.rohr(0xffc21a, B.r * 1.02, 0.4, 0, -B.seil, 0, 0, 0, 0, 20); pb.rohr(0x1c2028, 0.5, 0.7, 0, -B.seil + B.r, 0, 0, 0, 0, 8); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; pb.kegel(0xc9ced6, 0.32, 0.7, Math.cos(a) * B.r * 1.05, -B.seil - 0.75, Math.sin(a) * B.r * 1.05, 0, -a, -Math.PI / 2 - 0.4, 6); }
       const m = new THREE.Mesh(pb.geo(), new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x99a4bb, shininess: 50 })); p.add(m); p.position.set(q.x, B.hoch, q.z); fest(p); W.birnen.push(p); W.wirft.push(m); });
     // Feuerringe an Pfosten
-    G.ringe.forEach((r) => { b.box(0x3a4258, 0.5, r.y + r.r + 1, 0.5, r.x - r.r - 1.4 - (G.gruben[1].b / 2 - 4), (r.y + r.r + 1) / 2, r.z - 7.6); b.box(0x3a4258, 0.5, r.y + r.r + 1, 0.5, r.x + r.r + 1.4 + (G.gruben[1].b / 2 - 4), (r.y + r.r + 1) / 2, r.z - 7.6); const q = r.r + 1.4 + (G.gruben[1].b / 2 - 4); b.box(0x59637f, q * 2 + 0.5, 0.45, 0.45, r.x, r.y + r.r + 0.8, r.z - 7.6); b.box(0x59637f, 0.35, 0.35, 7.6, r.x, r.y + r.r + 0.8, r.z - 3.8);
+    G.ringe.forEach((r, ri) => { const RB = [G.gruben[1], G.gruben[1], G.gruben[3], { b: 14 }][ri].b; b.box(0x3a4258, 0.5, r.y + r.r + 1, 0.5, r.x - r.r - 1.4 - (RB / 2 - 4), (r.y + r.r + 1) / 2, r.z - 7.6); b.box(0x3a4258, 0.5, r.y + r.r + 1, 0.5, r.x + r.r + 1.4 + (RB / 2 - 4), (r.y + r.r + 1) / 2, r.z - 7.6); const q = r.r + 1.4 + (RB / 2 - 4); b.box(0x59637f, q * 2 + 0.5, 0.45, 0.45, r.x, r.y + r.r + 0.8, r.z - 7.6); b.box(0x59637f, 0.35, 0.35, 7.6, r.x, r.y + r.r + 0.8, r.z - 3.8);
       const t = new THREE.Mesh(new THREE.TorusGeometry(r.r, 0.24, 8, 40), new THREE.MeshBasicMaterial({ color: 0xff8a1e, toneMapped: false })); t.position.set(r.x, r.y, r.z); fest(t); W.ringe.push(t); });
     W.wirft.push(fest(new THREE.Mesh(b.geo(), lam())), fest(new THREE.Mesh(st.geo(), new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0xffffff, shininess: 80 }))));
     // Arztkoffer: gewölbter roter Koffer mit weißem Kreuz, Griff, Beschlägen
@@ -112,7 +112,7 @@
     const t = w && w.gef ? w.zeit : K.t, F = w && w.gef, N = W.dino;
     // Lava blubbert, Haie kreisen
     { const q = G.gruben[0]; for (let i = takt(W, 'lava', 16, dt); i > 0; i--) { const a = z() * 6.283, r = Math.sqrt(z()) * (q.r - 1); if (z() < 0.4) for (let j = 0; j < 4; j++) funke(K, q.x + Math.cos(a) * r, -0.5, q.z + Math.sin(a) * r, zw(-1.6, 1.6), zw(4, 9), zw(-1.6, 1.6), zw(0.6, 1.2), 0.6, 0.2, GELB, ROT, 1, 1, 12, 0); else flamme(K, q.x + Math.cos(a) * r, -0.5, q.z + Math.sin(a) * r, zw(1, 2)); } W.schein.material.opacity = 0.3 + Math.sin(K.t * 3.1) * 0.05 + Math.sin(K.t * 7.7) * 0.03; }
-    { const q = G.gruben[1]; W.flossen.forEach((f, i) => { const a = K.t * (0.55 + i * 0.12) + i * 2.1, rx = q.b / 2 - 2.5 - i * 2.2, rz = q.l / 2 - 1.8 - i * 0.9; f.position.set(q.x + Math.cos(a) * rx, H0 - 1.0 + Math.sin(K.t * 2 + i) * 0.12, q.z + Math.sin(a) * rz); f.rotation.y = Math.atan2(Math.sin(a) * rx, -Math.cos(a) * rz); }); }
+    { W.flossen.forEach((f, n) => { const q = G.gruben[n < 3 ? 1 : 3], i = n % 3, a = K.t * (0.55 + i * 0.12) + i * 2.1, rx = q.b / 2 - 2.5 - i * 2.2, rz = q.l / 2 - 1.8 - i * 0.9; f.position.set(q.x + Math.cos(a) * rx, H0 - 1.0 + Math.sin(K.t * 2 + i) * 0.12, q.z + Math.sin(a) * rz); f.rotation.y = Math.atan2(Math.sin(a) * rx, -Math.cos(a) * rz); }); }
     // Feuerdüsen
     G.duesen.forEach((d, i) => { const q = S.duese(t, d); if (!q) return; for (let n = takt(W, 'd' + i, q === 1 ? 62 : 12, dt); n > 0; n--) { if (q === 1) flamme(K, d.x + zw(-0.35, 0.35), 0.4, d.z + zw(-0.35, 0.35), zw(1.3, 2.3), zw(-0.7, 0.7), zw(9, 14), zw(-0.7, 0.7), zw(0.45, 0.75)); else flamme(K, d.x, 0.4, d.z, 0.7, 0, 2.4, 0, 0.3); } });
     // Birnen, Ringe, Kisten

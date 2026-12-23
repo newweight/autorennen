@@ -1,13 +1,14 @@
 // ============================================================
-// Automatische Grafik (23.12.2026): sucht je Rechner die schönste Stufe, die flüssig läuft (Standard an; Knopf „✨ Grafik“ schaltet Auto → Normal → Schön → Ultra).
+// Automatische Grafik (23.12.2026): sucht je Rechner die schönste Stufe, die flüssig läuft (Standard AUS: überall Ultra; Knopf „✨ Grafik“ schaltet Auto → Normal → Schön → Ultra).
 //   Runter: läuft das Rennen 6 s lang unter 40 Bildern/s (und hilft die feinere Auflösungs-Regelung aus main.js nicht mehr) → sofort eine Stufe einfacher.
 //   Rauf: nur zwischen zwei Rennen, wenn das ganze letzte Rennen flüssig war (≥ 55 Bilder/s) und die nächste Stufe hier noch nicht zu langsam war.
-//   Gemerkt wird je Rechner, Spiel und Spielerzahl (zu zweit wird doppelt gezeichnet) in localStorage 'spiel.grafikauto.v1'. Gemessen wird echte Zeit (Zeitlupe stört nicht).
+//   Gemerkt wird je Rechner, Spiel und Spielerzahl (zu zweit wird doppelt gezeichnet) in localStorage 'spiel.grafikauto.v2'. Gemessen wird echte Zeit (Zeitlupe stört nicht).
 // ============================================================
 (function () {
   const R = window.Rennspiel, G = R && R.Grafik; if (!G || !G.setzen || !R.Spiel) return;
-  const KEY = 'spiel.grafikauto.v1', SPIEL = window.MONSTER ? 'monster' : window.LKW ? 'lkw' : window.MOTORRAD ? 'motorrad' : 'auto', F = 3, SPERRE = 14 * 86400e3, P = R.Spiel.prototype, S = G.STUFEN;
-  let D = { an: true, l: {} }; try { const w = JSON.parse(localStorage.getItem(KEY) || 'null'); if (w && typeof w === 'object') D = { an: w.an !== false, l: w.l || {} }; } catch (e) { /* egal */ }
+  const KEY = 'spiel.grafikauto.v2', SPIEL = window.MONSTER ? 'monster' : window.LKW ? 'lkw' : window.MOTORRAD ? 'motorrad' : 'auto', F = 3, SPERRE = 14 * 86400e3, P = R.Spiel.prototype, S = G.STUFEN;
+  let D = { an: false, l: {} };      // 23.12. (Wunsch): Voreinstellung ist überall die höchste Stufe, „Auto“ nur auf Wunsch
+  try { const w = JSON.parse(localStorage.getItem(KEY) || 'null'); if (w && typeof w === 'object') D = { an: w.an === true, l: w.l || {} }; } catch (e) { /* egal */ }
   const sichern = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { /* egal */ } }, platz = (zwei) => { const k = SPIEL + (zwei ? '2' : '1'); return D.l[k] || (D.l[k] = { stufe: null, zu: {} }); };
   const M = (G.auto = { get an() { return D.an; }, daten: D, neu: messung });
   function messung() { return { t: 0, z: [], fenster: [], schlecht: 0, letzte: 0 }; }

@@ -65,7 +65,7 @@ JS_HELFER = """() => {
 def oeffnen(p, spiel, grafik, fehler):
     moto = spiel == 'Motorrad'
     b = p.chromium.launch(args=ARGS); ctx = b.new_context(viewport={'width': 960, 'height': 540}); ctx.add_init_script(SEED)
-    ctx.add_init_script("try { localStorage.setItem('%s', '%s'); } catch (e) {}" % ('motorrad.grafik.v1' if moto else 'rennspiel.grafik.v1', grafik))
+    ctx.add_init_script("try { localStorage.setItem('%s', '%s'); } catch (e) {}" % ('motorrad.grafik.v2' if moto else 'rennspiel.grafik.v2', grafik))
     pg = ctx.new_page()
     pg.on('pageerror', lambda e: fehler.append('pageerror: ' + str(e)))
     pg.on('console', lambda m: fehler.append('console.error: ' + m.text) if m.type == 'error' and 'GPU stall' not in m.text and 'WebGL' not in m.text and 'favicon' not in m.text else None)

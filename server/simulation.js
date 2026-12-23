@@ -128,7 +128,7 @@ function ladenLkw() {
 let RS = null;
 function ladenMonster() {
   if (RS) return RS;
-  const liste = MODULE.slice(0, MODULE.indexOf('src/world/themenS5.js') + 1).concat(['src/monster/arena.js', 'src/monster/gefahr.js', 'src/monster/trucks.js', 'src/monster/vorbereiten.js', 'src/main.js', 'server/monsterHaken.js', 'src/physics/schaltung.js']);
+  const liste = MODULE.slice(0, MODULE.indexOf('src/world/themenS5.js') + 1).concat(['src/monster/arena.js', 'src/monster/gefahr.js', 'src/monster/lieferung.js', 'src/monster/trucks.js', 'src/monster/vorbereiten.js', 'src/main.js', 'server/monsterHaken.js', 'src/physics/schaltung.js']);
   RS = kontextLaden(liste, { MONSTER: true });
   return kollisionsHuelle(RS);
 }

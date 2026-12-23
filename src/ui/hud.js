@@ -229,7 +229,7 @@
       // Meldungen bei Rennereignissen
       const r = this.rennen;
       r.bei('runde', (t) => {
-        if (t !== this.t || t.runde >= r.runden) return;
+        if (t !== this.t || t.runde >= r.runden || r.runden >= 99) return; // 99+ = Arena ohne Runden
         this.banner(t.runde + 1 === r.runden ? 'Letzte Runde!' : 'Runde ' + (t.runde + 1) + '!', 2000, '', t.name);
       });
       r.bei('ziel', (t) => {

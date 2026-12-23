@@ -1,6 +1,6 @@
 // ============================================================
 // Grafik G1 – Licht + Material (Autorennen UND Motorrad). Schalter „Grafik: Normal / Schön / Ultra“ im Menü, gespeichert je Spiel
-// (localStorage 'rennspiel.grafik.v1' bzw. 'motorrad.grafik.v1'; Standard Normal).
+// (localStorage 'rennspiel.grafik.v2' bzw. 'motorrad.grafik.v2'; Standard Ultra).
 //
 //   NORMAL  = heutiger Stand BITGLEICH: dieses Skript ändert dann NICHTS an Renderer, Szene, Materialien, Lichtern (nur der Menü-Knopf kommt dazu).
 //   SCHÖN   = glänzender Lack mit Himmels-Spiegelung (MeshStandardMaterial + Umgebungskarte per PMREMGenerator aus einem einfachen Himmelsverlauf),
@@ -17,14 +17,14 @@
   const R = window.Rennspiel;
   if (!R || !R.Spiel || !R.Menue || typeof THREE === 'undefined') return;
   const MOTO = window.MOTORRAD === true;
-  const MONSTER = window.MONSTER === true;      // Monster Show: eigener Speicher, Standard „Schön“ (die Arena ist leicht zu zeichnen)
-  const SCHLUESSEL = window.LKW === true ? 'lkw.grafik.v1' : MONSTER ? 'monster.grafik.v1' : MOTO ? 'motorrad.grafik.v1' : 'rennspiel.grafik.v1';
+  const MONSTER = window.MONSTER === true;      // Monster Show: eigener Speicher
+  const SCHLUESSEL = window.LKW === true ? 'lkw.grafik.v2' : MONSTER ? 'monster.grafik.v2' : MOTO ? 'motorrad.grafik.v2' : 'rennspiel.grafik.v2';
   const STUFEN = ['normal', 'schoen', 'ultra'];
   const NAMEN = { normal: 'Normal', schoen: 'Schön', ultra: 'Ultra' };
 
   function laden() {
     try { const s = window.localStorage.getItem(SCHLUESSEL); if (STUFEN.includes(s)) return s; } catch (e) { /* kein localStorage */ }
-    return MONSTER ? 'schoen' : 'normal';
+    return 'ultra';      // 23.12.: Voreinstellung überall höchste Stufe
   }
   function speichern(s) { try { window.localStorage.setItem(SCHLUESSEL, s); } catch (e) { /* egal */ } }
 

@@ -8,7 +8,7 @@
 (function () {
   const R = (window.Rennspiel = window.Rennspiel || {});
   const A = {
-    id: 'monsterarena', gerade: 70, radius: 34, breite: 66, mx: 34, mz: -35, halb: 60, wand: 108,      // Wand: Abstand zur Mittelachse (Stadionform)
+    id: 'monsterarena', gerade: 70, radius: 34, breite: 66, mx: 34, mz: -35, halb: 104, wand: 187,      // Wand: Abstand zur Mittelachse (Stadionform)
     dauer: 180, combo: 5, comboMax: 5,
     g: 15, vyMax: 13, hang: 0.55,                                                                       // Schwerkraft (Arcade), höchste Absprung-Geschwindigkeit, Hangabtrieb
     rad: { x: 1.45, z: 1.75 },                                                                          // Radaufstand (halbe Spur, halber Radstand)
@@ -20,10 +20,12 @@
       ['z', 0, 0, 13.5, 16, 12, 3.8], ['x', 0, 0, 13.5, 16, 12, 3.8],                                   // Lavasee: aus allen vier Richtungen
       ['z', 64, 0, 10.5, 16, 20, 3.6], ['z', -64, 0, 9.5, 16, 16, 3.6],                                  // Wassergraben (Ost), Stachelgraben (West)
       ['z', -40, -75, 19, 15, 13, 3.4], ['z', 40, 75, 14.5, 16, 13, 4.0],                                // sechs Autos, zwei Busse
+      ['z', 145, 0, 17, 22, 15, 5.2], ['z', -145, 0, 12, 17, 18, 4.0],                                   // 23.12.: Mega-Rampe über sieben Autos (Ost), großer Haigraben (West)
+      ['x', 0, -205, 10.5, 16, 16, 3.6],                                                                 // Stachelgraben Nord, quer
     ].flatMap(([achse, x, z, kante, laenge, breite, h]) => { const d = kante + laenge / 2; return [1, -1].map((q) => ({ typ: 'rampe', x: achse === 'x' ? x + q * d : x, z: achse === 'z' ? z + q * d : z, kopf: achse === 'z' ? (q > 0 ? 0 : Math.PI) : q * Math.PI / 2, laenge, hinten: 3, breite, h })); })
-      .concat([[-36, 34, 12, 2.8], [36, -34, 12, 2.8], [54, -108, 15, 3.4], [-54, 108, 15, 3.4]].map(([x, z, q, h]) => ({ typ: 'huegel', x, z, r: q, h })),
+      .concat([[-36, 34, 12, 2.8], [36, -34, 12, 2.8], [54, -108, 15, 3.4], [-54, 108, 15, 3.4], [0, 205, 21, 4.6], [112, 128, 13, 3], [-112, -128, 13, 3]].map(([x, z, q, h]) => ({ typ: 'huegel', x, z, r: q, h })),
         [[90, -46], [90, -37], [90, -28], [-90, 46], [-90, 37], [-90, 28]].map(([x, z]) => ({ typ: 'tisch', x, z, kopf: 0, laenge: 7.5, flach: 0.8, breite: 13, h: 1.05 }))),      // Buckelpisten
-    typen: { auto: { L: 4.5, B: 1.85, H: 1.48, punkte: 100 }, bus: { L: 11, B: 2.55, H: 3.0, punkte: 300 } },
+    typen: { auto: { L: 4.5, B: 1.85, H: 1.48, punkte: 100 }, bus: { L: 11, B: 2.55, H: 3.0, punkte: 300 }, turm: { L: 4.4, B: 4.4, H: 4.2, punkte: 150, bricht: true }, transport: { L: 15, B: 2.7, H: 3.3, punkte: -1000 } },
     autos: [
       ['auto', -40, -62.5, 90], ['auto', -40, -67.5, 90], ['auto', -40, -72.5, 90], ['auto', -40, -77.5, 90], ['auto', -40, -82.5, 90], ['auto', -40, -87.5, 90],
       ['bus', 40, 80, 90], ['bus', 40, 70, 90],
@@ -32,6 +34,11 @@
       ['auto', 76, 58, 40], ['auto', -78, -56, 10], ['auto', 66, 92, -30], ['auto', -70, -96, 50], ['auto', 82, -78, 80], ['auto', -84, 78, 0],
       ['auto', 14, -84, 30], ['auto', -14, -86, -60], ['bus', 20, 138, 75], ['bus', -20, -146, -75], ['bus', -92, -10, 0], ['bus', 92, 12, 0],
       ['auto', 34, -96, 0], ['auto', -30, 92, 45], ['auto', 26, 58, 10], ['auto', -22, -60, 80],
+      // 23.12.: die große Arena
+      ...[-13.5, -9, -4.5, 0, 4.5, 9, 13.5].map((z) => ['auto', 145, z, 90]), ['bus', 60, 168, 60], ['bus', -60, -168, 60], ['bus', 150, -125, 10], ['bus', -150, 125, 10],
+      ['auto', 112, 30, 30], ['auto', -112, -30, -40], ['auto', 110, -88, 70], ['auto', -110, 88, 15], ['auto', 32, 172, -20], ['auto', -34, -176, 65], ['auto', 90, 196, 40], ['auto', -92, -194, -10], ['auto', -88, 200, 80], ['auto', 88, -200, 0], ['auto', 34, 246, 25], ['auto', -36, 248, -55], ['auto', 40, -250, 10], ['auto', -38, -246, 75], ['auto', 168, 40, 0], ['auto', -168, -44, 20],
+      ...[[62, 138], [-62, -138], [118, 98], [-118, -98], [-28, 160], [28, -160], [0, 256], [0, -258], [-165, 60], [165, -62]].map(([x, z]) => ['turm', x, z, 0]),      // Fass-Türme
+      ...Array.from({ length: 46 }, () => ['auto', 0, 0, 0, 'lager']), ...Array.from({ length: 6 }, () => ['bus', 0, 0, 0, 'lager']), ['transport', 0, 0, 0, 'lager'], ['transport', 0, 0, 0, 'lager'],      // Vorrat: kommt per Transporter und Hubschrauber (lieferung.js)
     ],
     start: [[4.5, 68, 0], [-4.5, 68, 0], [16, 70, 0], [-16, 70, 0], [28, 72, 0]],
   };
@@ -58,7 +65,7 @@
     const X = x - A.mx, Z = z - A.mz; let h = 0; for (let i = 0; i < A.huegel.length; i++) { const H = A.huegel[i]; if (Math.abs(X - H.x) < H.weit && Math.abs(Z - H.z) < H.weit) h = Math.max(h, einHuegel(H, X, Z)); } return h; }
 
   function neueWelt(spieler) {
-    const autos = A.autos.map((a, nr) => { const t = A.typen[a[0]]; return { nr, typ: a[0], x: A.mx + a[1], z: A.mz + a[2], kopf: a[3] * Math.PI / 180, L: t.L, B: t.B, H: t.H, punkte: t.punkte, p: 0, platt: false, zeit: 0, fall: 0 }; });
+    const autos = A.autos.map((a, nr) => { const t = A.typen[a[0]]; return { nr, typ: a[0], x: A.mx + a[1], z: A.mz + a[2], kopf: a[3] * Math.PI / 180, L: t.L, B: t.B, H: t.H, punkte: t.punkte, p: 0, platt: false, zeit: 0, fall: a[4] ? 1e9 : 0, weg: !!a[4], lager: !!a[4], bricht: !!t.bricht }; });
     return { autos, zeit: 0, rest: A.dauer, vorbei: false, ereignisse: [], trucks: Array.from({ length: spieler }, (_, nr) => neuerTruck(nr)) };
   }
   function neuerTruck(nr) {
@@ -84,10 +91,11 @@
     w.zeit += dt;
     if (laeuft && !w.vorbei) { w.rest = Math.max(0, w.rest - dt); if (w.rest <= 0) { w.vorbei = true; w.ereignisse.push({ art: 'ende' }); } }
     for (const a of w.autos) {
+      if (a.weg) continue; if (a.typ === 'transport' && !a.platt) a.p = Math.max(0, a.p - 0.6 * dt);
       if (a.fall > 0) { a.fall = Math.max(0, a.fall - dt); if (a.fall === 0) w.ereignisse.push({ art: 'neu', auto: a.nr }); continue; }
       if (!a.platt) continue;
       a.zeit += dt;
-      if (a.zeit > A.neu.nach && orte.every((o) => Math.hypot(o.x - a.x, o.z - a.z) > (w.frei || A.neu.frei))) { a.platt = false; a.p = 0; a.zeit = 0; a.fall = A.neu.fall; }
+      if (!w.bleibt && a.zeit > A.neu.nach && orte.every((o) => Math.hypot(o.x - a.x, o.z - a.z) > (w.frei || A.neu.frei))) { a.platt = false; a.p = 0; a.zeit = 0; a.fall = A.neu.fall; }
     }
   }
 
@@ -120,7 +128,7 @@
 
     // Plattfahren
     if (drauf && (amBoden || stoss > 0)) for (const a of drauf) {
-      a.p = Math.min(1, a.p + dt * (4.5 + Math.abs(v.vLaengs) * 0.45));
+      a.p = Math.min(1, a.p + dt * (a.typ === 'transport' ? 3 + Math.abs(v.vLaengs) * 0.2 : 4.5 + Math.abs(v.vLaengs) * 0.45));      // Transporter: kurz streifen ist noch kein Plattfahren
       v.vLaengs *= 1 - 0.7 * dt;
       if (a.p >= 1) platt(w, k, a, false);
     }
@@ -150,7 +158,9 @@
   }
 
   function platt(w, k, a, luft) {
-    a.p = 1; a.platt = true; a.zeit = 0; k.platt++;
+    a.p = 1; a.platt = true; a.zeit = 0;
+    if (a.typ === 'transport') { if (!w.vorbei) { k.punkte -= 1000; k.combo = 1; k.comboT = 0; w.ereignisse.push({ art: 'transporter', nr: k.nr, auto: a.nr, minus: 1000 }); } return; }      // die bringen neue Autos!
+    if (a.typ !== 'turm') k.platt++;
     if (!w.vorbei) punkte(w, k, a.punkte * (luft ? 2 : 1), 'platt', { auto: a.nr, luft });
   }
 

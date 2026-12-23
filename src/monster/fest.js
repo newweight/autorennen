@@ -41,7 +41,7 @@
   }
 
   // ---------- Flugzeug (Nase zeigt nach -z) ----------
-  const N = 26, LANG = 34, HOCH = 7.4, SEIL = 9, BAHN = { x: 80, z: 128, y: 33, w: 0.25 };
+  const N = 26, LANG = 34, HOCH = 7.4, SEIL = 9, BAHN = { x: 80 * A.wand / 108, z: 128 * (A.wand + A.halb) / 168, y: 37, w: 0.25 };
   function flugzeug(g) {
     const b = new Bau(), rot = 0xe23b2e, gelb = 0xffc21a, weiss = 0xffffff, dunkel = 0x20242c;
     b.box(rot, 1.9, 1.9, 6.2, 0, 0, -0.2); b.box(gelb, 1.6, 1.6, 1.2, 0, 0, -3.8); b.box(rot, 1.2, 1.2, 3.6, 0, 0.2, 4.4);
@@ -63,7 +63,7 @@
   const tempoBei = (w) => Math.hypot(Math.sin(w) * BAHN.x, Math.cos(w) * BAHN.z);      // Meter je Bogenmaß
   const _a = { x: 0, y: 0, z: 0 }, _b = { x: 0, y: 0, z: 0 };
   function fliegen(F, zeit, dt) {
-    F.w += dt * BAHN.w * 86 / tempoBei(F.w); const w = F.w; ort(w, _a); ort(w + 0.02, _b);      // gleichmäßiges Tempo (~21 m/s)
+    F.w += dt * 24 / tempoBei(F.w); const w = F.w; ort(w, _a); ort(w + 0.02, _b);      // gleichmäßiges Tempo (~21 m/s)
     F.fl.position.set(_a.x, _a.y, _a.z); F.fl.rotation.set(Math.sin(w * 3 + 1.5) * 0.06, Math.atan2(-(_b.x - _a.x), -(_b.z - _a.z)), -0.3 + Math.sin(zeit * 1.3) * 0.05); F.prop.rotation.z = zeit * 31;
     const p = F.fahne.geometry.attributes.position, n = (N + 1) * 2; let q = w - (6 + SEIL) / tempoBei(w);
     for (let i = 0; i <= N; i++) {

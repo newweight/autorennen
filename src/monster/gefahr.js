@@ -16,13 +16,15 @@
       { art: 'lava', x: 0, z: 0, r: 9, tief: 3, schaden: 45 },
       { art: 'wasser', x: 64, z: 0, b: 24, l: 12, tief: 3, schaden: 30 },
       { art: 'stachel', x: -64, z: 0, b: 20, l: 10, tief: 3.4, schaden: 40 },
+      { art: 'wasser', x: -145, z: 0, b: 26, l: 15, tief: 3, schaden: 30 },
+      { art: 'stachel', x: 0, z: -205, b: 12, l: 20, tief: 3.4, schaden: 40 },
     ],
     duesen: [], takt: 4.2, an: 1.25,
     birnen: [{ x: -40, z: 66, p: 0 }, { x: 40, z: -66, p: 1.6 }], birne: { hoch: 13.2, seil: 10.4, r: 1.7, weit: 0.78, w: 1.75, halb: 9, schaden: 20 },
     dino: { x: 0, z: -118, r: 6.2, leben: 6, weit: 25, breit: 0.27, dreh: 0.75, takt: 5.4, warn: 1.0, feuer: 1.9, schaden: 24, wieder: 30, sicht: 62 },
     bombe: { takt: 8, menge: 4, warn: 1.7, r: 3.6, schaden: 18 },
-    ringe: [{ x: 64, y: 6.6, z: 0, r: 4.3 }, { x: -64, y: 6.6, z: 0, r: 4.3 }],
-    kisten: [[-40, 66], [40, -66], [0, 100], [0, -92], [96, 20], [-96, -30]], kiste: { heilt: 45, wieder: 16, r: 4.4, schild: 5, voll: 200 },
+    ringe: [{ x: 64, y: 6.6, z: 0, r: 4.3 }, { x: -64, y: 6.6, z: 0, r: 4.3 }, { x: -145, y: 7, z: 0, r: 4.6 }, { x: 145, y: 9, z: 0, r: 5 }],
+    kisten: [[-40, 66], [40, -66], [0, 100], [0, -92], [96, 20], [-96, -30], [120, 150], [-120, -150], [-130, 100], [130, -100]], kiste: { heilt: 45, wieder: 16, r: 4.4, schild: 5, voll: 200 },
   };
   for (let i = 0; i < 5; i++) [-7.5, 7.5].forEach((x) => G.duesen.push({ x, z: 80 + i * 10, p: i * 0.5 }));
 
@@ -33,7 +35,7 @@
 
   /** Zustand an Welt und Trucks hängen. menschen = Zahl der Spieler (die ersten Trucks). */
   function vorbereiten(w, menschen, saat) {
-    w.menschen = menschen; w.saat = saat || 4711; w.grund = '';
+    w.menschen = menschen; w.saat = saat || 4711; w.grund = ''; if (M.lieferung) M.lieferung.vorbereiten(w);
     w.gef = { bomben: [], bt: 6, dino: { leben: G.dino.leben, kopf: PI, t: 0, tot: 0, feuer: 0, zuck: 0 }, kisten: G.kisten.map(() => 0) };
     w.trucks.forEach((k, i) => Object.assign(k, { kraft: i < menschen ? G.kraft : G.kraftKi, leben: i < menschen ? G.leben : G.lebenKi, schutz: 2, schild: 0, sperre: {}, brennt: 0, sturz: null, ko: null, raus: false, sicher: [], st: 0, wer: -1, werT: 0, siege: 0, ki: i < menschen ? null : { plan: null, t: 0, steh: 0, rueck: 0 }, kippe: 0 }));
     return w;
@@ -158,8 +160,8 @@
     if (was < 0.24 && w.gef.dino.tot <= 0 && Math.hypot(X - G.dino.x, Z - G.dino.z) < 130) return (K.plan = { art: 'dino', x: G.dino.x, z: G.dino.z });
     if (was < 0.32) return (K.plan = { art: 'ziel', x: 0, z: 84 + Math.floor(zufall(w) * 4) * 9 });      // durch die Feuerstraße
     if (was < 0.62) { const l = SPRUNG.map((s) => [Math.hypot(s.x - X, s.z - Z) + zufall(w) * 90, s]).sort((a, b) => a[0] - b[0]); return (K.plan = Object.assign({ art: 'sprung' }, l[0][1])); }
-    let best = 1e9, a = null; for (const c of w.autos) { if (c.platt || c.fall > 0) continue; const cx = c.x - A.mx, cz = c.z - A.mz; if ((Math.abs(cx) < 6 && cz > 78 && cz < 122) || Math.abs(cx + 40) < 3 && cz < -58 && cz > -92 || Math.abs(cx - 40) < 3 && cz > 64 && cz < 86) continue; const d = Math.hypot(cx - X, cz - Z) + zufall(w) * 60; if (d < best) { best = d; a = c; } }
-    return (K.plan = a ? { art: 'ziel', x: a.x - A.mx, z: a.z - A.mz, auto: a } : { art: 'ziel', x: zufall(w) * 120 - 60, z: zufall(w) * 160 - 80 });
+    let best = 1e9, a = null; for (const c of w.autos) { if (c.platt || c.fall > 0 || c.typ === 'transport') continue; const cx = c.x - A.mx, cz = c.z - A.mz; if ((Math.abs(cx) < 6 && cz > 78 && cz < 122) || Math.abs(cx + 40) < 3 && cz < -58 && cz > -92 || Math.abs(cx - 40) < 3 && cz > 64 && cz < 86) continue; const d = Math.hypot(cx - X, cz - Z) + zufall(w) * 60; if (d < best) { best = d; a = c; } }
+    return (K.plan = a ? { art: 'ziel', x: a.x - A.mx, z: a.z - A.mz, auto: a } : { art: 'ziel', x: zufall(w) * 240 - 120, z: zufall(w) * 340 - 170 });
   }
   function kiSteuern(w, k, v, dt) {
     if (k.ko || k.raus || k.sturz || w.vorbei) return { gas: 0, bremse: 1, lenkung: 0 };
@@ -173,7 +175,7 @@
     else if (P.art === 'dino') { zx = P.x; zz = P.z; if (K.t > 12 || w.gef.dino.tot > 0 || k.sperre.dino > 0) { K.plan = null; } }
     else { zx = P.x; zz = P.z; if (Math.hypot(zx - X, zz - Z) < (P.auto ? 1.6 : 4) || (P.auto && P.auto.platt) || K.t > 14) K.plan = null; }
     let dx = zx - X, dz = zz - Z, d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
-    if (!frei) for (const [ox, oz, r0] of MEIDE) { if (P.art === 'dino' && oz === G.dino.z) continue; const rx = ox - X, rz = oz - Z, a = rx * dx + rz * dz, q = rx * -dz + rz * dx, L = Math.hypot(rx, rz), r = r0 + 2; if (a > 0 && a < Math.min(34, d + r) && Math.abs(q) < r) { const w0 = L > r ? Math.asin(r / L) : PI / 2, basis = Math.atan2(rz, rx), n = basis + (q > 0 ? -1 : 1) * w0; dx = Math.cos(n); dz = Math.sin(n); break; } }
+    if (!frei) for (const [ox, oz, r0] of w.lief ? MEIDE.concat(M.lieferung.meide(w)) : MEIDE) { if (P.art === 'dino' && oz === G.dino.z) continue; const rx = ox - X, rz = oz - Z, a = rx * dx + rz * dz, q = rx * -dz + rz * dx, L = Math.hypot(rx, rz), r = r0 + 2; if (a > 0 && a < Math.min(34, d + r) && Math.abs(q) < r) { const w0 = L > r ? Math.asin(r / L) : PI / 2, basis = Math.atan2(rz, rx), n = basis + (q > 0 ? -1 : 1) * w0; dx = Math.cos(n); dz = Math.sin(n); break; } }
     const ab = winkel(Math.atan2(-dx, -dz) - v.heading), tempo = Math.abs(v.vLaengs);
     if (K.rueck > 0) { K.rueck -= dt; return { gas: 0, bremse: 1, lenkung: klemm(ab * 2, -1, 1) }; }
     K.steh = tempo < 1.6 ? K.steh + dt : 0; if (K.steh > 1.3) { K.steh = 0; K.rueck = 1.3; K.plan = null; }
@@ -193,7 +195,8 @@
       k.kam = k.sturz || (k.ko && k.ko.grube) ? (k.kam || 0) + (4.6 - (k.kam || 0)) * Math.min(1, dt * 5) : (k.kam || 0) * Math.max(0, 1 - dt * 8);      // in der Grube schaut die Kamera von oben hinein
       v.y = k.y + k.kam; v.nicken = 0; v.neigung = 0; v.imFlug = false; if (Math.hypot(v.x - xa, v.z - za) > 6) versetzt(i, k, f);
     });
-    welt(w, vs, laeuft, dt);
+    if (M.lieferung) M.lieferung.schritt(w, vs, laeuft, dt);
+    welt(w, vs, laeuft, dt); if (M.lieferung) M.lieferung.aufgaben(w, laeuft, dt);
   }
-  Object.assign(M, { gefahr: G, gefahrSchritt: { steuer, alle, vorbereiten, gesperrt, truck, welt, schaden, absetzen, kiSteuern, kiTrick, birneOrt, duese, grubeBei } });
+  Object.assign(M, { zufall, gefahr: G, gefahrSchritt: { steuer, alle, vorbereiten, gesperrt, truck, welt, schaden, absetzen, kiSteuern, kiTrick, birneOrt, duese, grubeBei } });
 })();
