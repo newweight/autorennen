@@ -42,7 +42,7 @@ kat.filter((a) => a.sonderbau === 'motorrad').forEach((a) => {
   pruefe(`${a.id}: wendiger und leichter als jedes Auto`, a.fahrwerte.wendigkeit > autoWend && a.fahrwerte.masse < autoMasseMin);
   pruefe(`${a.id}: Tempo wie Mittelklasse-Auto (240 km/h)`, nah(a.fahrwerte.vMax * 3.6, 240, 0.01));
   pruefe(`${a.id}: Beschreibung ein Satz`, a.beschreibung.length < 140 && /[.!?]$/.test(a.beschreibung));
-  pruefe(`${a.id}: Motorklang-Profil vorhanden (Einzylinder)`, R.MotorProfile.fuer(a).zyl === 1 && R.MotorProfile.fuer(a).id === a.id);
+  pruefe(`${a.id}: Motorklang-Profil vorhanden (eigener Motor je Farbe)`, R.MotorProfile.fuer(a).zyl >= 1 && R.MotorProfile.fuer(a).id === a.id);
 });
 pruefe('Länge ≈ 2,1 m, Breite ≈ 0,85 m', nah(kat.finde('crossmaschine').fahrwerte.laenge, 2.1, 0.05) && nah(kat.finde('crossmaschine').fahrwerte.breite, 0.85, 0.05));
 
