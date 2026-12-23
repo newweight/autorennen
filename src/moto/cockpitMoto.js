@@ -671,7 +671,7 @@ window.Rennspiel = window.Rennspiel || {};
 
     update() {
       const hud = this.hud, spiel = R.spiel, kam = spiel && spiel.kameras && spiel.kameras[hud.nr];
-      if (!kam || CFG().aus) { this._aus(); return; }
+      if (!kam || CFG().aus || (R.innen && R.innen.aktiv(spiel, hud.nr))) { this._aus(); return; }      // 23.12.: echter Lenker in 3D (innenraum.js)
       const touch = document.documentElement.classList.contains('t-rennen');
       const cockpit = kam.modus === 'cockpit' && R.config.cockpit.an && !touch;
       const sp = !!sichtOrig.call(S, spiel, hud.nr);

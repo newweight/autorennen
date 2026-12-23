@@ -50,6 +50,7 @@
     "src/spass/spassKern.js",
     "src/spass/spassTuning.js",
     "src/cars/form.js",
+    "src/cars/bau.js",
     "src/world/tierform.js",
     "src/world/weltform.js",
     "src/world/leute.js",
@@ -142,7 +143,11 @@
     "src/spass/jagd.js",
     "src/spass/zeitlupe.js",
     "src/audio/regler.js",
-    "src/grafik/auto.js"
+    "src/grafik/auto.js",
+    "src/render/innenDaten.js",
+    "src/render/innenBau.js",
+    "src/render/innenAnzeige.js",
+    "src/render/innenraum.js"
    ]
   },
   "motorrad": {
@@ -192,6 +197,7 @@
     "src/spass/spassKern.js",
     "src/spass/spassTuning.js",
     "src/cars/form.js",
+    "src/cars/bau.js",
     "src/world/tierform.js",
     "src/world/weltform.js",
     "src/world/leute.js",
@@ -309,7 +315,11 @@
     "src/spass/jagd.js",
     "src/spass/zeitlupe.js",
     "src/audio/regler.js",
-    "src/grafik/auto.js"
+    "src/grafik/auto.js",
+    "src/render/innenDaten.js",
+    "src/render/innenBau.js",
+    "src/render/innenAnzeige.js",
+    "src/render/innenraum.js"
    ]
   },
   "monster": {
@@ -423,7 +433,11 @@
     "src/monster/monsterOnline.js",
     "src/spass/zeitlupe.js",
     "src/audio/regler.js",
-    "src/grafik/auto.js"
+    "src/grafik/auto.js",
+    "src/render/innenDaten.js",
+    "src/render/innenBau.js",
+    "src/render/innenAnzeige.js",
+    "src/render/innenraum.js"
    ]
   },
   "lkw": {
@@ -521,7 +535,11 @@
     "src/truck/lkwOnline.js",
     "src/spass/zeitlupe.js",
     "src/audio/regler.js",
-    "src/grafik/auto.js"
+    "src/grafik/auto.js",
+    "src/render/innenDaten.js",
+    "src/render/innenBau.js",
+    "src/render/innenAnzeige.js",
+    "src/render/innenraum.js"
    ],
    "tests": {"node": ["test_lkw.js", "test_lkw_netz.js", "test_modi.js"]}
   },
