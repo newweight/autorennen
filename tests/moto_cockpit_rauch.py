@@ -113,6 +113,7 @@ try:
     with sync_playwright() as p:
         browser = p.chromium.launch(args=ARGS)
         page = browser.new_page(viewport={'width': 1280, 'height': 800})
+        page.add_init_script("window.INNEN_AUS=true")      # prüft die Rückfall-Ansicht; die 3D-Innenräume prüft innenraum_test.py
         fehler = []
         page.on('pageerror', lambda e: fehler.append('pageerror: ' + str(e)))
         page.on('console', lambda m: fehler.append('console.error: ' + m.text) if m.type == 'error' else None)

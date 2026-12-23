@@ -10,7 +10,7 @@
 (function () {
   const R = window.Rennspiel; if (!R || typeof THREE === 'undefined' || !R.innenBau || !R.FahrzeugKamera || !R.rueckspiegel || !R.Spiel) return;
   const I = (R.innen = {}), A = R.innenAnzeige, KC = R.config.kamera, P = R.FahrzeugKamera.prototype, MOTO = window.MOTORRAD === true, LKW = window.LKW === true, MON = window.MONSTER === true, SPIEL = MON ? 'monster' : LKW ? 'lkw' : MOTO ? 'motorrad' : 'auto', kl = (x, a, b) => (x < a ? a : x > b ? b : x), PI = Math.PI;
-  if (KC.innen === undefined) KC.innen = true; if (KC.modi.indexOf('oben') < 0) KC.modi.push('oben'); if (!KC.oben) KC.oben = { hoehe: 25, hoeheSchnell: 34, voraus: 1.5, vorausSchnell: 9, kipp: 0.16, faktor: MON ? 1.45 : LKW ? 1.4 : MOTO ? 0.8 : 1 };
+  if (KC.innen === undefined) KC.innen = !window.INNEN_AUS; if (KC.modi.indexOf('oben') < 0) KC.modi.push('oben'); if (!KC.oben) KC.oben = { hoehe: 25, hoeheSchnell: 34, voraus: 1.5, vorausSchnell: 9, kipp: 0.16, faktor: MON ? 1.45 : LKW ? 1.4 : MOTO ? 0.8 : 1 };
   const cp = R.config.cockpit; if (cp && cp.modi && cp.modi.indexOf('oben') < 0) cp.modi.push('oben');
   const STAND = []; I.stand = (i) => STAND[i]; I.fehler = null;
   const szene = new THREE.Scene(), kam = new THREE.PerspectiveCamera(66, 1.7, 0.02, 14), himmel = new THREE.HemisphereLight(0xffffff, 0x666666, 1), sonne = new THREE.DirectionalLight(0xffffff, 1); szene.add(himmel, sonne, sonne.target); szene.matrixWorldAutoUpdate = true;

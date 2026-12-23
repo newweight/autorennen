@@ -37,6 +37,7 @@ with sync_playwright() as p:
     fehler = []
     for (w, h, name) in [(1280, 800, 'breit'), (900, 700, 'schmal')]:
         pg = b.new_page(viewport={'width': w, 'height': h})
+        pg.add_init_script("window.INNEN_AUS=true")      # prüft die Rückfall-Ansicht; die 3D-Innenräume prüft innenraum_test.py
         pg.on('pageerror', lambda e: fehler.append(str(e)))
         pg.goto(url); pg.wait_for_timeout(1200)
         for kam in ['verfolger', 'cockpit']:
@@ -55,6 +56,7 @@ with sync_playwright() as p:
         pg.close()
     # Zweispieler (Spiegel für beide einschalten)
     pg = b.new_page(viewport={'width': 1280, 'height': 800})
+    pg.add_init_script("window.INNEN_AUS=true")      # prüft die Rückfall-Ansicht; die 3D-Innenräume prüft innenraum_test.py
     pg.on('pageerror', lambda e: fehler.append(str(e)))
     pg.goto(url); pg.wait_for_timeout(1200)
     pg.evaluate("() => { Rennspiel.config.cockpit.spiegel.zweispieler = 'an'; }")
