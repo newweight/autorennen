@@ -1197,7 +1197,7 @@
           const dachGeste = this.dachFlag;
           this.itemFlag = this.resetFlag = this.freikaufFlag = this.dachFlag = false;
           this.verb.senden(msg);
-          V.schritt(this.n, sd, { countdown: r.zustand === 'countdown', imZiel: meinT.imZiel, dach: dachGeste, k: msg.k === 1, u: msg.u || 0 });
+          V.schritt(this.n, sd, { countdown: r.zustand === 'countdown', imZiel: meinT.imZiel, dach: dachGeste, k: msg.k === 1, f: msg.f === 1, u: msg.u || 0 });
         }
       }
       const tick = this.verb ? this.verb.serverTick() : null;

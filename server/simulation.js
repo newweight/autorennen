@@ -121,7 +121,7 @@ function ladenMoto() {
 let RL = null;
 function ladenLkw() {
   if (RL) return RL;
-  const liste = MODULE.slice(0, MODULE.indexOf('src/world/themenS5.js') + 1).concat(['src/truck/lkwKern.js', 'src/truck/sattel.js', 'src/truck/lkwKatalog.js', 'src/main.js', 'server/lkwHaken.js', 'src/truck/ladung.js', 'src/physics/schaltung.js']);
+  const liste = MODULE.slice(0, MODULE.indexOf('src/world/themenS5.js') + 1).concat(['src/truck/lkwKern.js', 'src/truck/werkstatt.js', 'src/truck/sattel.js', 'src/truck/lkwKatalog.js', 'src/main.js', 'server/lkwHaken.js', 'src/truck/ladung.js', 'src/physics/schaltung.js']);
   RL = kontextLaden(liste, { LKW: true });
   return kollisionsHuelle(RL);
 }
@@ -429,6 +429,7 @@ class Simulation {
 
   /** v22: Freikaufen (Eingabe-Bit f) von Spieler nr: nur wenn von der Polizei angehalten; der Server prüft und zieht ab (sim.polizeiFreikaufen). */
   freikaufen(nr) {
+    if (this.lkw) { this.lkw.werkstatt(nr); return; }      // LKW-Räume: Bit f = Werkstatt rufen
     const sim = this.sim;
     if (!sim.polizei || !sim.rennen || !sim.rennen.gasErlaubt) return;
     const i = sim.fahrzeuge.findIndex(f => f.istSpieler && f.spielerNr === nr);
@@ -668,7 +669,7 @@ class Simulation {
 
   /** Ergebnisliste (wie main.js rennenFertig, ohne Sterne/Preisgeld). */
   ergebnis() {
-    const r = this.sim.rennen;
+    const r = this.sim.rennen; if (this.lkw) this.lkw.werten();      // LKW: Reihenfolge nach Zeit + Zustand + Ladung
     const erg = {
       runden: r.runden,
       zeilen: r.rangliste.map((t, i) => ({

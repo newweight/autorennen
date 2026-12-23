@@ -514,6 +514,7 @@
     "src/world/themenS5.js",
     "src/cars/bau.js",
     "src/truck/lkwKern.js",
+    "src/truck/werkstatt.js",
     "src/truck/sattel.js",
     "src/truck/lkwKatalog.js",
     "src/truck/lkwModell.js",
@@ -527,6 +528,7 @@
     "src/grafik/effekte.js",
     "src/truck/lkwStart.js",
     "src/truck/ladung.js",
+    "src/truck/werkstattBild.js",
     {"kommentar": "Jonas Werkstatt (22.12.): Aussehen und Tuning für alle Fahrzeuge"},
     "src/pimp/teile.js",
     "src/pimp/halle.js",
@@ -541,7 +543,7 @@
     "src/render/innenAnzeige.js",
     "src/render/innenraum.js"
    ],
-   "tests": {"node": ["test_lkw.js", "test_lkw_netz.js", "test_modi.js"]}
+   "tests": {"node": ["test_lkw.js", "test_lkw_netz.js", "test_lkw_frei.js", "test_modi.js"]}
   },
   "radwelt": {
    "status": "KEIN baubares Spiel in diesem Repo: Radwelt bleibt eigenes Repo (newweight/radwelt, lokal /home/claude/radwelt); Grafik wird per Übernahme-Skript in die Radwelt kopiert. Hier nur das Profil (leere Erlaubt-Liste) für Kern-Dateien, die dorthin kopiert werden, und die Golden-Referenz tests/golden/radwelt.json.",

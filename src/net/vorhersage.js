@@ -106,7 +106,7 @@
 
     /** Ein vorhergesagter Schritt. s = { gas, bremse, lenkung } (bereits wie gesendet quantisiert). */
     schritt(n, s, ctx) {
-      this.offen.push({ n, s: { gas: s.gas, bremse: s.bremse, lenkung: s.lenkung }, cd: !!ctx.countdown, ziel: !!ctx.imZiel, d: !!ctx.dach, k: !!ctx.k, u: ctx.u || 0 });
+      this.offen.push({ n, s: { gas: s.gas, bremse: s.bremse, lenkung: s.lenkung }, cd: !!ctx.countdown, ziel: !!ctx.imZiel, d: !!ctx.dach, k: !!ctx.k, f: !!ctx.f, u: ctx.u || 0 });
       if (this.offen.length > 240) this.offen.shift();
       if (!this.sonder) this._rechnen(this.offen[this.offen.length - 1], true);
     }

@@ -77,7 +77,7 @@
   /** Umhüllt den Fahrschritt einmal; nur Fahrzeuge mit vehicle.lkw rechnen anders. */
   L.einhaengen = function () {
     const P = R.Vehicle.prototype, alt = P.schritt; if (P._lkw) return; P._lkw = true;
-    P.schritt = function (dt, s, hilfe, umwelt) { return this.lkw ? schritt(this, dt, s, hilfe, umwelt, alt, this.lkw.taste) : alt.call(this, dt, s, hilfe, umwelt); };
+    P.schritt = function (dt, s, hilfe, umwelt) { return this.lkw ? L.Kern.schritt(this, dt, s, hilfe, umwelt, alt, this.lkw.taste) : alt.call(this, dt, s, hilfe, umwelt); };
   };
 
   L.FAHRWERTE = { vMax: 158 / 3.6, beschleunigung: 6.2, bremsen: 13, rueckwaertsMax: 5, wendigkeit: 1.3, grip: 0.8, masse: 9000, laenge: 7.6, breite: 2.5 };

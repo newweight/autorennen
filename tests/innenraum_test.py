@@ -22,8 +22,10 @@ with sync_playwright() as p:
             if r['f'] or not r['a'] or not r['k'].startswith(i) or not r['vis']: aus.append((i, r))
             if r['rt'] != r['sp'] or r['w']: leer.append((i, r))
         ok(len(ids) > 0 and not aus, f'{n}: {len(ids)} Fahrzeuge mit Innenraum, eigenes Fahrzeug bleibt sichtbar {aus[:2]}'); ok(not leer, f'{n}: alle Spiegel haben ein Bild, Wischer ruhen bei Sonne {leer[:2]}')
-        if n != 'Monster':
+        if True:
+            if n == 'Monster': q.evaluate("()=>{Rennspiel.Monster.wetterWahl='regen'}")
             q.evaluate(START, [ids[0], 'regen', False, 'cockpit']); q.evaluate(LAUF, 60); r = q.evaluate("()=>{const s=Rennspiel.innen.stand(0);return [s.phase,s.tropfen.l.length,s.W.scheibe.mesh.visible]}"); ok(r[0] > 0 and r[1] > 5 and r[2], f'{n}: Regen – Tropfen und Wischer laufen {r}')
+            if n == 'Monster': q.evaluate("()=>{Rennspiel.Monster.wetterWahl='klar'}")
         q.evaluate(START, [ids[0], 'klar', True, 'cockpit']); q.evaluate(LAUF, 20); r = q.evaluate("()=>[!!Rennspiel.innen.stand(0),!!Rennspiel.innen.stand(1),Rennspiel.innen.fehler]"); ok(r[0] and r[1] and not r[2], f'{n}: zu zweit zwei Innenräume {r}')
         lage = []
         for m in ['cockpit', 'oben', 'verfolger']:
