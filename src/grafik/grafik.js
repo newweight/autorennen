@@ -44,7 +44,7 @@
   const GLEICH = 0.0025;
   // Standardklasse je Mesh-Name, wenn die Farbe keine bekannte ist
   const STANDARD = { rad: [0.92, 0.2], teile: [0.3, 0.55], ladung: [0.05, 0.6], fracht: [0, 0.85], lenkTeile: [0.3, 0.55], fahrer: [0.0, 0.85] };
-  const LACK = MONSTER ? { schoen: [0.08, 0.4], ultra: [0.1, 0.32] } : { schoen: [0.22, 0.2], ultra: [0.28, 0.17] };      // 22.12.: Autolack spiegelt sichtbar
+  const LACK = MONSTER ? { schoen: [0.12, 0.24], ultra: [0.16, 0.2] } : { schoen: [0.22, 0.2], ultra: [0.28, 0.17] };      // 22.12.: Autolack spiegelt sichtbar
 
   /** 22.12.: Rundungen wirken rund: Flächen gleicher Farbe, die sich an einem Punkt mit weniger als 42° treffen, bekommen eine gemeinsame Normale. Scharfe Kanten bleiben scharf. */
   function weicheNormalen(geo) {
@@ -64,7 +64,7 @@
     if (e[schluessel]) return e[schluessel];
     const col = geo.attributes.color; if (!col) return null;
     const n = col.count, a = new Float32Array(n * 2), neuFarbe = new Float32Array(n * 3), std = STANDARD[name] || LACK[stufe];
-    let lack = false, letzte = -1, lm = std[0], lr = std[1];
+    const vor = geo.userData.glanz; let lack = false, letzte = -1, lm = std[0], lr = std[1];
     for (let i = 0; i < n; i++) {
       const r = col.getX(i), g = col.getY(i), b = col.getZ(i), k = (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255);
       if (k !== letzte) {
@@ -72,7 +72,8 @@
         for (let j = 0; j < KLASSEN.length; j++) { const c = KLASSEN[j].rgb; if (Math.abs(c[0] - r) < GLEICH && Math.abs(c[1] - g) < GLEICH && Math.abs(c[2] - b) < GLEICH) { lm = KLASSEN[j].m; lr = KLASSEN[j].r; lack = false; break; } }
       }
       a[i * 2] = lm; a[i * 2 + 1] = lr;
-      const f = lack ? (MONSTER ? 0.62 : 0.5) : 1;           // Lack etwas abdunkeln (ACES hellt/sättigt auf), Chrom/Glas/Kunststoff unverändert
+      if (vor && vor[i * 2] >= 0) { a[i * 2] = vor[i * 2]; a[i * 2 + 1] = vor[i * 2 + 1]; }      // feste Vorgabe aus dem Modell (Helm, Leder …)
+      const f = lack ? (MONSTER ? 0.62 : window.LKW === true ? 0.68 : 0.5) : 1;           // Lack etwas abdunkeln (ACES hellt/sättigt auf), Chrom/Glas/Kunststoff unverändert
       const gm = lack && !MONSTER ? (r + g + b) / 3 * 0.18 : 0, sf = gm ? 1.18 : 1;      // satter, weil der Himmel im Lack mitspiegelt
       neuFarbe[i * 3] = Math.max(0, r * sf - gm) * f; neuFarbe[i * 3 + 1] = Math.max(0, g * sf - gm) * f; neuFarbe[i * 3 + 2] = Math.max(0, b * sf - gm) * f;
     }
@@ -117,7 +118,12 @@
     }
     geo.setAttribute('color', new THREE.BufferAttribute(farben, 3));
     const szene = new THREE.Scene(), extra = [];
-    if (!MONSTER) {      // 22.12.: Lack und Scheiben brauchen etwas zum Spiegeln: helle Wolken, heller Horizont, dunkle Baumlinie
+    const halle = st.halle = MONSTER && 0.2126 * hz.r + 0.7152 * hz.g + 0.0722 * hz.b < 0.2;
+    if (halle) {      // 23.12.: im Stadion spiegeln sich Flutlichter, Tribünen und Erde in Lack und Chrom
+      const neu = (g, f, x, y, z) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: f, side: THREE.DoubleSide })); m.position.set(x, y, z); extra.push(m); szene.add(m); return m; };
+      neu(new THREE.CylinderGeometry(45, 40, 14, 32, 1, true), new THREE.Color(0.16, 0.18, 0.26), 0, 7, 0); neu(new THREE.CylinderGeometry(39.5, 39.5, 1.6, 32, 1, true), new THREE.Color(0.55, 0.42, 0.3), 0, 1.2, 0); neu(new THREE.CylinderGeometry(44, 44, 1.2, 32, 1, true), new THREE.Color(0.8, 0.85, 1), 0, 14.5, 0);
+      for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832 + 0.2, m = neu(new THREE.PlaneGeometry(9, 4), new THREE.Color(1, 0.98, 0.92).multiplyScalar(7), Math.cos(a) * 34, 24, Math.sin(a) * 34); m.lookAt(0, 0, 0); } [-9, 9].forEach((x) => { const m = neu(new THREE.PlaneGeometry(3, 34), new THREE.Color(1, 1, 1).multiplyScalar(3.2), x, 36, 0); m.rotation.x = Math.PI / 2; });
+    } else {      // 22.12.: Lack und Scheiben brauchen etwas zum Spiegeln: helle Wolken, heller Horizont, dunkle Baumlinie
       const hell = Math.max(0.12, 0.2126 * hz.r + 0.7152 * hz.g + 0.0722 * hz.b), neu = (g, f, x, y, z) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: f, side: THREE.DoubleSide })); m.position.set(x, y, z); extra.push(m); szene.add(m); return m; };
       neu(new THREE.CylinderGeometry(43, 43, 5, 32, 1, true), hz.clone().lerp(new THREE.Color(1, 1, 1), 0.6).multiplyScalar(1.25 + hell * 0.5), 0, 5.6, 0);
       for (let i = 0; i < 26; i++) { const a = i / 26 * 6.2832, h = 2.2 + (i * 7 % 5) * 0.8; const m = neu(new THREE.ConeGeometry(4.6, h * 2, 5), new THREE.Color(0.05, 0.09, 0.05).multiplyScalar(0.4 + hell), Math.cos(a) * 41, h * 0.7, Math.sin(a) * 41); m.rotation.y = i; }
@@ -154,20 +160,21 @@
 
   // ---------- Szene durchgehen ----------
   const EMPFAENGER = { Boden: 1, Strasse: 1, Mittellinie: 1, Randsteine: 1, Bruecke: 1, Senke: 1, StartZiel: 1 };
-  const FAHRZEUG_TEILE = { karosserie: 1, rad: 1, dach: 1, ueberrollbuegel: 1, teile: 1, lenkTeile: 1, fahrer: 1, felge: 1, kotfluegel: 1, ladung: 1, fracht: 1 };
+  const FAHRZEUG_TEILE = { karosserie: 1, rad: 1, dach: 1, ueberrollbuegel: 1, teile: 1, lenkTeile: 1, fahrer: 1, felge: 1, kotfluegel: 1, ladung: 1, fracht: 1, oberarm: 1, unterarm: 1, handschuh: 1 }, STOFF = { oberarm: 1, unterarm: 1, handschuh: 1 };
 
   function matVeredeln(st, orig, name, stufe) {
     const k = orig; let m = st.mats.get(k); if (m) return m;
-    const schoen = stufe === 'schoen', ei = MONSTER ? (schoen ? 0.3 : 0.26) : schoen ? 0.72 : 0.62;
-    const gemeinsam = { envMap: st.envTex, envMapIntensity: orig.vertexColors ? ei : name === 'rad' ? 0.15 : name === 'felge' ? ei * 1.5 : ei * 0.5, side: orig.side };
+    const schoen = stufe === 'schoen', ei = MONSTER ? (st.halle ? (schoen ? 0.85 : 0.75) : schoen ? 0.6 : 0.52) : schoen ? 0.72 : 0.62;
+    const gemeinsam = { envMap: st.envTex, envMapIntensity: orig.vertexColors ? ei : name === 'rad' ? 0.15 : name === 'felge' ? ei * 1.5 : STOFF[name] ? ei * 0.5 : ei, side: orig.side };
     if (orig.vertexColors) {
       Object.assign(gemeinsam, { vertexColors: true, roughness: 1, metalness: 1 });
     } else {
-      const c = name === 'felge' ? [0.92, 0.2] : name === 'rad' ? [0, 0.9] : LACK[stufe];
-      Object.assign(gemeinsam, { color: orig.color.clone().multiplyScalar(0.8), roughness: c[1], metalness: c[0] });
+      const c = name === 'felge' ? [0.92, 0.2] : name === 'rad' ? [0, 0.9] : STOFF[name] ? [0, 0.62] : LACK[stufe], f = orig.color.clone();
+      if (c === LACK[stufe] && !MONSTER) { const g = Math.min(f.r, f.g, f.b) * 0.5, h = 0.6 / (1 + 0.35 * f.r); f.setRGB(f.r - g, (f.g - g) * (f.r > 0.7 ? 1.25 : 1), f.b - g).multiplyScalar(h); } else f.multiplyScalar(0.8);      // Motorradlack wie Autolack
+      Object.assign(gemeinsam, { color: f, roughness: c[1], metalness: c[0] });
     }
     if (schoen) m = new THREE.MeshStandardMaterial(gemeinsam);
-    else m = new THREE.MeshPhysicalMaterial(Object.assign(gemeinsam, { clearcoat: MONSTER ? 0.35 : 1, clearcoatRoughness: 0.05 }));
+    else m = new THREE.MeshPhysicalMaterial(Object.assign(gemeinsam, { clearcoat: STOFF[name] || name === 'fahrer' || name === 'fracht' ? 0 : MONSTER ? 0.35 : 1, clearcoatRoughness: 0.05 }));
     if (orig.vertexColors) pbrEinhaengen(m);
     st.mats.set(k, m); st.erzeugt.set(m, orig);
     return m;

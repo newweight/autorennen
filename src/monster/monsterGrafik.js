@@ -52,7 +52,7 @@
     const m = st.spuren = new THREE.InstancedMesh(sg, new THREE.MeshLambertMaterial({ map: spurTextur(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), P.spuren); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.renderOrder = 1; m.name = 'MonsterSpuren'; sp.szene.add(m);
     // Blaulicht der Feuerwehr
     (sp.fahrzeuge || []).forEach((f) => { const U = f.mesh && f.mesh.userData; if (!U || U.autoId !== 'monster-feuerwehr') return;
-      [-0.72, 0.72].forEach((x, i) => { const l = new THREE.Sprite(new THREE.SpriteMaterial({ map: blauTextur(), transparent: true, depthWrite: false, fog: false, toneMapped: false })); l.position.set(x, 3.75, -1.9); l.userData.i = i; U.aufbau.add(l); st.lampen.push(l); }); });
+      [-0.78, 0.78].forEach((x, i) => { const l = new THREE.Sprite(new THREE.SpriteMaterial({ map: blauTextur(), transparent: true, depthWrite: false, fog: false, toneMapped: false })); l.position.set(x, 3.9, -2.0); l.userData.i = i; U.aufbau.add(l); st.lampen.push(l); }); });
   }
   function aus(sp) {
     const st = sp._mg; if (!st) return; sp._mg = null;

@@ -190,16 +190,16 @@ window.Rennspiel = window.Rennspiel || {};
   const T = {
     superbike: { radV: 0.31, radH: 0.32, bV: 0.12, bH: 0.17, pv: [0.31, -0.74], ph: [0.32, 0.66], ach: [0.70, 0.30], gabel: 0.80, grip: { x: 0.20, y: 1.0, z: -0.33 },
       fahrer: { y: -0.13, z: -0.04 }, arm: [0.27, 0.27], lenkFaktor: 0.5, licht: [0, 0.84, -0.88], rueck: [0, 0.93, 0.9], schatten: [0.55, 1.5],
-      tafeln: [{ x: 0, y: 0.68, z: -0.9, ry: Math.PI, w: 0.17, h: 0.13 }, { x: 0.182, y: 0.62, z: 0.0, ry: Math.PI / 2, w: 0.2, h: 0.14 }, { x: -0.182, y: 0.62, z: 0.0, ry: -Math.PI / 2, w: 0.2, h: 0.14 }] },
+      tafeln: [{ x: 0, y: 0.725, z: -0.875, ry: Math.PI, w: 0.13, h: 0.1 }, { x: 0.18, y: 0.6, z: -0.3, ry: Math.PI / 2, w: 0.2, h: 0.14 }, { x: -0.18, y: 0.6, z: -0.3, ry: -Math.PI / 2, w: 0.2, h: 0.14 }] },
     roller: { radV: 0.22, radH: 0.22, bV: 0.11, bH: 0.12, pv: [0.22, -0.62], ph: [0.22, 0.5], ach: [0.9, 0.25], gabel: 0.5, grip: { x: 0.30, y: 0.98, z: -0.40 },
       fahrer: { y: -0.2, z: 0.0 }, arm: [0.27, 0.27], lenkFaktor: 0.7, licht: [0, 1.0, -0.53], rueck: [0, 0.68, 0.87], schatten: [0.5, 1.3],
-      tafeln: [{ x: 0, y: 0.52, z: -0.54, ry: Math.PI, w: 0.2, h: 0.17 }, { x: 0.215, y: 0.6, z: 0.4, ry: Math.PI / 2, w: 0.22, h: 0.16 }, { x: -0.215, y: 0.6, z: 0.4, ry: -Math.PI / 2, w: 0.22, h: 0.16 }] },
+      tafeln: [{ x: 0, y: 0.76, z: -0.585, ry: Math.PI, w: 0.17, h: 0.14 }, { x: 0.215, y: 0.6, z: 0.4, ry: Math.PI / 2, w: 0.22, h: 0.16 }, { x: -0.215, y: 0.6, z: 0.4, ry: -Math.PI / 2, w: 0.22, h: 0.16 }] },
     chopper: { radV: 0.33, radH: 0.34, bV: 0.09, bH: 0.22, pv: [0.33, -1.18], ph: [0.34, 0.66], ach: [0.74, 0.58], gabel: 1.0, grip: { x: 0.33, y: 1.38, z: -0.46 },
       fahrer: { y: -0.08, z: 0.26 }, arm: [0.37, 0.37], lenkFaktor: 0.45, licht: [0, 0.92, -0.84], rueck: [0, 0.56, 1.02], schatten: [0.55, 1.95],
       tafeln: [{ x: 0.178, y: 0.98, z: -0.22, ry: Math.PI / 2, w: 0.2, h: 0.14 }, { x: -0.178, y: 0.98, z: -0.22, ry: -Math.PI / 2, w: 0.2, h: 0.14 }] },
     quad: { radV: 0.30, radH: 0.30, bV: 0.2, bH: 0.2, pv: [0.30, -0.62], ph: [0.30, 0.52], ach: [0.93, 0.37], gabel: 0.5, grip: { x: 0.32, y: 0.98, z: -0.40 }, spur: 0.46,
       fahrer: { y: -0.17, z: 0.02 }, arm: [0.27, 0.27], lenkFaktor: 0.9, licht: [0, 0.7, -0.81], rueck: [0, 0.72, 0.83], schatten: [0.85, 1.4], lenkPunkt: [0.62, -0.46],
-      tafeln: [{ x: 0, y: 0.66, z: -0.83, ry: Math.PI, w: 0.22, h: 0.16 }] },
+      tafeln: [{ x: 0, y: 0.59, z: -0.925, ry: Math.PI, w: 0.22, h: 0.16 }] },
   };
 
   const norm = (t) => { const l = Math.hypot(t.ach[0], t.ach[1]); return V(0, t.ach[0] / l, t.ach[1] / l); };
@@ -284,10 +284,11 @@ window.Rennspiel = window.Rennspiel || {};
     void lp;
   }
 
-  function teileGeo(typ) { return memo('t3teile' + typ, () => { const S = W.sammler(), K = W.sammler(); teileBauen(typ, S, K); return { teile: S.geo(), karo: K.geo() }; }); }
+  function teileGeo(typ) { return memo('t3teile' + typ, () => { const f = R.Moto.form && R.Moto.form.typ(typ); if (f) return { teile: f.teile.geo(), karo: f.karo.geo() };
+    const S = W.sammler(), K = W.sammler(); teileBauen(typ, S, K); return { teile: S.geo(), karo: K.geo() }; }); }
   function lenkGeo(typ) {
     return memo('t3lenk' + typ, () => {
-      const t = T[typ], S = W.sammler(), K = W.sammler(); lenkBauen(typ, S, K); const lp = lenkPunkt(t);
+      const t = T[typ], f = R.Moto.form && R.Moto.form.lenk(typ, t, achT, W.sammler(), W.sammler()), S = f ? f.S : W.sammler(), K = f ? f.K : W.sammler(); if (!f) lenkBauen(typ, S, K); const lp = lenkPunkt(t);
       const a = S.geo(-lp.x, -lp.y, -lp.z), b = K.geo(-pvV(t).x, -pvV(t).y, -pvV(t).z);
       return { lenk: a, lack: b };
     });
@@ -335,7 +336,7 @@ window.Rennspiel = window.Rennspiel || {};
     const rollend = [], ph = V(0, t.ph[0], t.ph[1]);
     const rad = (eltern, R_, breite, x, y, z) => {
       const h = new THREE.Group(); h.name = 'radhalter'; h.position.set(x, y, z); eltern.add(h);
-      mesh(W.reifenGeo(R_, breite), lambert(F.gummi), h, 'rad'); mesh(W.felgeGeo(R_), lambert(F.felge, true), h, 'felge');
+      mesh(W.reifenGeo(R_, breite, typ), lambert(F.gummi), h, 'rad'); mesh(W.felgeGeo(R_, typ), R.Moto.form ? vertexMat(true) : lambert(F.felge, true), h, 'felge');
       return h;
     };
     const quad = typ === 'quad';
@@ -357,7 +358,7 @@ window.Rennspiel = window.Rennspiel || {};
     }
 
     // Licht
-    const hlGeo = memo('t3licht' + typ, () => { const x = new THREE.BoxGeometry(0.11, 0.07, 0.04); x.translate(t.licht[0], t.licht[1], t.licht[2]); return x; });
+    const hlGeo = memo('t3licht' + typ, () => { if (R.Moto.form) return R.Moto.form.lichtTyp(typ, t); const x = new THREE.BoxGeometry(0.11, 0.07, 0.04); x.translate(t.licht[0], t.licht[1], t.licht[2]); return x; });
     const scheinwerfer = mesh(hlGeo, basic(F.licht), inhalt, 'scheinwerfer');
     const blGeo = memo('t3rueck' + typ, () => { const x = new THREE.BoxGeometry(0.1, 0.045, 0.03); x.translate(t.rueck[0], t.rueck[1], t.rueck[2]); return x; });
     const bremslichtMat = new THREE.MeshBasicMaterial({ color: F.bremse });

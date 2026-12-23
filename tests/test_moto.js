@@ -155,7 +155,7 @@ pruefe('Schräglage: unsinnige Eingaben (NaN) → 0', S.winkel(20, NaN) === 0);
   pruefe('Schnittstelle wie bei Autos: raeder, vorderraeder, lenkObjekte, bremslichter, bremslichtMaterial, scheinwerfer, blaulicht, dach', Array.isArray(u.raeder) && u.raeder.length === 2
     && Array.isArray(u.vorderraeder) && u.lenkObjekte.length === 1 && u.bremslichter.length === 1 && u.bremslichtMaterial && u.scheinwerfer.length === 1 && Array.isArray(u.blaulicht) && u.dach === null);
   pruefe('Aufbau: äußere Gruppe → lage → purzel → inhalt', m.children.some((c) => c.name === 'lage') && u.lage.children[0] === u.purzel && u.purzel.children[0] === u.inhalt);
-  pruefe('keine Lichter, wenige Draw-Calls (≤ 26), Dreiecke < 8000', st.lichter === 0 && st.meshes <= 26 && st.dreiecke < 8000, `${st.meshes} Meshes, ${Math.round(st.dreiecke)} Dreiecke`);
+  pruefe('keine Lichter, wenige Draw-Calls (≤ 26), Dreiecke < 24000', st.lichter === 0 && st.meshes <= 26 && st.dreiecke < 24000, `${st.meshes} Meshes, ${Math.round(st.dreiecke)} Dreiecke`);
   let nurLambertBasic = true; m.traverse((o) => { if (o.isMesh && !(o.material.isMeshLambertMaterial || o.material.isMeshBasicMaterial)) nurLambertBasic = false; });
   pruefe('nur Lambert-/Basic-Materialien', nurLambertBasic);
   const schatten = []; m.traverse((o) => { if (o.name === 'schatten') schatten.push(o); });

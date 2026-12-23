@@ -47,14 +47,14 @@ window.Rennspiel = window.Rennspiel || {};
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _uy = new THREE.Vector3(0, 1, 0), _dd = new THREE.Vector3();
   /** Sammelt Geometrien (mit Matrix und Vertex-Farbe) zu einer nicht-indexierten Geometrie (Position, Normale, Farbe). */
   function sammler() {
-    const P = [], N = [], C = [];
+    const P = [], N = [], C = [], G = []; let vorgabe = false;
     return {
-      add(g, m, hex) {
+      add(g, m, hex, glanz) {      // glanz = [Metall, Rauheit] für Stufe Schön/Ultra (grafik.js), sonst nach Farbe
         const ng = g.index ? g.toNonIndexed() : g;
         if (m) ng.applyMatrix4(m);
         const p = ng.attributes.position.array, n = ng.attributes.normal.array, c = farbWerte(hex === undefined ? 0xffffff : hex);
         for (let i = 0; i < p.length; i++) { P.push(p[i]); N.push(n[i]); }
-        for (let i = 0; i < p.length / 3; i++) C.push(c[0], c[1], c[2]);
+        for (let i = 0; i < p.length / 3; i++) { C.push(c[0], c[1], c[2]); if (glanz) { G.push(glanz[0], glanz[1]); vorgabe = true; } else G.push(-1, -1); }
         if (ng !== g) ng.dispose();
         g.dispose();
       },
@@ -64,6 +64,7 @@ window.Rennspiel = window.Rennspiel || {};
         r.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
         r.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
         if (dx || dy || dz) r.translate(dx || 0, dy || 0, dz || 0);
+        if (vorgabe) r.userData.glanz = Float32Array.from(G);
         return r;
       },
     };
@@ -113,7 +114,7 @@ window.Rennspiel = window.Rennspiel || {};
   function schattenMat() {
     return cache.mat.schatten || (cache.mat.schatten = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
   }
-  const memo = (k, fn) => cache.geo[k] || (cache.geo[k] = fn());
+  const memo = (k, fn) => cache.geo[k] || (cache.geo[k] = (R.Moto.form && R.Moto.form.geo(k)) || fn());      // motoForm.js liefert die schönen Formen
 
   /** Startnummern-Material: weiße Tafel mit schwarzer Zahl (Canvas-Textur; ohne Canvas/DOM, z. B. Node-Test, einfach weiß). */
   function nummerMat(n) {
@@ -137,7 +138,8 @@ window.Rennspiel = window.Rennspiel || {};
 
   // ---------- Teile ----------
   /** Rad (Reifen mit Stollen + Felge/Speichen/Nabe), Achse = x, um den Ursprung. */
-  function reifenGeo(R_, breite) {
+  function reifenGeo(R_, breite, art) {
+    if (R.Moto.form) return R.Moto.form.reifen(R_, breite, art);
     return memo('reifen' + R_ + breite, () => {
       const S = sammler(), rm = R_ - 0.085, tr = 0.065 * breite / 0.13;
       const t = new THREE.TorusGeometry(rm, tr, 6, 18); t.rotateY(Math.PI / 2); S.add(t, null, F.gummi);
@@ -150,7 +152,8 @@ window.Rennspiel = window.Rennspiel || {};
       return S.geo();
     });
   }
-  function felgeGeo(R_) {
+  function felgeGeo(R_, art) {
+    if (R.Moto.form) return R.Moto.form.felge(R_, art);
     return memo('felge' + R_, () => {
       const S = sammler(), ri = R_ - 0.135;
       const rim = new THREE.CylinderGeometry(ri, ri, 0.075, 16, 1, true); rim.rotateZ(Math.PI / 2); S.add(rim, null, F.felge);
@@ -264,6 +267,7 @@ window.Rennspiel = window.Rennspiel || {};
   /** Fahrer (feste Sitzpose), Geometrie je Farbkombination zwischengespeichert. Rückgabe: { geo, knie } */
   function fahrerGeo(jersey, hose, helm) {
     return memo('fahrer' + jersey + '_' + hose + '_' + helm, () => {
+      if (R.Moto.form) return R.Moto.form.fahrer(jersey, hose, helm);
       const S = sammler();
       // Becken + Rumpf (nach vorn geneigt, Angriffshaltung)
       box(S, 0, 1.03, 0.20, 0.30, 0.15, 0.24, 0, 0, 0, hose);
@@ -299,7 +303,7 @@ window.Rennspiel = window.Rennspiel || {};
 
   // ---------- Stäbe (Arme): Einheitszylinder entlang +y, per Skalierung zwischen zwei Punkten aufgespannt ----------
   function stabGeo(r1, r2) {
-    return memo('stab' + r1 + '_' + r2, () => { const g = new THREE.CylinderGeometry(r2, r1, 1, 7, 1, false); g.translate(0, 0.5, 0); return g; });
+    return memo('stab' + r1 + '_' + r2, () => { if (R.Moto.form) return R.Moto.form.stab(r1, r2); const g = new THREE.CylinderGeometry(r2, r1, 1, 7, 1, false); g.translate(0, 0.5, 0); return g; });
   }
   const _d = new THREE.Vector3();
   function spanne(x, a, b) {
@@ -344,7 +348,7 @@ window.Rennspiel = window.Rennspiel || {};
     // Hinterrad
     const radH = new THREE.Group(); radH.name = 'radhalter'; radH.position.copy(PH); inhalt.add(radH);
     mesh(reifenGeo(RAD_H, 0.15), lambert(F.gummi), radH, 'rad');
-    mesh(felgeGeo(RAD_H), lambert(F.felge, true), radH, 'felge');
+    mesh(felgeGeo(RAD_H), (R.Moto.form ? vertexMat(true) : lambert(F.felge, true)), radH, 'felge');
 
     // Lenkgruppe (Drehpunkt = Vorderachse, Achse = Gabel)
     const lenk = new THREE.Group(); lenk.name = 'lenkhalter'; lenk.position.copy(PV); inhalt.add(lenk);
@@ -353,7 +357,7 @@ window.Rennspiel = window.Rennspiel || {};
     mesh(tafelVorneGeo(), nummerMat(nummer), lenk, 'nummerVorn');
     const radV = new THREE.Group(); radV.name = 'radhalter'; lenk.add(radV);
     mesh(reifenGeo(RAD_V, 0.13), lambert(F.gummi), radV, 'rad');
-    mesh(felgeGeo(RAD_V), lambert(F.felge, true), radV, 'felge');
+    mesh(felgeGeo(RAD_V), (R.Moto.form ? vertexMat(true) : lambert(F.felge, true)), radV, 'felge');
 
     // Licht: Scheinwerfer (fest an der Tafel) und Rücklicht – Geometrie liegt im Modellraum (carBuilder.lichtStellen liest die Bounding-Box)
     const hl = achse(0.72, 0, 0, -0.09), up = V(AX.x, AX.y, AX.z).multiplyScalar(0.125);
