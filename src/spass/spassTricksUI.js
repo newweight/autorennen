@@ -68,6 +68,11 @@
     this._meldung(i, '🎬 Zeitlupe!', 900);
     sticker('zeitlupe');
   };
+  /** 23.12.: auch schwere Unfälle kurz in Zeitlupe (nur allein, höchstens alle 12 s; gerufen aus zeitlupe.js). */
+  P.spassKrach = function (i) {
+    const j = jetztMs(); if (ZL.start || ZL.aktiv || !ST.an('zeit') || !offline(this) || this.kameras.length !== 1 || j - (ZL.krach || -1e9) < 12000) return;
+    ZL.krach = j; ZL.start = true; ZL.t0 = null; ZL.i = i;
+  };
   const rumpf = P._frameRumpf;
   if (rumpf && !P._spassZeitlupe) {
     P._spassZeitlupe = true;
@@ -76,8 +81,8 @@
       if (this.zustand !== 'rennen' || this.pausiert || !this.uhr || typeof jetzt !== 'number') { ZL.start = false; ZL.aktiv = false; return rumpf.apply(this, arguments); }
       if (ZL.start) { ZL.start = false; ZL.aktiv = true; ZL.t0 = jetzt; }
       const f = zlFaktor((jetzt - ZL.t0) / 1000);
-      if (f === null) { ZL.aktiv = false; ZL.faktor = 1; return rumpf.apply(this, arguments); }
-      ZL.faktor = f;
+      if (f === null) { ZL.aktiv = false; if (R.Klang) R.Klang.zeit = 1; ZL.faktor = 1; return rumpf.apply(this, arguments); }
+      ZL.faktor = f; if (R.Klang) R.Klang.zeit = 0.55 + 0.45 * f;      // Motor klingt in der Zeitlupe tiefer
       const real = jetzt - this.uhr.letzte;
       if (!(real > 0) || real > 250 || f >= 0.999) return rumpf.apply(this, arguments);
       const r = rumpf.call(this, this.uhr.letzte + real * f);          // das Bild sieht nur dt × Faktor: weniger Physik-Schritte je Sekunde, jeder Schritt bleibt gleich groß
@@ -116,7 +121,7 @@
         try {
           const c = C().zeitlupe.schwenk, u = klemme((jetztMs() - SW.t0) / 1000 / SW.dauer, 0, 1), g = glatt(u / 0.3) * glatt((1 - u) / 0.35);
           if (g > 0.001) {
-            const MF = moto() && R.config.motoFlug, v = f.vehicle, cam = this.kamera, ang = (MF ? MF.schwenkWinkel : c.winkel) * g * SW.seite;      // FIX3: Motorrad: flacherer, weiterer Schwenk (R.config.motoFlug)
+            const MF = moto() && R.config.motoFlug, v = f.anzeige || f.vehicle, cam = this.kamera, ang = (MF ? MF.schwenkWinkel : c.winkel) * g * SW.seite;      // FIX3: Motorrad: flacherer, weiterer Schwenk (R.config.motoFlug)
             let dx = cam.position.x - v.x, dz = cam.position.z - v.z;
             const len = Math.hypot(dx, dz) || 1, ca = Math.cos(ang), sa = Math.sin(ang);
             const nx = dx * ca - dz * sa, nz = dx * sa + dz * ca, L = len + ((MF ? MF.schwenkAbstand : c.abstand) - len) * g;

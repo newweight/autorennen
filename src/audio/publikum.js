@@ -73,7 +73,7 @@
 
   P._verbinden = function (v, an) {
     const A = R.Audio;
-    if (an && !v.verbunden) { try { v.ausgang.connect(A._effekte); v.verbunden = true; } catch (e) { /* egal */ } }
+    if (an && !v.verbunden) { try { v.ausgang.connect(A._umgBus || A._effekte); v.verbunden = true; } catch (e) { /* egal */ } }
     else if (!an && v.verbunden) { try { v.ausgang.disconnect(); } catch (e) { /* egal */ } v.verbunden = false; }
   };
 

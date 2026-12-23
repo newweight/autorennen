@@ -140,7 +140,9 @@
     "src/pimp/ui.js",
     "src/physics/schaltung.js",
     "src/spass/jagd.js",
-    "src/spass/zeitlupe.js"
+    "src/spass/zeitlupe.js",
+    "src/audio/regler.js",
+    "src/grafik/auto.js"
    ]
   },
   "motorrad": {
@@ -305,7 +307,9 @@
     "src/pimp/ui.js",
     "src/physics/schaltung.js",
     "src/spass/jagd.js",
-    "src/spass/zeitlupe.js"
+    "src/spass/zeitlupe.js",
+    "src/audio/regler.js",
+    "src/grafik/auto.js"
    ]
   },
   "monster": {
@@ -417,7 +421,9 @@
     "src/pimp/ui.js",
     "src/physics/schaltung.js",
     "src/monster/monsterOnline.js",
-    "src/spass/zeitlupe.js"
+    "src/spass/zeitlupe.js",
+    "src/audio/regler.js",
+    "src/grafik/auto.js"
    ]
   },
   "lkw": {
@@ -513,7 +519,9 @@
     "src/pimp/ui.js",
     "src/physics/schaltung.js",
     "src/truck/lkwOnline.js",
-    "src/spass/zeitlupe.js"
+    "src/spass/zeitlupe.js",
+    "src/audio/regler.js",
+    "src/grafik/auto.js"
    ],
    "tests": {"node": ["test_lkw.js", "test_lkw_netz.js", "test_modi.js"]}
   },

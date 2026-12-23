@@ -15,6 +15,11 @@
   const MAX = 40;      // so viele Einmal-Klänge gleichzeitig
   let A = null, C = null, dsp = null, arb = null, hall = null, hallE = null, hallM = null, lauf = false;
 
+  // ------------------------------------------------------------------ Regler (0…1 je Gruppe; Fenster dazu: audio/regler.js)
+  K.regler = { motor: 0.8, effekte: 0.8, umgebung: 0.8, musik: 0.6 };
+  const kurveLaut = (x) => (x <= 0.01 ? 0 : Math.pow(x / 0.8, 1.6));      // 80 % = bisherige Lautstärke
+  K.reglerSetzen = (n, x) => { K.regler[n] = kl(+x || 0, 0, 1); if (K.weg && C) K.weg[n].gain.setTargetAtTime(kurveLaut(K.regler[n]), A._jetzt(), 0.04); };
+  const UMG = /^(welt_|wetter|wind$|regen|hagel|donner|menge|jubel|ohh|troete|pfiff|klatschen|kuh|schaf|reh|baer|dino|langhals|flug$|hund|katze|hase|papagei|wal$|huhn)/, bus = (n) => (/^musik_/.test(n) ? K.weg.musik : UMG.test(n) ? A._umgBus : A._effekte);
   // ------------------------------------------------------------------ Rechnen im Hintergrund
   const aus = () => dB(), VOR = ['hallFrei', 'crashKlein0', 'crashMittel0', 'crashKlein1', 'quietsch', 'rollen', 'fahrtwind', 'kies', 'klick', 'piep', 'los', 'muenze', 'runde', 'kratzen', 'hupe', 'crashMittel1', 'crashGross0', 'crashKlein2', 'crashMittel2', 'crashGross1', 'knall0', 'knall1', 'knall2', 'blowoff', 'zisch', 'druckluft', 'holz0', 'weich0', 'weich1', 'holz1', 'platsch', 'menge', 'jubel', 'jubelstoss', 'ohh', 'pfiff', 'explosion0', 'explosion1', 'feuer0', 'feuer1', 'rakete', 'motoraus', 'sieg', 'platz', 'schade', 'troete', 'martinshorn', 'stopp', 'crashGross2', 'regen', 'wind', 'hagel', 'kuh', 'reh', 'baer'];
   /** rate: der Hall braucht genau die Rate des Ausgabegeräts (44,1/48 kHz), alles andere rechnet der Browser selbst um. */
@@ -38,10 +43,12 @@
   // ------------------------------------------------------------------ Aufbau: Hall, sauberer Master
   const alt = (n, f) => { A0[n] = T[n]; T[n] = f; };
   alt('_aufbauen', function () {
-    A0._aufbauen.call(this); if (this !== R.Audio && !this._offline) return; A = this; C = this._ctx; K.puffer = {}; K.motoren = {}; K.dran = {}; K.loops = {}; hall = null; if (aus()) return;
+    A0._aufbauen.call(this); if (this !== R.Audio && !this._offline) return; A = this; C = this._ctx;
+    { const V = K.regler, r = K.weg = {}; ['motor', 'effekte', 'umgebung', 'musik'].forEach((n) => { r[n] = this._gain(kurveLaut(V[n])); r[n].connect(this._master); }); this._motorBus.disconnect(); this._motorBus.connect(r.motor); this._effekte.disconnect(); this._effekte.connect(r.effekte); this._umgBus = this._gain(0.7); this._umgBus.connect(r.umgebung); }      // vier Regler (audio/regler.js)
+    K.puffer = {}; K.motoren = {}; K.dran = {}; K.loops = {}; hall = null; if (aus()) return;
     try {
       const k = this._komp; k.threshold.value = -12; k.knee.value = 14; k.ratio.value = 3.2; k.attack.value = 0.006; k.release.value = 0.18; const g = this._gain(1.12), b = this._n(C.createDynamicsCompressor()); b.threshold.value = -3; b.knee.value = 2; b.ratio.value = 20; b.attack.value = 0.001; b.release.value = 0.08; k.disconnect(); k.connect(g); g.connect(b); b.connect(C.destination);      // sanft verdichten, Spitzen abfangen
-      hallE = this._gain(0.2); hallM = this._gain(0.07); this._effekte.connect(hallE); this._motorBus.connect(hallM);
+      hallE = this._gain(0.2); hallM = this._gain(0.07); K.weg.effekte.connect(hallE); K.weg.umgebung.connect(hallE); K.weg.motor.connect(hallM);
       if (this._offline) K.sofort = true; else if (!arb) arb = arbeiter(); K.start0 = performance.now(); VOR.slice(0, K.sofort ? 0 : VOR.length).forEach((n) => auftrag('k', n));
       if (!this._offline && R.spiel && R.spiel.fahrzeuge) R.spiel.fahrzeuge.forEach((f) => { if (f.auto) motorHolen(this._profilFuer(f.auto)); });
     } catch (e) { /* einfacher Ton bleibt */ }
@@ -57,17 +64,17 @@
   const ausgang = (pan) => { if (!C.createStereoPanner) return null; const p = A._n(C.createStereoPanner()); p.pan.value = kl(pan || 0, -1, 1); return p; };
   K.spiel = function (n, o) {
     if (!bereit()) return false; const b = hole(n); if (!b) return false; o = o || {}; const laut = o.laut === undefined ? 1 : o.laut; if (laut < 0.004 || K.zahl >= MAX) return true;
-    const t = A._jetzt() + (o.ab || 0), q = A._n(C.createBufferSource()), g = A._gain(laut), l = [q, g]; q.buffer = b; q.playbackRate.value = kl(o.rate || 1, 0.25, 4); let z = q; if (o.lp) { const f = A._n(C.createBiquadFilter()); f.type = 'lowpass'; f.frequency.value = o.lp; q.connect(f); z = f; l.push(f); } z.connect(g); const p = o.pan ? ausgang(o.pan) : null; if (p) { g.connect(p); l.push(p); } (p || g).connect(A._effekte);
+    const t = A._jetzt() + (o.ab || 0), q = A._n(C.createBufferSource()), g = A._gain(laut), l = [q, g]; q.buffer = b; q.playbackRate.value = kl(o.rate || 1, 0.25, 4); let z = q; if (o.lp) { const f = A._n(C.createBiquadFilter()); f.type = 'lowpass'; f.frequency.value = o.lp; q.connect(f); z = f; l.push(f); } z.connect(g); const p = o.pan ? ausgang(o.pan) : null; if (p) { g.connect(p); l.push(p); } (p || g).connect(bus(n));
     if (o.hall && hall && hallE) { const s = A._gain(o.hall); (p || g).connect(s); s.connect(hall); l.push(s); } q.start(t); K.zahl++; q.onended = () => { K.zahl--; l.forEach((x) => { try { x.disconnect(); } catch (e) { /* egal */ } }); A._aktiv -= l.length; }; return true;
   };
   const wahl = (n, k) => n + (za() * k | 0);
   K.schleife = function (n, id, o) {
     if (!bereit()) return false; let s = K.loops[id]; const laut = o.laut || 0; if (!s && laut < 0.003) return true; const b = s && s.n === n ? s.b : hole(n); if (!b) return false; const t = A._jetzt();
-    if (s && s.n !== n) { stop(s, t); s = null; } if (!s) { const q = A._n(C.createBufferSource()), g = A._gain(0), f = A._n(C.createBiquadFilter()), p = ausgang(o.pan); q.buffer = b; q.loop = true; f.type = 'lowpass'; f.frequency.value = o.lp || 15000; q.playbackRate.value = o.rate || 1; q.connect(f); f.connect(g); if (p) { g.connect(p); p.connect(A._effekte); } else g.connect(A._effekte); q.start(t, za() * b.duration * 0.9); s = K.loops[id] = { n, b, q, g, f, p, l: -1, r: o.rate || 1, pa: o.pan || 0, lp: o.lp || 15000, still: 0 }; }
+    if (s && s.n !== n) { stop(s, t); s = null; } if (!s) { const q = A._n(C.createBufferSource()), g = A._gain(0), f = A._n(C.createBiquadFilter()), p = ausgang(o.pan); q.buffer = b; q.loop = true; f.type = 'lowpass'; f.frequency.value = o.lp || 15000; q.playbackRate.value = o.rate || 1; q.connect(f); f.connect(g); if (p) { g.connect(p); p.connect(bus(n)); } else g.connect(bus(n)); q.start(t, o.vorn ? 0 : za() * b.duration * 0.9); s = K.loops[id] = { n, b, q, g, f, p, l: -1, r: o.rate || 1, pa: o.pan || 0, lp: o.lp || 15000, still: 0 }; }
     const w = o.weich || 0.07; if (Math.abs(laut - s.l) > 0.004 || (laut === 0 && s.l !== 0)) { s.l = laut; s.g.gain.setTargetAtTime(laut, t, w); } if (o.rate && Math.abs(o.rate - s.r) > 0.008) { s.r = o.rate; s.q.playbackRate.setTargetAtTime(o.rate, t, 0.06); } if (s.p && o.pan !== undefined && Math.abs(o.pan - s.pa) > 0.03) { s.pa = o.pan; s.p.pan.setTargetAtTime(kl(o.pan, -1, 1), t, 0.08); } if (o.lp && Math.abs(o.lp - s.lp) > 60) { s.lp = o.lp; s.f.frequency.setTargetAtTime(o.lp, t, 0.08); }
     if (laut > 0) s.still = 0; else if (!s.still) s.still = t; else if (t - s.still > 3) { stop(s, t); delete K.loops[id]; } return true;
   };
-  const istWetter = (id) => /^wetter_/.test(id);
+  const istWetter = (id) => /^(wetter_|musik)/.test(id);
   function stop(s, t) { try { s.g.gain.setTargetAtTime(0, t, 0.08); s.q.stop(t + 0.6); s.q.onended = () => { [s.q, s.g, s.f, s.p].forEach((x) => { if (x) { A._aktiv--; try { x.disconnect(); } catch (e) { /* egal */ } } }); }; } catch (e) { /* egal */ } }
   K.schweigen = () => { if (C) Object.keys(K.loops).forEach((id) => { if (istWetter(id)) return; const s = K.loops[id]; if (s.l !== 0) { s.l = 0; s.g.gain.setTargetAtTime(0, A._jetzt(), 0.08); } }); };
   /** Richtung und Abstand eines Punktes gegenüber dem nächsten Spieler-Auto. */
@@ -83,7 +90,7 @@
   /** Von motorUpdate je Bild gerufen: Schleifen stimmen und mischen. true = die Aufnahmen spielen, die alten Generatoren sind stumm. */
   T._motorKlang = function (v, k, p, d, w, dt) {
     if (this !== A || aus()) return false; const m = motorHolen(p), voll = !!v.spieler; if (!m) { if (k.probe) abbauen(k); return false; } if (!k.probe || k.probe.m !== m || k.probe.voll !== voll) { abbauen(k); bauen(k, m, voll); v.lfd = 0; }
-    const P = k.probe, t = this._jetzt(), dopp = d.doppler || 1, zit = 1 + (w.rn < 0.12 ? 0.012 : 0.003) * (Math.sin(t * 7.3 + v.stimmung * 50) + 0.7 * Math.sin(t * 17.9)), rpm = w.rpmT * v.stimmung * dopp * zit;
+    const P = k.probe, t = this._jetzt(), dopp = d.doppler || 1, zit = 1 + (w.rn < 0.12 ? 0.012 : 0.003) * (Math.sin(t * 7.3 + v.stimmung * 50) + 0.7 * Math.sin(t * 17.9)), rpm = w.rpmT * v.stimmung * dopp * zit * (K.zeit || 1);
     if (Math.abs(rpm - P.rate) > P.rate * 0.0025) { P.rate = rpm; P.l.forEach((s) => s.q.playbackRate.setTargetAtTime(rpm / s.rpm, t, 0.022)); }
     const x = Math.log(kl(w.rpmT, 100, 20000)), S = P.stufen, g = kl(0.12 + 0.95 * v.gasG - 0.5 * v.schubG, 0, 1); if (Math.abs(x - P.x) > 0.012 || Math.abs(g - P.g) > 0.02) { P.x = x; P.g = g; const N = S.length, ga = voll ? Math.sin(g * Math.PI / 2) : 1, gs = Math.cos(g * Math.PI / 2); let i = 0; while (i < N - 2 && x > S[i + 1]) i++; const u = kl((x - S[i]) / (S[i + 1] - S[i]), 0, 1), je = voll ? 2 : 1; P.l.forEach((s, j) => { const h = j / je | 0, a = h === i ? Math.cos(u * Math.PI / 2) : h === i + 1 ? Math.sin(u * Math.PI / 2) : 0, z = a * (s.la ? ga : gs); if (Math.abs(z - s.w) > 0.004) { s.w = z; s.g.gain.setTargetAtTime(z, t, 0.03); } }); }
     const laut = w.pegel * w.dip * (0.42 + 0.26 * w.rn + 0.5 * v.gasG * (0.45 + 0.55 * w.rn)) * (1 - 0.18 * v.schubG) * (voll ? 0.92 : 1.25) * (p.klopf > 1 ? (LKW ? 0.78 : 0.66) : 1) * (0.86 + 0.26 * w.tempo);      // Diesel zurückhaltend; schneller = etwas kräftiger
@@ -164,6 +171,7 @@
 
   // ------------------------------------------------------------------ Ein Aufruf je Bild (main.js, tonAktualisieren)
   K.bild = function (sp, dt, stumm) {
+    if (K.musikBild) K.musikBild(sp);
     if (aus() || !A) return; try { if (K.offen) for (const a in K.offen) if (K.puffer[WET[a][0]]) A.wetter(a, true, K.offen[a]);      // Klang inzwischen fertig → umschalten
       K.umgebung(sp, dt, stumm); if (MON) K.stadion(sp.monsterWelt ? sp.monsterWelt.jubel : 0, stumm || !sp.monsterWelt, dt); const l = sp.fahrzeuge || []; if (stumm) { if (!K.still) { K.still = true; K.schweigen(); } K.fahrtAn = false; return; } K.still = false; K.fahrtAn = true; let n = 0, k = 0; for (let i = 0; i < l.length; i++) if (l[i].istSpieler) n++; for (let i = 0; i < l.length && k < 2; i++) if (l[i].istSpieler && !l[i].ausgeschieden) K.fahrt(k++, l[i].vehicle, l[i].bremst, dt, n > 1); } catch (e) { if (!K.fehler) { K.fehler = String(e && e.stack || e); } }
   };

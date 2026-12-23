@@ -60,13 +60,13 @@
   const wetterKnoepfe = () => `<div class="mm-grafik" role="group" aria-label="Wetter"><span>Wetter <kbd>R</kbd></span>${M.WETTER.map((w) => `<button data-a="wetter:${w[0]}" title="${w[2]}" class="${M.wetterWahl === w[0] ? 'an' : ''}">${w[1]}</button>`).join('')}</div>`;
   function wetter(m, w) { M.wetterWahl = w; try { localStorage.setItem('monster.wetter', w); } catch (e) { /* egal */ } hinten(m); }
   /** Drei Grafik-Stufen nebeneinander (src/grafik/, Taste G schaltet weiter). */
-  function grafik() { const G = R.Grafik; return G ? `<div class="mm-grafik" role="group" aria-label="Grafik"><span>Grafik <kbd>G</kbd></span>${G.STUFEN.map((s) => `<button data-a="grafik:${s}" class="${G.stufe === s ? 'an' : ''}">${G.NAMEN[s]}</button>`).join('')}</div>` : ''; }
+  function grafik() { const G = R.Grafik; return G ? `<div class="mm-grafik" role="group" aria-label="Grafik"><span>Grafik <kbd>G</kbd></span>${G.auto ? `<button data-a="grafik:auto" class="${G.auto.an ? 'an' : ''}" title="Das Spiel sucht selbst die schönste Stufe, die auf diesem Rechner flüssig läuft">Auto</button>` : ''}${G.STUFEN.map((s) => `<button data-a="grafik:${s}" class="${G.stufe === s && !(G.auto && G.auto.an) ? 'an' : ''}">${G.NAMEN[s]}</button>`).join('')}</div>` : ''; }
   const blaettern = (l, x, d) => l[(l.indexOf(x) + d + l.length) % l.length];
   P.aktion = function (a) {
     const [was, i, id] = a.split(':'), e = this.e;
     if (was === 'los') { this.spiel.rennenStarten(); return; }
     if (was === 'werkstatt') { if (this.garageOeffnen) this.garageOeffnen(); return; }
-    if (was === 'ort') ort(this, i); else if (was === 'wetter') wetter(this, i); else if (was === 'grafik') R.Grafik.setzen(i); else if (was === 'zahl') e.modus = i; else if (was === 'truck') e.autoIds[+i] = id; else if (was === 'name') name(e, +i, 1);
+    if (was === 'ort') ort(this, i); else if (was === 'wetter') wetter(this, i); else if (was === 'grafik') (R.Grafik.waehlen || R.Grafik.setzen)(i); else if (was === 'zahl') e.modus = i; else if (was === 'truck') e.autoIds[+i] = id; else if (was === 'name') name(e, +i, 1);
     this.zeichnen();
   };
   function name(e, i, d) { const l = R.config.fahrer.map((f) => f.name); let n = blaettern(l, e.fahrer[i], d); if (n === e.fahrer[1 - i]) n = blaettern(l, n, d); e.fahrer[i] = n; }

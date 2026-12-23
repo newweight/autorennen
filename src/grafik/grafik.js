@@ -300,8 +300,8 @@
   const _t = new THREE.Vector3();
   function sonneNachfuehren(sp, hart) {
     const st = sp._g1, s = sp.sonne;
-    const f = sp.fahrzeuge && sp.fahrzeuge[0] && sp.fahrzeuge[0].mesh;
-    if (f) { f.getWorldPosition(_t); if (sp.fahrzeuge[1] && sp.kameras && sp.kameras.length === 2) { const g = sp.fahrzeuge[1].mesh; if (g) { const p = new THREE.Vector3(); g.getWorldPosition(p); _t.add(p).multiplyScalar(0.5); } } }
+    const f = sp._zlZiel || (sp.fahrzeuge && sp.fahrzeuge[0] && sp.fahrzeuge[0].mesh);      // _zlZiel: Schatten folgt dem Fahrzeug im Zeitlupen-Film
+    if (f) { f.getWorldPosition(_t); if (!sp._zlZiel && sp.fahrzeuge[1] && sp.kameras && sp.kameras.length === 2) { const g = sp.fahrzeuge[1].mesh; if (g) { const p = new THREE.Vector3(); g.getWorldPosition(p); _t.add(p).multiplyScalar(0.5); } } }
     else _t.set(0, 0, 0);
     _t.x = Math.round(_t.x); _t.y = 0; _t.z = Math.round(_t.z);
     s.target.position.copy(_t);
@@ -323,6 +323,8 @@
     return zeichnen.apply(this, arguments);
   };
 
+  G.bildRoh = R.Spiel.prototype.zeichnen;      // Bildweg ohne die Anzeigen der einzelnen Spiele (zeitlupe.js)
+
   const vorwaermen = R.Spiel.prototype._vorwaermen;
   R.Spiel.prototype._vorwaermen = function () {
     try { anwenden(this); } catch (e) { try { console.warn('Grafik G1:', e); } catch (e2) { /* egal */ } }
@@ -340,7 +342,7 @@
 
   // ---------- Menü: kleiner Knopf neben „Ton“ ----------
   const M = R.Menue.prototype, mZeichnen = M.zeichnen;
-  const knopfText = () => '✨ Grafik: ' + NAMEN[G.stufe];
+  const knopfText = () => '✨ Grafik: ' + (G.auto && G.auto.an ? 'Auto (' + NAMEN[G.stufe] + ')' : NAMEN[G.stufe]);
   // FIX2: zusätzlich großer gelber Knopf in der Fußleiste (in JEDEM Menü-Schritt sichtbar) und Knopf in der Pause (Esc).
   const TITEL = 'Normal = wie bisher · Schön = Lack-Spiegelung, weiche Schatten · Ultra = zusätzlich Klarlack und Glühen (braucht eine schnelle Grafikkarte)';
   function stil() {
