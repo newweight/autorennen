@@ -132,7 +132,7 @@
   /** Knalle, Puffer und Shader-Uhr. */
   function feuerBild(K, t, laut) {
     const sp = R.spiel;
-    while (K.plan.length && K.plan[0] <= t) { K.plan.shift(); if (t - K.knall > 0.16 && laut) { K.knall = t; try { const o = R.Audio; if (o && o._bereit && o._bereit()) o._stoss(0.5, 0.16, 'lowpass', 520, 70, 0.7); } catch (e) { /* nur Ton */ } } }
+    while (K.plan.length && K.plan[0] <= t) { K.plan.shift(); if (t - K.knall > 0.16 && laut) { K.knall = t; try { const o = R.Audio; if (o && o._bereit && o._bereit() && !(R.Klang && R.Klang.spiel('feuer' + (Math.random() * 2 | 0), { laut: 0.24, rate: 0.8 + Math.random() * 0.4, pan: Math.random() * 1.4 - 0.7, lp: 4200, hall: 0.5 }))) o._stoss(0.5, 0.16, 'lowpass', 520, 70, 0.7); } catch (e) { /* nur Ton */ } } }
     if (K.neu) { K.neu = false; K.plan.sort((a, b) => a - b); ['position', 'aV', 'aC', 'aT'].forEach((n) => { K.geo.attributes[n].needsUpdate = true; }); }
     K.mat.uniforms.uT.value = t; if (sp && sp.renderer) K.mat.uniforms.uH.value = sp.renderer.domElement.height;
   }

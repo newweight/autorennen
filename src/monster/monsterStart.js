@@ -119,7 +119,7 @@
   const WOMIT = { lava: '🔥 In die Lava!', wasser: '🌊 Platsch!', stachel: '🕳️ In den Graben!' }, WODURCH = { feuer: '🔥 Heiß!', birne: '💫 Abrissbirne!', bombe: '☄️ Getroffen!', dino: '🦖🔥 Dino-Feuer!', rammen: '💥 Gerammt!' };
   /** Ereignisse der Gefahren: Ton, Kamera, Text. Liefert true, wenn hier alles erledigt ist. */
   function gefahrTon(sp, w, e, kam, krach) {
-    const ton = R.Audio, W = sp.monsterWelt, ich = !!kam, stoss = (...a) => { try { if (ton && ton._bereit && ton._bereit()) ton._stoss(...a); } catch (x) { /* nur Ton */ } }, name = (i) => M.fahrerName(sp, i);
+    const ton = R.Audio, W = sp.monsterWelt, ich = !!kam, stoss = (...a) => { try { if (ton && ton._bereit && ton._bereit()) { const d = a[0], K = R.Klang, z = 0.9 + Math.random() * 0.2; if (K && (a[2] === 'highpass' ? K.spiel('platsch', { laut: 0.9, rate: 0.75 * z, hall: 0.3 }) : d >= 0.95 && a[3] === 420 ? K.spiel('dino', { laut: 0.8, rate: 0.9 * z, hall: 0.4 }) : K.spiel(d > 1.05 ? 'explosion0' : d >= 0.8 ? 'explosion1' : 'feuer0', { laut: Math.min(1, a[1] * 1.1), rate: z * (d > 1.5 ? 0.7 : 1), hall: 0.35 }))) return; ton._stoss(...a); } } catch (x) { /* nur Ton */ } }, name = (i) => M.fahrerName(sp, i);
     switch (e.art) {
       case 'sturz': if (ich) { blase(e.nr, WOMIT[e.grube], 1); kam.wackeln(5); stoss(0.8, 0.5, e.grube === 'wasser' ? 'highpass' : 'lowpass', e.grube === 'wasser' ? 700 : 500, e.grube === 'wasser' ? 2400 : 80, 0.7); } W.jubel = Math.max(W.jubel, 1.2); return true;
       case 'schaden': if (ich) { rot(e.nr); if (WODURCH[e.von] && e.menge > 4) blase(e.nr, WODURCH[e.von] + ' −' + Math.round(e.menge) + ' Kraft', 1); if (e.menge > 8) { kam.wackeln(6); krach(6); } } return true;

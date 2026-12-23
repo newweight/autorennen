@@ -339,7 +339,7 @@
       k.filter2.type = 'lowpass'; k.filter2.frequency.value = 400; k.filter2.Q.value = 0.55;
       k.oscA.connect(k.gA); k.oscB.connect(k.gB); k.oscH.connect(k.gH);
       k.gA.connect(k.formant); k.gB.connect(k.formant); k.gH.connect(k.formant); k.oscS.connect(k.gS); k.gS.connect(k.formant);
-      k.formant.connect(k.filter); k.filter.connect(k.filter2); k.filter2.connect(k.out); k.out.connect(this._motorBus);
+      k.formant.connect(k.filter); k.filter.connect(k.filter2); k.filter2.connect(k.out); if (c.createStereoPanner) { k.pan = this._n(c.createStereoPanner()); k.pan.connect(this._motorBus); } k.out.connect(k.pan || this._motorBus);      // 23.12.: links/rechts (klang.js)
       k.ans.buffer = this._rausch; k.ans.loop = true; k.ansF.type = 'lowpass'; k.ansF.frequency.value = 700; k.ansF.Q.value = 0.5;
       k.ans.connect(k.ansF); k.ansF.connect(k.ansG); k.ansG.connect(k.out);
       // Nageln/Ticken: Rauschen, vom Puls (Zündfrequenz) zerhackt
@@ -357,7 +357,7 @@
       const z = Math.random() * 1.5;
       k.oscA.start(); k.oscB.start(); k.oscH.start(); k.oscK.start(); k.turb.start(); k.oscS.start();
       k.nz.start(0, z); k.rausch.start(0, z + 0.4); k.ans.start(0, z + 0.8);
-      k.zw = { nz: true, turb: true, gB: true, gH: true, gS: true, ans: true, rausch: true, bus: true };    // alle Zweige beim Bauen angeschlossen
+      k.zw = { nz: true, turb: true, gB: true, gH: true, gS: true, ans: true, rausch: true, bus: true, alt: true };    // alle Zweige beim Bauen angeschlossen
       k.rZaehl = 0; k.zeitFrei = 0;
       return { k, besitzer: null, profil: null };
     }
@@ -388,7 +388,7 @@
       }
       slot.besitzer = v; v.slot = slot; v.neu = true; v.dip = 0; v.ug = '';
       slot.k.zeitFrei++;                                  // laufende Abbau-Timer des Slots ungültig machen
-      this._zweig(slot.k, 'bus', slot.k.out, this._motorBus, true);
+      this._zweig(slot.k, 'bus', slot.k.out, slot.k.pan || this._motorBus, true);
       if (!v.spieler) this._kiAktiv++;
       return true;
     }
@@ -409,7 +409,7 @@
         // freier Slot: nach dem Ausblenden vom Bus trennen, damit er keine CPU braucht
         if (typeof setTimeout === 'function' && !this._offline) {
           const k = s.k, nr = ++k.zeitFrei;
-          setTimeout(() => { if (!s.besitzer && k.zeitFrei === nr) this._zweig(k, 'bus', k.out, this._motorBus, false); }, 400);
+          setTimeout(() => { if (!s.besitzer && k.zeitFrei === nr) this._zweig(k, 'bus', k.out, k.pan || this._motorBus, false); }, 400);
         }
       }
     }
@@ -518,6 +518,11 @@
       const lp = p.lp || NOTPROFIL.lp;
       const cutoff = (lp[0] + (lp[1] - lp[0]) * (0.7 * rpmN + 0.3 * v.gasG)) * dumpf * (1 - 0.3 * v.schubG);
       const det = p.det || p.beat;
+      // 23.12. (klang.js): echte Motor-Schleifen statt Generatoren; dann sind Generatoren, Nageln, Ansaugen und altes Untergrund-Rauschen abgeklemmt
+      const wk = this._wk || (this._wk = {}); wk.rpmT = rpmT; wk.rn = rpmN; wk.pegel = pegel / p.pegel; wk.dip = dipF; wk.nah = v.spieler ? 1 : 1 - v.abstand / this._hoerweite();
+      const probe = this._motorKlang ? this._motorKlang(v, k, p, d, wk, dt) : false;
+      if (probe) { this._zweig(k, 'alt', k.filter2, k.out, false); this._zweig(k, 'nz', k.nzAM, k.out, false); this._zweig(k, 'ans', k.ansG, k.out, false); k.warProbe = true; }
+      else if (k.warProbe) { k.warProbe = false; this._zweig(k, 'alt', k.filter2, k.out, true); sl.profil = null; }
       // Sub/Rumpel: Oktave(n) unter dem Grundton, immer ein ganzzahliges Vielfaches von f/2 (bleibt harmonisch), gefaltet in 40–80 Hz;
       // Fenster = 0 an den Oktavgrenzen → der Sprung beim Falten ist lautlos. Ab f/2 ≥ 80 Hz gibt es keinen Sub (dort trägt die Oktave darunter).
       let subHz = v.ls > 0 ? v.ls : 60, subW = 0;
@@ -553,7 +558,7 @@
       const ug = d.untergrund;
       let rausch = 0;
       if (ug === 'gras') rausch = 0.10; else if (ug === 'sand') rausch = 0.13; else if (ug === 'rand') rausch = 0.03;
-      rausch *= Math.min(1, tempo / 12) * Math.min(1, pegel);
+      rausch *= Math.min(1, tempo / 12) * Math.min(1, pegel); if (probe && v.spieler) rausch = 0;
       if (rausch > 0.0005) { k.rZaehl = 0; this._zweig(k, 'rausch', k.rGain, k.out, true); }
       else if (k.zw.rausch && (k.rZaehl += dt) > 1) this._zweig(k, 'rausch', k.rGain, k.out, false);
 

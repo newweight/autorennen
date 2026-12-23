@@ -41,6 +41,7 @@
   L.wasser = () => an[0] || an[1] || tipp[0];
   function hupTon(id, laut) {
     const h = { 'lkw-kipper': 1, 'lkw-koffer': 1.19, 'lkw-tank': 1.12, 'lkw-holz': 0.94, 'lkw-sattel': 0.84 }[id] || 1;
+    if (R.Klang && R.Klang.hupe('lkw', { laut: 1.25 * laut, rate: h, hall: 0.45, lp: 900 + 11000 * laut })) return;
     ton((A) => { [[146, 0.3], [185, 0.26], [220, 0.22]].forEach(([q, g]) => { A._ton(q * h * 0.96, q * h, 0.85, 'sawtooth', g * 0.55 * laut, 0); A._ton(q * h * 1.004, q * h * 1.004, 0.85, 'square', g * 0.16 * laut, 0.01); }); });
   }
   function hupen(i) {
@@ -69,8 +70,8 @@
     this.fahrzeuge.forEach((f, i) => { const k = f.vehicle.lkw; if (!k) return; const b = (f.vehicle.letzteSteuerung.bremse || 0) > 0.3;
       if (i < this.kameras.length) {
         if (k.ereignis === 'heiss') this._meldung(i, '🔥 Bremsen heiß! Wasser: ' + (this.kameras.length > 1 && i === 1 ? 'E' : 'Leertaste'), 1900); else if (k.ereignis === 'kippt') { this._meldung(i, '⚠️ Zu schnell! Er kippt!', 1200); ton((A) => A._stoss(0.5, 0.3, 'bandpass', 900, 300, 3)); }
-        if (k._b && !b && f.vehicle.vLaengs > 1) ton((A) => A._stoss(0.42, 0.16, 'highpass', 5200, 2400, 0.7));      // Druckluft zischt
-        if (k.spritzt && !k._sp) ton((A) => A._stoss(0.9, 0.2, 'highpass', 3000, 5200, 0.6)); }
+        if (k._b && !b && f.vehicle.vLaengs > 1) ton((A) => { if (!R.Klang || !R.Klang.spiel('druckluft', { laut: 0.3, rate: 0.9 + Math.random() * 0.2 })) A._stoss(0.42, 0.16, 'highpass', 5200, 2400, 0.7); });      // Druckluft zischt
+        if (k.spritzt && !k._sp) ton((A) => { if (!R.Klang || !R.Klang.spiel('druckluft', { laut: 0.35, rate: 0.65 })) A._stoss(0.9, 0.2, 'highpass', 3000, 5200, 0.6); }); }
       k._b = b; k._sp = k.spritzt; k.ereignis = null; });
   });
 

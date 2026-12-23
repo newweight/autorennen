@@ -305,6 +305,7 @@
   if (Ton && !Ton.zTier) {
     Ton.zTier = function (art) {
       if (!this._bereit()) return;
+      if (R.Klang && ['hund', 'katze', 'hase', 'papagei'].includes(art) && R.Klang.spiel(art, { laut: 0.32, rate: 0.95 + Math.random() * 0.12 })) return;      // 23.12.
       if (art === 'hund') { this._ton(420, 260, 0.1, 'sawtooth', 0.06, 0); this._ton(430, 250, 0.1, 'sawtooth', 0.05, 0.14); }
       else if (art === 'katze') { this._ton(620, 880, 0.14, 'sine', 0.07, 0); this._ton(880, 520, 0.28, 'sine', 0.06, 0.12); }
       else if (art === 'hase') { this._ton(900, 1300, 0.05, 'triangle', 0.05, 0); this._ton(1000, 1400, 0.05, 'triangle', 0.04, 0.08); }

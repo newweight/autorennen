@@ -1033,6 +1033,7 @@
     _sirene(an, laut) {
       const A = R.Audio;
       if (!A || !A._ctx || !A._effekte || !A._gain || !A._n) return;
+      if (R.Klang && R.Klang.krankenwagen(an, klemme(laut === undefined ? 1 : +laut, 0, 1))) { if (this._sireneW) { try { this._sireneW.gain.gain.setTargetAtTime(0, A._ctx.currentTime, 0.05); this._sireneW.quellen.forEach((q) => q.stop(A._ctx.currentTime + 0.4)); } catch (err) { /* egal */ } this._sireneW = null; } return; }      // 23.12.: Martinshorn
       const ctx = A._ctx, t = ctx.currentTime, s = klemme(laut === undefined ? 1 : +laut, 0, 1);
       let w = this._sireneW;
       try {
@@ -1064,6 +1065,7 @@
     _hupe(laut) {
       const A = R.Audio;
       if (!A || !A._ton || !A._bereit || !A._bereit()) return;
+      if (R.Klang && R.Klang.hupe('auto', { laut: 0.8 * laut, lp: 1200 + 8000 * laut })) { R.Klang.hupe('auto', { laut: 0.8 * laut, ab: 0.5, rate: 0.995, lp: 1200 + 8000 * laut }); return; }
       try {
         A._ton(420, 420, 0.22, 'square', 0.07 * laut, 0); A._ton(520, 520, 0.22, 'square', 0.06 * laut, 0);
         A._ton(420, 420, 0.3, 'square', 0.07 * laut, 0.3); A._ton(520, 520, 0.3, 'square', 0.06 * laut, 0.3);

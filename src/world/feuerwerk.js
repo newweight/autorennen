@@ -207,6 +207,9 @@
       const A = R.Audio, l = this.c.lautstaerke;
       if (!A || !A._bereit || !A._bereit() || !A._effekte) return;
       try {
+        if (R.Klang && art !== 'fontaene') {      // 23.12.: richtige Raketen und Kracher
+          const p = Math.random() * 1.4 - 0.7; if (art === 'zisch' ? R.Klang.spiel('rakete', { laut: 0.16 * l, rate: 0.85 + Math.random() * 0.4, pan: p }) : R.Klang.spiel('feuer' + (this.knallZaehler++ % 2), { laut: (0.24 + Math.random() * 0.14) * l, rate: 0.85 + Math.random() * 0.4, pan: p, lp: 5200, hall: 0.35 })) return;
+        }
         if (art === 'zisch') A._stoss(0.9, 0.05 * l, 'bandpass', 700, 3200, 2, 0);
         else if (art === 'fontaene') A._stoss(2.6, 0.035 * l, 'bandpass', 2600, 1500, 1.4, 0);
         else {

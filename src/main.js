@@ -1156,6 +1156,7 @@
       if (stumm !== this._tonStumm) { this._tonStumm = stumm; A.motorStumm(stumm); }
       if (this.polizei) this.polizei.ton(stumm);   // Runde 5b: Sirene (Pause/Menü: aus)
       if (R.Publikum) R.Publikum.aktualisieren(this, dt, stumm || !r);   // 15.10. (v25): Publikum an den Tribünen (audio/publikum.js; Jubel steuert auch die Zuschauer-Animation)
+      if (R.Klang) R.Klang.bild(this, dt, stumm || !r);   // 23.12.: Reifen, Wind, Umgebung, Tiere, Stadion (audio/klang.js)
       if (this.verkehr) this.verkehr.ton(stumm);   // 15.10. (v25): Sirene Krankenwagen, Hupe Geisterfahrer
       if (!r || stumm) return;
       const z = r.countdownZahl;
@@ -1177,7 +1178,11 @@
           if (v._anBande && v.tempo > 2) A.bande(Math.min(1, v.tempo / 25));
         }
         d.tempo = v.tempo; d.vMax = v.daten.vMax; d.gas = v.letzteSteuerung ? v.letzteSteuerung.gas : 0;
-        d.untergrund = v.untergrund; d.abstand = ab; d.dt = dt;
+        d.untergrund = v.untergrund; d.abstand = ab; d.dt = dt; d.pan = 0; d.doppler = 1;
+        if (R.Klang && !f.istSpieler && ab < 70) {      // 23.12.: Richtung und Vorbeifahr-Tonhöhe (klang.js)
+          const o = R.Klang.ort(v.x, v.z), w = o.v; d.pan = o.pan;
+          if (w && o.d > 1) { const a = v.weltTempo ? v.weltTempo() : null, sx = -Math.sin(v.heading) * v.vLaengs + Math.sin(w.heading) * w.vLaengs, sz = -Math.cos(v.heading) * v.vLaengs + Math.cos(w.heading) * w.vLaengs, rad = ((v.x - w.x) * sx + (v.z - w.z) * sz) / o.d; void a; d.doppler = 340 / (340 + Math.max(-80, Math.min(80, rad))); }
+        }
         A.motorUpdate(i, d);
       }
       A.bremsen(bremst);
@@ -1602,7 +1607,7 @@
         const f = this.fahrzeuge[ps[k].nr];
         if (!f || !f.istSpieler) continue;
         if (ps[k].typ === 'baum') {
-          if (R.Audio) R.Audio.kollision(Math.min(12, ps[k].staerke));
+          if (R.Audio) R.Audio.kollision(Math.min(12, ps[k].staerke), 'baum');
           this.kameras.forEach((kam) => { if (kam.ziel === f.vehicle) kam.wackeln(Math.min(8, Math.max(3, ps[k].staerke))); });
           this._meldung(ps[k].nr, 'Bumm! 🌳', 900);
         }
@@ -1651,7 +1656,7 @@
         for (let k = 0; k < ds.length; k++) {
           const f = this.fahrzeuge[ds[k].nr];
           if (!f || !f.istSpieler) continue;
-          if (R.Audio) R.Audio.kollision(Math.min(12, ds[k].staerke));
+          if (R.Audio) R.Audio.kollision(Math.min(12, ds[k].staerke), /ball|stroh|reh|baer|dino/.test(ds[k].typ) ? 'weich' : ds[k].typ === 'fels' ? undefined : 'wasser');
           this.kameras.forEach((kam) => { if (kam.ziel === f.vehicle) kam.wackeln(Math.min(8, Math.max(4, ds[k].staerke))); });
           // Runde 5b: Dino (Dino-Strecke) und Felsbrocken (Strohballen mit Felsoptik)
           const T = { ball: 'Bumm! ⚽', stroh: 'Stroh! 🌾', dino: 'Dino! 🦕', fels: 'Steinschlag! 🪨', reh: 'Reh! 🦌', baer: 'Bär! 🐻' };
@@ -1667,7 +1672,7 @@
         for (let k = 0; k < ts.length; k++) {
           const f = this.fahrzeuge[ts[k].nr];
           if (!f || !f.istSpieler) continue;
-          if (R.Audio) R.Audio.kollision(Math.min(6, ts[k].staerke));
+          if (R.Audio) { R.Audio.kollision(Math.min(6, ts[k].staerke), 'weich'); if (R.Klang && ts[k].art !== 'reh' && ts[k].art !== 'baer') R.Klang.tier(ts[k].art); };
           this.kameras.forEach((kam) => { if (kam.ziel === f.vehicle) kam.wackeln(Math.min(4, Math.max(2, ts[k].staerke))); });
           this._meldung(ts[k].nr, ts[k].emoji, 1000);
           if (ts[k].art === 'reh' && R.Audio && R.Audio.rehRuf) R.Audio.rehRuf(1);
@@ -1816,7 +1821,7 @@
         if (f.istSpieler) {
           const w = (R.config.stunt && R.config.stunt.schanze && R.config.stunt.schanze.kameraWackeln) || 2.5;
           this.kameras.forEach((k) => { if (k.ziel === f.vehicle) k.wackeln(w); });
-          if (R.Audio) R.Audio.kollision(Math.min(6, 2 + f.flug.landeStaerke / 2));
+          if (R.Audio) R.Audio.kollision(Math.min(6, 2 + f.flug.landeStaerke / 2), 'landung');
         }
         if (e === 'landungSchraeg') this._meldung(i, 'Rumms! 😬', 1000);
       }

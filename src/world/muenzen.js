@@ -317,6 +317,7 @@
     ton() {
       const A = R.Audio;
       if (!A || !A._bereit || !A._bereit() || !A._ton) return;
+      if (R.Klang && R.Klang.spiel('muenze', { laut: 0.3, rate: 0.97 + Math.random() * 0.07 })) return;
       A._ton(988, 988, 0.07, 'square', 0.14, 0);
       A._ton(1319, 1319, 0.2, 'square', 0.14, 0.06);
     }

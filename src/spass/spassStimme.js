@@ -92,6 +92,11 @@
 
   /** Eingebaute Klänge: Hupe = zwei Töne („Tüt-tüt“), Jubel = steigende Töne + Klatschen. */
   function standard(art) {
+    // 23.12.: richtige Hupe je Spiel bzw. Zuschauer-Jubel aus der Klangwelt (audio/klang.js)
+    if (R.Klang && R.Audio && R.Audio._bereit && R.Audio._bereit()) {
+      if (art === 'hupe') { const a = window.MONSTER ? 'monster' : window.LKW ? 'lkw' : window.MOTORRAD ? 'moto' : 'auto'; if (R.Klang.hupe(a)) { if (a === 'auto' || a === 'moto') R.Klang.hupe(a, { ab: a === 'auto' ? 0.52 : 0.42 }); return true; } }
+      else if (R.Klang.spiel('jubelstoss', { laut: 0.5, hall: 0.25 })) return true;
+    }
     const c = S.audio();
     if (!c) return false;
     const t0 = c.currentTime + 0.01;

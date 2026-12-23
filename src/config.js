@@ -821,6 +821,7 @@ Rennspiel.config = {
   // --- 14.10. (v21): Motorsound je Auto (src/audio/motorProfile.js, src/audio/engine.js) ---
   // Jedes Auto klingt nach seinem Motor (Zylinderzahl, Diesel/Benziner, Turbo, Gänge). Die Daten stehen mit Quellen in motorProfile.js.
   sound: {
+    klang: 'neu',             // 23.12.: 'neu' = Klangwelt mit Aufnahmen aus dem Klangbaukasten (audio/klang.js), 'alt' = einfache Töne wie früher
     motor: {
       lautstaerke: 1,       // Motor-Gesamtlautstärke relativ (0.5 = halb so laut; die Master-Lautstärke/Aus im Menü bleibt)
       maxKi: 2,             // so viele Computer-Motoren gleichzeitig hörbar (spart CPU; Spieler sind immer hörbar)

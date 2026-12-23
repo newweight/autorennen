@@ -46,13 +46,16 @@
     const s1 = quelle(A._rausch), b1 = filter('bandpass', 760, 0.7), l1 = filter('lowpass', 2300, 0.5), gG = g(0.55), mod1 = g(0.75);
     s1.connect(b1); b1.connect(l1); l1.connect(gG); gG.connect(mod1); mod1.connect(mix);
     const lf1 = lfo(0.35, 0.25); lf1.g.connect(mod1.gain);
+    // 23.12. (klang.js): echte Menschenmenge statt Rauschen – Stimmengewirr und Jubel aus vielen einzelnen Sprechern
+    const Kl = R.Klang && !A._offline ? R.Klang : null, mb = Kl && Kl.hole('menge'), jb = Kl && Kl.hole('jubel'), echt = !!(mb && jb);
+    if (echt) { s1.disconnect(); b1.disconnect(); const q = quelle(mb); q.playbackRate.value = 0.94 + Math.random() * 0.12; q.connect(gG); }
     // 2) Murmeln: schmaleres Rauschen, Silben-Takt ~4,7 Hz (Stimmengewirr)
     const s2 = quelle(A._rausch), b2 = filter('bandpass', 1250, 2.2), gM = g(0.5), mod2 = g(0.5);
-    s2.connect(b2); b2.connect(gM); gM.connect(mod2); mod2.connect(mix);
+    if (!echt) s2.connect(b2); b2.connect(gM); gM.connect(mod2); mod2.connect(mix);
     const lf2 = lfo(4.7, 0.5); lf2.g.connect(mod2.gain);
     // 3) Jubel-Rauschen: hell und breit
     const s3 = quelle(A._rausch), b3 = filter('bandpass', 1500, 0.55), l3 = filter('lowpass', 5200, 0.6), gJ = g(0);
-    s3.connect(b3); b3.connect(l3); l3.connect(gJ); gJ.connect(mix);
+    if (echt) { const q = quelle(jb); q.playbackRate.value = 0.94 + Math.random() * 0.12; q.connect(gJ); } else { s3.connect(b3); b3.connect(l3); l3.connect(gJ); } gJ.connect(mix);
     // 4) „Ohhh/Aahh“: zwei verstimmte Sägezähne durch drei Formanten, Vibrato 5 Hz
     const o1 = n(c.createOscillator()), o2 = n(c.createOscillator()), osz = g(0.5);
     o1.type = 'sawtooth'; o2.type = 'sawtooth'; o1.frequency.value = 190; o2.frequency.value = 190; o2.detune.value = 22;
@@ -60,11 +63,11 @@
     const vib = lfo(5.2, 3.5); vib.g.connect(o1.frequency); vib.g.connect(o2.frequency);
     const gO = g(0);
     [[640, 6, 1], [1090, 8, 0.55], [2500, 10, 0.18]].forEach(([f, q, v]) => { const fl = filter('bandpass', f, q), gf = g(v * 2.2); osz.connect(fl); fl.connect(gf); gf.connect(gO); });
-    gO.connect(mix);
+    if (!echt) gO.connect(mix);
 
     return {
       nr: -1, mix, tief, bus, pan, ausgang, gG, gM, gJ, gO, o1, o2, verbunden: false, laut: 0, panWert: 0, tiefHz: 5000,
-      jubel: 0, jubelEnde: 0, jubelStart: 0, leerSeit: 0, klatschCd: 0,
+      jubel: 0, jubelEnde: 0, jubelStart: 0, leerSeit: 0, klatschCd: 0, echt,
     };
   };
 
@@ -104,6 +107,7 @@
         } catch (e) { /* egal */ }
       });
     }
+    if (v.echt) { if (staerke >= 0.4) R.Klang.spiel('jubelstoss', { laut: 0.55 * staerke * v.laut, pan: v.panWert, rate: 0.94 + Math.random() * 0.13, lp: v.tiefHz * 1.4, hall: 0.2 }); if (staerke > 0.6 && Math.random() < 0.4) R.Klang.spiel('troete', { laut: 0.14 * v.laut, pan: v.panWert, ab: 0.4 + Math.random(), rate: 0.9 + Math.random() * 0.3, hall: 0.4 }); return; }
     // Klatsch-Salve (über die ganze Dauer, anfangs dichter)
     const nK = Math.round(6 + 16 * staerke);
     for (let k = 0; k < nK; k++) {
@@ -262,7 +266,7 @@
     waehl.forEach((h) => {
       if (h.v) return;
       let v = this._stimmen.find((s) => !belegt.has(s) && s.nr < 0);
-      if (!v && this._stimmen.length < k) { v = this._stimmeBauen(); this._stimmen.push(v); }
+      if (!v && this._stimmen.length < k && !(R.Klang && R.Klang.hole && R.Klang.rechnet && R.Klang.rechnet('menge', 'jubel'))) { v = this._stimmeBauen(); this._stimmen.push(v); }
       if (!v) v = this._stimmen.find((s) => !belegt.has(s));
       if (!v) return;
       v.nr = h.i; v.jubel = 0; v.jubelEnde = 0; v.leerSeit = 0; h.v = v; belegt.add(v);
