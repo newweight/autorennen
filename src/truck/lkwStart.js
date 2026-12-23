@@ -18,6 +18,7 @@
     heil(this.spiel && this.spiel.einstellungen); const r = zeichnen.apply(this, arguments);
     try {
       ['schaden', 'geister', 'krankenwagen', 'abschleppwagen'].forEach((z) => this.wurzel.querySelectorAll('[data-a^="wert:' + z + ':"]').forEach((el) => { const q = el.closest('.zeile'); if (q) q.style.display = 'none'; }));
+      { const q = this.wurzel.querySelector('.pille.welt'), z = q && q.closest('.m-welt'); if (z) z.style.display = 'none'; }      // beim LKW gibt es nur eine Welt
       this.wurzel.querySelectorAll('[data-a^="wert:rennautos:"], [data-a^="fokus:"]').forEach((el) => { if (/^wert/.test(el.dataset.a) || /Nur Rennautos/.test(el.textContent) && !el.classList.contains('zeile')) el.style.display = 'none'; });
       const w = document.createTreeWalker(this.wurzel, NodeFilter.SHOW_TEXT, null); for (let n = w.nextNode(); n; n = w.nextNode()) { const t = n.nodeValue.trim(); if (TEXTE[t]) n.nodeValue = n.nodeValue.replace(t, TEXTE[t]); else if (/🏎️?/.test(t)) n.nodeValue = n.nodeValue.replace(/🏎️?/g, '🚚'); }
       // „Los geht's“ bleibt immer sichtbar: unter den (scrollbaren) Einstellungen statt darin

@@ -147,7 +147,10 @@
     "src/render/innenDaten.js",
     "src/render/innenBau.js",
     "src/render/innenAnzeige.js",
-    "src/render/innenraum.js"
+    "src/render/innenraum.js",
+    "src/ui/anleitung/strecken.js",
+    "src/ui/anleitung/texte.js",
+    "src/ui/anleitung/anleitung.js"
    ]
   },
   "motorrad": {
@@ -319,7 +322,10 @@
     "src/render/innenDaten.js",
     "src/render/innenBau.js",
     "src/render/innenAnzeige.js",
-    "src/render/innenraum.js"
+    "src/render/innenraum.js",
+    "src/ui/anleitung/strecken.js",
+    "src/ui/anleitung/texte.js",
+    "src/ui/anleitung/anleitung.js"
    ]
   },
   "monster": {
@@ -439,7 +445,10 @@
     "src/render/innenDaten.js",
     "src/render/innenBau.js",
     "src/render/innenAnzeige.js",
-    "src/render/innenraum.js"
+    "src/render/innenraum.js",
+    "src/ui/anleitung/strecken.js",
+    "src/ui/anleitung/texte.js",
+    "src/ui/anleitung/anleitung.js"
    ]
   },
   "lkw": {
@@ -543,7 +552,10 @@
     "src/render/innenDaten.js",
     "src/render/innenBau.js",
     "src/render/innenAnzeige.js",
-    "src/render/innenraum.js"
+    "src/render/innenraum.js",
+    "src/ui/anleitung/strecken.js",
+    "src/ui/anleitung/texte.js",
+    "src/ui/anleitung/anleitung.js"
    ],
    "tests": {"node": ["test_lkw.js", "test_lkw_netz.js", "test_lkw_frei.js", "test_modi.js"]}
   },
