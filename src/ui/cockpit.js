@@ -57,6 +57,14 @@
     return { rpm, gang: v < -0.5 ? -1 : g + 1, gaenge: u.length, leerlauf: m.leerlauf, rot: m.rot, begr: m.begr, skala: m.skala, anteil: rpm / m.rot };
   };
 
+  /** 23.12.: Getriebe für den Motorton (gleiche Schaltpunkte wie die Nadel; zurückgeschaltet wird erst 7 % langsamer, damit nichts flattert). Schreibt in o. */
+  K.fuerTon = function (auto, v, vMax, o) {
+    const m = K.motor(auto), u = m.uebers, je = 0.92 / (vMax > 1 ? vMax : 60), a = Math.abs(v || 0); let g = 0, r = 0;
+    while (g < u.length - 1 && je * u[g] * a > m.schalt) g++;
+    while (r < u.length - 1 && je * u[r] * a * 1.07 > m.schalt) r++;
+    o.gang = g; o.gangRunter = r; o.uebers = u; o.je = je; return o;
+  };
+
   K.drehzahl = function (auto, v, vMax) { return K.getriebe(auto, v, vMax).rpm; };
 
   K.stilFuer = function (id) { const c = R.config.cockpit; return (c && c.stile && c.stile[autoId(id)]) || 'standard'; };

@@ -29,7 +29,7 @@
   // Klang: tiefer V8, auf Basis des Lkw-Profils
   if (R.MotorProfile && R.MotorProfile.profile) {
     const P = R.MotorProfile.profile, b = P['amg-gt'] || P['bmw-m4'] || P.abschleppwagen || P.passat;
-    TRUCKS.forEach((t, i) => { P[t.id] = Object.assign({}, b, { id: t.id, name: 'Monstertruck ' + t.name, leerlauf: 700, rpmMax: 5600, rpmVmax: 5000, startRpm: 2600 + i * 100, hoch: 3000, hochVoll: 5000, runter: 1500, halb: 0.75, sub: 0.7, knallen: 0.6, lp: [300, 1500 + i * 80] }); });
+    TRUCKS.forEach((t, i) => { P[t.id] = Object.assign({}, b, { id: t.id, name: 'Monstertruck ' + t.name, leerlauf: 700, rpmMax: 5600, rpmVmax: 5000, startRpm: 2600 + i * 100, hoch: 3000, hochVoll: 5000, runter: 1500, halb: 0.75, sub: 0.7, knallen: 0.6, lp: [300, 1500 + i * 80], hubraum: 7200 + (i * 1300) % 3900, ansaug: 0.5 + (i % 3) * 0.25, pfeif: i % 2 ? 1 : 0 /* Kompressor singt */, leerlauf: 620 + (i * 70) % 260, rpmMax: 5000 + (i * 450) % 1500, k: [{ hz: 150, hell: 1500, db: 9 }, { hz: 420, hell: 2300, db: 7 }, { hz: 260, hell: 1800, db: 8 }, { hz: 560, hell: 2600, db: 8, q: 1.8 }, { hz: 200, hell: 2100, db: 7 }][i % 5] }); });
   }
 
   // ---------- Geometrie-Sammler ----------

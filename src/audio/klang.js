@@ -11,6 +11,7 @@
   const R = window.Rennspiel; if (!R || !R.AudioKlasse || !R.KlangDsp) return;
   const T = R.AudioKlasse.prototype, A0 = {}, kl = (x, a, b) => (x < a ? a : x > b ? b : x), za = Math.random, dB = (n) => { try { return R.config && R.config.sound && R.config.sound.klang === 'alt'; } catch (e) { return false; } };
   const K = R.Klang = { puffer: {}, motoren: {}, dran: {}, warte: [], loops: {}, zahl: 0, ort };
+  const MOTO = window.MOTORRAD === true, LKW = window.LKW === true, MON = window.MONSTER === true;
   const MAX = 40;      // so viele Einmal-Klänge gleichzeitig
   let A = null, C = null, dsp = null, arb = null, hall = null, hallE = null, hallM = null, lauf = false;
 
@@ -30,8 +31,8 @@
   K.hole = hole; K.da = (n) => !!hole(n);
   /** Motoren mit gleichen Klangdaten teilen sich die Schleifen (Motorrad-Farben, Polizei = Passat …). */
   const FELDER = ['zyl', 'leerlauf', 'rpmMax', 'hubraum', 'klopf', 'knallen', 'ansaug', 'pfeif'], schl = new WeakMap();
-  function motorId(p) { let s = schl.get(p); if (!s) { s = FELDER.map((f) => p[f] || 0).join('/') + '/' + (p.bauart || '') + '/' + (p.lp ? p.lp[1] : 0) + '/' + p.formant.hz + '/' + p.formant.db; schl.set(p, s); } return s; }
-  const motorHolen = (p) => { if (aus()) return null; const s = motorId(p), m = K.motoren[s]; if (!m) auftrag('m', s, { id: s, zyl: p.zyl, leerlauf: p.leerlauf, rpmMax: p.rpmMax, hubraum: p.hubraum, klopf: p.klopf, knallen: p.knallen, ansaug: p.ansaug, pfeif: p.pfeif, bauart: p.bauart, lp: p.lp, formant: p.formant }); return m || null; };
+  function motorId(p) { let s = schl.get(p); if (!s) { s = FELDER.map((f) => p[f] || 0).join('/') + '/' + (p.bauart || '') + '/' + (p.lp ? p.lp[1] : 0) + '/' + (p.k ? JSON.stringify(p.k) : '') + '/' + p.formant.hz + '/' + p.formant.db; schl.set(p, s); } return s; }
+  const motorHolen = (p) => { if (aus()) return null; const s = motorId(p), m = K.motoren[s]; if (!m) auftrag('m', s, { id: s, zyl: p.zyl, leerlauf: p.leerlauf, rpmMax: p.rpmMax, hubraum: p.hubraum, klopf: p.klopf, knallen: p.knallen, ansaug: p.ansaug, pfeif: p.pfeif, bauart: p.bauart, lp: p.k && p.k.hell ? [300, p.k.hell] : p.lp, formant: { hz: (p.k && p.k.hz) || p.formant.hz, db: (p.k && p.k.db) || p.formant.db, q: (p.k && p.k.q) || p.formant.q }, versatz: p.k && p.k.versatz, takt2: p.k && p.k.takt2 }); return m || null; };
   K.fertig = function (profile) { K.sofort = true; VOR.concat(profile && profile.klaenge || []).forEach((n) => { if (!K.puffer[n]) { K.dran['k' + n] = 0; auftrag('k', n); } }); (profile && profile.motoren || []).forEach((p) => { K.dran['m' + motorId(p)] = 0; motorHolen(p); }); };
 
   // ------------------------------------------------------------------ Aufbau: Hall, sauberer Master
@@ -85,14 +86,15 @@
     const P = k.probe, t = this._jetzt(), dopp = d.doppler || 1, zit = 1 + (w.rn < 0.12 ? 0.012 : 0.003) * (Math.sin(t * 7.3 + v.stimmung * 50) + 0.7 * Math.sin(t * 17.9)), rpm = w.rpmT * v.stimmung * dopp * zit;
     if (Math.abs(rpm - P.rate) > P.rate * 0.0025) { P.rate = rpm; P.l.forEach((s) => s.q.playbackRate.setTargetAtTime(rpm / s.rpm, t, 0.022)); }
     const x = Math.log(kl(w.rpmT, 100, 20000)), S = P.stufen, g = kl(0.12 + 0.95 * v.gasG - 0.5 * v.schubG, 0, 1); if (Math.abs(x - P.x) > 0.012 || Math.abs(g - P.g) > 0.02) { P.x = x; P.g = g; const N = S.length, ga = voll ? Math.sin(g * Math.PI / 2) : 1, gs = Math.cos(g * Math.PI / 2); let i = 0; while (i < N - 2 && x > S[i + 1]) i++; const u = kl((x - S[i]) / (S[i + 1] - S[i]), 0, 1), je = voll ? 2 : 1; P.l.forEach((s, j) => { const h = j / je | 0, a = h === i ? Math.cos(u * Math.PI / 2) : h === i + 1 ? Math.sin(u * Math.PI / 2) : 0, z = a * (s.la ? ga : gs); if (Math.abs(z - s.w) > 0.004) { s.w = z; s.g.gain.setTargetAtTime(z, t, 0.03); } }); }
-    const laut = w.pegel * w.dip * (0.42 + 0.26 * w.rn + 0.5 * v.gasG * (0.45 + 0.55 * w.rn)) * (1 - 0.18 * v.schubG) * (voll ? 0.92 : 1.25); if (Math.abs(laut - (P.lt || 0)) > 0.004) { P.lt = laut; P.aus.gain.setTargetAtTime(laut, t, 0.035); }
+    const laut = w.pegel * w.dip * (0.42 + 0.26 * w.rn + 0.5 * v.gasG * (0.45 + 0.55 * w.rn)) * (1 - 0.18 * v.schubG) * (voll ? 0.92 : 1.25) * (p.klopf > 1 ? (LKW ? 0.78 : 0.66) : 1) * (0.86 + 0.26 * w.tempo);      // Diesel zurückhaltend; schneller = etwas kräftiger
+    if (Math.abs(laut - (P.lt || 0)) > 0.004) { P.lt = laut; P.aus.gain.setTargetAtTime(laut, t, 0.035); }
     const lp = voll ? 14000 : 900 + 11000 * w.nah * w.nah; if (Math.abs(lp - (P.lp || 14000)) > 120) { P.lp = lp; P.f.frequency.setTargetAtTime(lp, t, 0.06); } if (k.pan && d.pan !== undefined && Math.abs(d.pan - (k.panW || 0)) > 0.03) { k.panW = d.pan; k.pan.pan.setTargetAtTime(d.pan, t, 0.05); } void dt; return true;
   };
   alt('_slotLoesen', function (v) { if (v.slot && v.slot.k.probe) abbauen(v.slot.k); A0._slotLoesen.call(this, v); });
   alt('_gasWeg', function (p, v, rn, t) { if (this !== A || !K.da('knall0')) return A0._gasWeg.call(this, p, v, rn, t); const s = R.config && R.config.sound && R.config.sound.motor; if (t - (v.letztesKnallen || -9) < 1.1) return; v.letztesKnallen = t; if (p.knallen > 0 && !(s && s.knallen === false)) { let o = 0.05; const n = 2 + (za() * 3.4 * p.knallen | 0); for (let i = 0; i < n; i++) { K.spiel(wahl('knall', 3), { laut: 0.34 * p.knallen * (0.45 + za() * 0.55) * (0.6 + 0.4 * rn), rate: 0.8 + za() * 0.45, ab: o, hall: 0.15 }); o += 0.05 + za() * za() * 0.22; } } if (p.turbo > 0.3 && v.boost > 0.45 && !(s && s.turbo === false)) K.spiel('blowoff', { laut: 0.16 * p.turbo, rate: 0.9 + za() * 0.25, ab: 0.02 }); });
 
   // ------------------------------------------------------------------ Fahren: Reifen, Wind, Untergrund, Quietschen
-  const MOTO = window.MOTORRAD === true, LKW = window.LKW === true, MON = window.MONSTER === true, QU = MOTO ? 'quietschMoto' : LKW || MON ? 'quietschLkw' : 'quietsch';
+  const QU = MOTO ? 'quietschMoto' : LKW || MON ? 'quietschLkw' : 'quietsch';
   K.fahrt = function (nr, v, gebremst, dt, zwei) {
     const S = K.fz || (K.fz = {}), s = S[nr] || (S[nr] = { q: 0, luft: 0 }), t = v.tempo || 0, u = v.untergrund, m = zwei ? 0.7 : 1, pan = zwei ? (nr ? 0.35 : -0.35) : 0, th = K.thema, luftleer = th === 'mond', nass = K.nass || 0, boden = v.imFlug ? 0 : 1;
     const hart = u === 'strasse' || u === 'rand' || !u, sch = Math.abs(v.vQuer || 0), schlupf = boden && hart && t > 4 ? kl((sch - 2.2) / 5, 0, 1) : 0, br = boden && gebremst && hart && t > 9 ? kl(t / 30, 0.25, 0.8) : 0, z = Math.max(schlupf, br * (LKW ? 0.55 : 0.75)) * (1 - 0.75 * nass); s.q += (z - s.q) * Math.min(1, dt * (z > s.q ? 12 : 7));

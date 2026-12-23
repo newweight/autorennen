@@ -190,6 +190,11 @@
     lp: [1530, 2975], res: 1.3, sub: 0.178, ansaug: 0.4, det: 0.0035,
   };
 
+  // 23.12.: Charakter für die Klangwelt (klang.js/klangDsp.js): hz = Auspuff-Resonanz, hell = Höhen, db/q = Stärke/Schmalheit, versatz = ungleicher Zündabstand (V2), takt2 = Zweitakter
+  const KC = { passat: { hz: 330, hell: 1250 }, polizei: { hz: 330, hell: 1250 }, multivan: { hz: 240, hell: 1000 }, krankenwagen: { hz: 260, hell: 1100 }, abschleppwagen: { hz: 170, hell: 1000 }, 'porsche-911': { hz: 980, hell: 2300, db: 7 }, 'troc-cabrio': { hz: 860, hell: 1500, db: 3 },
+    'bmw-m4': { hz: 640, hell: 2700, db: 7, q: 1.8 }, 'amg-gt': { hz: 170, hell: 1700, db: 9 }, 'audi-rs6': { hz: 340, hell: 2300, db: 6, q: 1.6 }, 'mini-cooper': { hz: 720, hell: 1900, db: 6 }, formel: { hz: 1800, hell: 3100 } };
+  Object.keys(KC).forEach((id) => { P[id].k = KC[id]; });
+
   const STANDARD = P.passat;
 
   R.MotorProfile = {

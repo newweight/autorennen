@@ -77,7 +77,7 @@ window.Rennspiel = window.Rennspiel || {};
     const P = R.MotorProfile.profile, basis = P.crossmaschine || P['mini-cooper'] || P.passat;
     if (!basis) return [];
     const gaenge = (n, r1, rn) => { const a = [], q = Math.pow(rn / r1, 1 / (n - 1)); for (let i = 0; i < n; i++) a.push(r1 * Math.pow(q, i)); return a; };
-    const mach = (id, name, bauart, zyl, hubraum, ps, o) => Object.assign({}, basis, { id, name, bauart, zyl, hubraum, ps, knallen: 0 }, o);
+    const mach = (id, name, bauart, zyl, hubraum, ps, o) => Object.assign({}, basis, { id, name, bauart, zyl, hubraum, ps, knallen: 0 }, o, { k: { superbike: { hz: 1500, hell: 3400, db: 7, q: 1.8 }, chopper: { hz: 260, hell: 1500, db: 9, versatz: 0.125 }, roller: { hz: 1250, hell: 1500, db: 5, stufenlos: 1 }, quad: { hz: 480, hell: 1700, db: 6 } }[id] });
     P.superbike = mach('superbike', 'Superbike 1000 Vierzylinder', 'Vierzylinder-Reihenmotor', 4, 1000, 200, {
       leerlauf: 1300, rpmMax: 14000, rpmVmax: 12200, startRpm: 5600, hoch: 9000, hochVoll: 13000, runter: 5200, gaenge: gaenge(6, 3.3, 0.9), schaltZeit: 0.04,
       wave: { slope: 0.55, odd: 0.9, bump: [3, 2, 1] }, halb: 0.2, formant: { hz: 1500, db: 5, q: 1.6 }, cut0: 1300, cut1: 4200, cutGas: 2000, sub: 0.05, ansaug: 0.7, saege: 0.8, pegel: 0.95 });

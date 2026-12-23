@@ -1179,6 +1179,7 @@
         }
         d.tempo = v.tempo; d.vMax = v.daten.vMax; d.gas = v.letzteSteuerung ? v.letzteSteuerung.gas : 0;
         d.untergrund = v.untergrund; d.abstand = ab; d.dt = dt; d.pan = 0; d.doppler = 1;
+        d.tacho = R.cockpit && R.cockpit.fuerTon ? R.cockpit.fuerTon(f.auto, v.vLaengs, v.daten.vMax, d._tacho || (d._tacho = {})) : null;      // 23.12.: Ton schaltet wie der Tacho
         if (R.Klang && !f.istSpieler && ab < 70) {      // 23.12.: Richtung und Vorbeifahr-Tonhöhe (klang.js)
           const o = R.Klang.ort(v.x, v.z), w = o.v; d.pan = o.pan;
           if (w && o.d > 1) { const a = v.weltTempo ? v.weltTempo() : null, sx = -Math.sin(v.heading) * v.vLaengs + Math.sin(w.heading) * w.vLaengs, sz = -Math.cos(v.heading) * v.vLaengs + Math.cos(w.heading) * w.vLaengs, rad = ((v.x - w.x) * sx + (v.z - w.z) * sz) / o.d; void a; d.doppler = 340 / (340 + Math.max(-80, Math.min(80, rad))); }

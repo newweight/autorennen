@@ -34,7 +34,7 @@
     // ================================================================ Motoren
     function motor(p) {
       saat(text(p.id)); const Z = p.zyl, diesel = p.klopf > 1 ? kl(p.klopf / 4, 0.4, 1.2) : 0, wild = p.knallen || 0, einz = Z === 1, v8 = Z === 8, boxer = /boxer/i.test(p.bauart || ''), rohr2 = v8 || boxer || Z >= 10 || /V2|V-2|Zweizylinder/i.test(p.bauart || '');
-      const bank = v8 ? [0, 1, 0, 0, 1, 0, 1, 1] : null, gr = diesel ? 0.05 : einz ? 0.07 : v8 ? 0.045 : 0.03, amp = [], ver = []; for (let i = 0; i < Z; i++) { amp.push(1 + w() * (v8 ? 0.2 : einz ? 0 : Z === 3 ? 0.16 : 0.09)); ver.push(Z === 2 && i ? 0.07 : w() * (v8 ? 0.006 : 0.0025)); }
+      const bank = v8 ? [0, 1, 0, 0, 1, 0, 1, 1] : null, gr = diesel ? 0.05 : einz ? 0.07 : v8 ? 0.045 : 0.03, amp = [], ver = []; for (let i = 0; i < Z; i++) { amp.push(1 + w() * (v8 ? 0.2 : einz ? 0 : Z === 3 ? 0.16 : 0.09)); ver.push(Z === 2 && i ? (p.versatz === undefined || p.versatz === null ? 0.07 : p.versatz) : w() * (v8 ? 0.006 : 0.0025)); }
       const N = 6, stufen = []; for (let i = 0; i < N; i++) stufen.push(p.leerlauf * Math.pow(p.rpmMax * 1.01 / p.leerlauf, i / (N - 1)));
       const hell = p.lp ? p.lp[1] : 2000, laenge = [2.9 + (p.hubraum || 2000) / 4000, 3.35 + (p.hubraum || 2000) / 4200];
       const eine = (rpm0, last) => {
@@ -51,9 +51,10 @@
         const out = new Float32Array(L); B.forEach((x, b) => { if (b && !rohr2) return; for (const [len, g, da] of [[0.62 + b * 0.09, 0.34, 0.55], [laenge[b], diesel ? 0.36 : 0.5, 0.38]]) { const D = Math.round(2 * len / 460 * SR), buf = new Float32Array(D); let l = 0, k = 0, q = 0; const e = Float32Array.from(x); for (let u = 0; u < 2; u++) for (let i = 0; i < L; i++) { l += da * (buf[k] - l); const y = e[i] - g * l; buf[k] = y; k = k + 1 === D ? 0 : k + 1; x[i] = y; } void q; } for (let i = 0; i < L; i++) out[i] += x[i] * (b ? 0.86 : 1); });
         const auf = (last ? 1 : 0.6) * (0.75 + 0.5 * rn), co = kl(hell * 1.9 * auf, 700, 9500);
         fil(out, 'pk', p.formant.hz, Math.max(0.8, p.formant.q * 0.8), p.formant.db * 0.9, 2); fil(out, 'pk', p.formant.hz * 2.7, 1.3, wild ? 5 : 2.5, 2); fil(out, 'lp', co, 0.6, 0, 2); fil(out, 'hp', 34, 0.7, 0, 2); { const K = SR / (T2 * (diesel ? 520 : 430)), q = Float32Array.from(out); for (let i = 0; i < L; i++) out[i] = q[i] + (q[i] - q[(i || L) - 1]) * K * 0.6; } fil(out, 'pk', 760, 0.6, 7, 2); fil(out, 'lp', kl(co * 1.25, 1500, 7000), 0.6, 0, 2); rms(out, 0.24, 9);      // Mündung strahlt Höhen stärker ab
+        if (p.takt2) { fil(out, 'pk', p.formant.hz * 1.9, 3, 8, 2); rms(out, 0.24, 9); }      // Zweitakter: Auspuff-Birne singt
         const biss = last ? 1.5 + wild * 1.3 + (einz ? 1.2 : 0) : 1.05; for (let i = 0; i < L; i++) { const v = out[i] * biss * 1.15; out[i] = Math.tanh(v + 0.18 * v * v) / biss; }
         const e2 = Float32Array.from(ein); fil(ein, 'bp', 420 + 500 * rn, 0.9, 0, 2); fil(e2, 'bp', 1500 + 1700 * rn, 0.8, 0, 2); fil(mech, 'hp', diesel ? 600 : 1500, 0.7, 0, 2);
-        const kE = (p.ansaug || 0.4) * (last ? 0.16 : 0.05) * (0.4 + rn), kM = diesel ? diesel * (0.5 - 0.22 * rn) * (last ? 1 : 0.7) : 0.35 * (1 - 0.4 * rn); let a1 = 0; void a1;
+        const kE = (p.ansaug || 0.4) * (last ? 0.16 : 0.05) * (0.4 + rn), kM = diesel ? diesel * (0.27 - 0.13 * rn) * (last ? 1 : 0.7) : 0.35 * (1 - 0.4 * rn); let a1 = 0; void a1;
         for (let i = 0; i < L; i++) out[i] += ein[i] * kE * 1.5 + e2[i] * kE * 0.7 + mech[i] * kM * 0.32;
         if (Z >= 10 || p.pfeif) { const m = Math.round(rpm / 60 * 9.7 * L / SR); for (let i = 0; i < L; i++) out[i] += (Math.sin(T2 * m * i / L) + 0.4 * Math.sin(T2 * 2 * m * i / L)) * 0.018 * (last ? 1 : 1.6); }      // Zahnrad-Singen
         let mw = 0; for (let i = 0; i < L; i++) mw += out[i]; mw /= L; for (let i = 0; i < L; i++) out[i] -= mw; rms(out, 0.2, 0.95); return { rpm, d: out };

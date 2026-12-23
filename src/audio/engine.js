@@ -463,7 +463,9 @@
       const n = p.gaenge.length;
       let g = v.gang;
       v.sperre -= dt;
-      if (tempo < 0.8 && gas < 0.3) g = 0;
+      const tg = d.tacho;      // 23.12.: Gang und Drehzahl vom selben Getriebe wie der Tacho (main.js) – Nadel und Ton gehören zusammen
+      if (tg) { if (tg.gang > g) g = tg.gang; else if (tg.gangRunter < g) g = tg.gangRunter; }
+      else if (tempo < 0.8 && gas < 0.3) g = 0;
       else if (v.sperre <= 0) {
         const hoch = p.hoch + (p.hochVoll - p.hoch) * v.gasG;
         if (g < n - 1 && rpmGang(p, g, tempo, vMax) > hoch) g++;
@@ -471,13 +473,14 @@
       }
       if (g !== v.gang) {
         v.sperre = p.schaltZeit + 0.35;
-        if (g > v.gang) v.dip = p.schaltZeit; else v.blip = 0.1;     // Hochschalten: kurz Zugkraft weg · Runterschalten: Zwischengas
+        if (!(tg && p.k && p.k.stufenlos)) if (g > v.gang) v.dip = p.schaltZeit; else v.blip = 0.1;     // Hochschalten: kurz Zugkraft weg · Runterschalten: Zwischengas
         v.gang = g;
       }
-      const rpmG = rpmGang(p, g, tempo, vMax);
+      const rpmG = tg ? Math.min(1.04, tg.je * tg.uebers[Math.min(g, tg.uebers.length - 1)] * tempo) * p.rpmMax * 0.95 : rpmGang(p, g, tempo, vMax);
       let ziel = rpmG;
-      if (g === 0 || rpmG < p.startRpm) {      // Anfahren: Kupplung schleift, Drehzahl folgt dem Gas
-        const schl = p.leerlauf + (p.startRpm - p.leerlauf) * gas * (g === 0 ? 1 : 0.4);
+      if (tg && p.k && p.k.stufenlos) ziel = p.rpmMax * (0.42 + 0.5 * Math.min(1.08, tempo / vMax)) * (tempo > 1.2 || gas > 0.1 ? 1 : 0);      // Roller: Variomatik ohne Gänge, Ton steigt stufenlos mit dem Tempo
+      else if (tg ? g === 0 : g === 0 || rpmG < p.startRpm) {      // Anfahren: Kupplung schleift, Drehzahl folgt dem Gas
+        const schl = p.leerlauf + ((tg ? Math.min(p.startRpm, p.rpmMax * 0.45) : p.startRpm) - p.leerlauf) * gas * (g === 0 ? 1 : 0.4);
         if (schl > ziel) ziel = schl;
       }
       if (ziel < p.leerlauf) ziel = p.leerlauf;
@@ -519,7 +522,7 @@
       const cutoff = (lp[0] + (lp[1] - lp[0]) * (0.7 * rpmN + 0.3 * v.gasG)) * dumpf * (1 - 0.3 * v.schubG);
       const det = p.det || p.beat;
       // 23.12. (klang.js): echte Motor-Schleifen statt Generatoren; dann sind Generatoren, Nageln, Ansaugen und altes Untergrund-Rauschen abgeklemmt
-      const wk = this._wk || (this._wk = {}); wk.rpmT = rpmT; wk.rn = rpmN; wk.pegel = pegel / p.pegel; wk.dip = dipF; wk.nah = v.spieler ? 1 : 1 - v.abstand / this._hoerweite();
+      const wk = this._wk || (this._wk = {}); wk.rpmT = rpmT; wk.rn = rpmN; wk.pegel = pegel / p.pegel; wk.dip = dipF; wk.tempo = Math.min(1.1, tempo / vMax); wk.nah = v.spieler ? 1 : 1 - v.abstand / this._hoerweite();
       const probe = this._motorKlang ? this._motorKlang(v, k, p, d, wk, dt) : false;
       if (probe) { this._zweig(k, 'alt', k.filter2, k.out, false); this._zweig(k, 'nz', k.nzAM, k.out, false); this._zweig(k, 'ans', k.ansG, k.out, false); k.warProbe = true; }
       else if (k.warProbe) { k.warProbe = false; this._zweig(k, 'alt', k.filter2, k.out, true); sl.profil = null; }
