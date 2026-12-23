@@ -233,5 +233,5 @@
     });
     Object.values(st.natNah).forEach((q) => { if (!q.neu) return; q.neu = false; const m = q.mesh, max = m.instanceMatrix.count; let n = 0; q.liste.forEach((e) => { const C = e.o.instanceColor && e.o.instanceColor.array; for (let i = 0; i < e.n && n < max; i++) if (e.nah[i]) { m.instanceMatrix.array.set(e.basis.subarray(i * 16, i * 16 + 16), n * 16); if (C) m.instanceColor.array.set([C[i * 3], C[i * 3 + 1], C[i * 3 + 2]], n * 3); n++; } }); m.count = n; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; });
   }
-  G.Natur = { tauschen, zurueck, bild, BAU, tafel, sammler, FLD };
+  G.Natur = { material, tauschen, zurueck, bild, BAU, tafel, sammler, FLD };
 })();

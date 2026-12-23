@@ -17,15 +17,19 @@
     const strich = (x, y, dx, dy, n, v) => { for (let i = 0; i < n; i++) { const k = w(Math.round(y + dy * i)) * N + w(Math.round(x + dx * i)); a[k] = a[k] * 0.35 + v * (0.4 + 0.6 * i / n); } };
     if (art === 'gras') { wellig(a, [[40, 0.16], [90, 0.12]]); for (let i = 0; i < 26000; i++) { const q = -Math.PI / 2 + (r() - 0.5) * 1.5; strich(r() * N, r() * N, Math.cos(q), Math.sin(q), 5 + r() * 10, (r() - 0.46) * 1.05); } }
     else if (art === 'sand') { wellig(a, [[24, 0.14], [70, 0.12], [170, 0.16]]); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) a[y * N + x] += 0.13 * Math.sin((y + 9 * Math.sin(x / N * 6.2832 * 3) + 14 * b[y * N + x]) / N * 6.2832 * 22) + (r() - 0.5) * 0.24; for (let i = 0; i < 900; i++) strich(r() * N, r() * N, 1, 0, 2, r() > 0.5 ? 0.6 : -0.6); }
+    else if (art === 'mond') { wellig(a, [[30, 0.1], [90, 0.12], [180, 0.12]]); for (let i = 0; i < 95; i++) { const q = i < 7 ? 26 + r() * 22 : 3 + r() * r() * 15, x = r() * N, y = r() * N; for (let v = -Math.ceil(q * 1.5); v <= q * 1.5; v++) for (let u = -Math.ceil(q * 1.5); u <= q * 1.5; u++) { const e = Math.hypot(u, v) / q; if (e > 1.5) continue; const l = (u * 0.8 + v * 0.6) / (q * Math.max(0.2, e)), k = e < 0.95 ? -0.2 - l * 0.75 * e * e : l * 0.6 * (1.5 - e) / 0.55 + 0.2 * (1.5 - e); const j = w(Math.round(y + v)) * N + w(Math.round(x + u)); a[j] = a[j] * 0.4 + k; } } }      // kleine Krater mit Licht- und Schattenseite
     else { wellig(a, [[10, 0.22], [26, 0.2], [64, 0.2], [150, 0.16]]); for (let i = 0; i < 420; i++) { let x = r() * N, y = r() * N, q = r() * 6.28; for (let k = 0; k < 6; k++) { strich(x, y, Math.cos(q), Math.sin(q), 9, -0.75); x += Math.cos(q) * 9; y += Math.sin(q) * 9; q += (r() - 0.5) * 1.4; } } }
     const c = new Uint8Array(N * N * 4), k = (v) => Math.max(0, Math.min(255, 128 + v * 127)); for (let i = 0; i < N * N; i++) { c[i * 4] = k(a[i]); c[i * 4 + 1] = k(b[i]); c[i * 4 + 2] = k(d[i]); c[i * 4 + 3] = 255; }
     const t = new THREE.DataTexture(c, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = renderer && renderer.capabilities ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4; t.needsUpdate = true; return (tex[art] = t);
   }
-  function shader(m, T, F, st, schluessel) {
+  // Unterwasser: tanzende Lichtnetze am Grund
+  const KAUSTIK = `
+          vec2 kq = vBp.xz * 0.05; float k1 = texture2D(bT, kq + vec2(uT * 0.011, uT * 0.008)).g, k2 = texture2D(bT, kq * 1.35 - vec2(uT * 0.009, -uT * 0.012) + 0.37).b; float kn = pow(max(0.0, 1.0 - abs(k1 - k2) * 9.0), 3.0); diffuseColor.rgb *= 1.0 + kn * 1.5 * n.y;`;
+  function shader(m, T, F, st, schluessel, zeit) {
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.bT = { value: T }; sh.uniforms.bF = { value: F }; sh.uniforms.bS = { value: st };
+      sh.uniforms.bT = { value: T }; sh.uniforms.bF = { value: F }; sh.uniforms.bS = { value: st }; if (zeit) sh.uniforms.uT = zeit;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBp;\nvarying vec3 vBn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 bw = vec4(position, 1.0);\nvec3 bn = normal;\n#ifdef USE_INSTANCING\nbw = instanceMatrix * bw; bn = mat3(instanceMatrix) * bn;\n#endif\nvBp = (modelMatrix * bw).xyz; vBn = mat3(modelMatrix) * bn;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBp;\nvarying vec3 vBn;\nuniform sampler2D bT;\nuniform sampler2D bF;\nuniform vec4 bS;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBp;\nvarying vec3 vBn;\nuniform sampler2D bT;\nuniform sampler2D bF;\nuniform vec4 bS;' + (zeit ? '\nuniform float uT;' : ''))
         .replace('#include <color_fragment>', `#include <color_fragment>
         { vec3 n = abs(normalize(vBn)); float steil = smoothstep(0.42, 0.72, 1.0 - n.y); vec2 q = vBp.xz;
           vec3 g1 = texture2D(bT, q * 0.19).rgb, g2 = texture2D(bT, q * 0.047 + 0.31).rgb, g3 = texture2D(bT, q * 0.0062 + 0.7).rgb;
@@ -33,9 +37,9 @@
           float fein = mix((g1.r - 0.5) * 1.1 + (g2.r - 0.5) * 0.75, (f1.r - 0.5) * 1.2 + (f2.r - 0.5) * 1.1, steil);
           float fleck = (g2.g - 0.5) * 0.35 + (g3.g - 0.5) * 0.95, gelb = clamp((g3.b - 0.5) * 1.6 + (g2.b - 0.5) * 0.5, -0.5, 0.8);
           diffuseColor.rgb *= max(0.25, 1.0 + fein * bS.x + fleck * bS.y) * bS.w;
-          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.42, 1.06, 0.72), gelb * bS.z * (1.0 - steil)); }`);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.42, 1.06, 0.72), gelb * bS.z * (1.0 - steil));${zeit ? KAUSTIK : ''} }`);
     };
-    m.customProgramCacheKey = () => 'boden1';
+    m.customProgramCacheKey = () => 'boden1' + (zeit ? 'k' : '');
     void schluessel;
   }
   /** Teiche und Seen: Wellen aus zwei wandernden Strukturen, Himmel spiegelt sich, zum flachen Blick heller. */
@@ -51,7 +55,7 @@
       if (o.isMesh && (o.name === 'Wasser' || o.name === 'Bergsee') && o.material && !Array.isArray(o.material) && !o.userData.boden) { const m = wasser(o.material, sp, st); st.bodenMat.set(o.material, m); o.userData.boden = o.material; o.material = m; st.boden.push(o); return; }
       if (!o.isMesh || !NAMEN[o.name] || !o.material || Array.isArray(o.material) || !o.material.isMeshLambertMaterial || o.material.map || o.userData.boden) return;
       if (o.name === 'Gabelung' && !o.material.vertexColors) return;
-      let m = st.bodenMat.get(o.material); if (!m) { m = o.material.clone(); const fels = /Berg|Felsen|Tafel|Vulkan|Schlucht|Tunnel/.test(o.name); shader(m, struktur(fels ? 'fels' : sand ? 'sand' : 'gras', sp.renderer), struktur('fels', sp.renderer), new THREE.Vector4(sand ? 0.42 : fels ? 0.75 : 0.95, sand ? 0.26 : 0.55, /fantasie|regenbogen|mond|ozean/.test(thema) ? 0 : sand || fels ? 0.12 : 0.5, fels || o.name === 'Gabelung' || o.name === 'Senke' ? 1.0 : hell)); st.bodenMat.set(o.material, m); }
+      let m = st.bodenMat.get(o.material); if (!m) { m = o.material.clone(); const fels = /Berg|Felsen|Tafel|Vulkan|Schlucht|Tunnel/.test(o.name); shader(m, struktur(fels ? 'fels' : thema === 'mond' ? 'mond' : sand ? 'sand' : 'gras', sp.renderer), struktur('fels', sp.renderer), new THREE.Vector4(sand ? 0.42 : fels ? 0.75 : 0.95, sand ? 0.26 : 0.55, /fantasie|regenbogen|mond|ozean/.test(thema) ? 0 : sand || fels ? 0.12 : 0.5, fels || o.name === 'Gabelung' || o.name === 'Senke' ? 1.0 : hell), 0, thema === 'ozean' ? (st.natT || null) : null); st.bodenMat.set(o.material, m); }
       o.userData.boden = o.material; o.material = m; st.boden.push(o);
     });
   }

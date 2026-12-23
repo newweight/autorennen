@@ -91,6 +91,7 @@
     return g;
   }
   function raketeGeo() {
+    if (R.WeltForm) return R.WeltForm.rakete().clone();      // 23.12.: weltform.js
     const teile = [];
     const koerper = new THREE.CylinderGeometry(1.6, 2.0, 14, 10); koerper.translate(0, 8, 0);
     const spitze = new THREE.ConeGeometry(1.6, 5, 10); spitze.translate(0, 17.5, 0);
@@ -127,6 +128,7 @@
     return H.vereinen(teile);
   }
   function muschelGeo() {
+    if (R.WeltForm) return R.WeltForm.muschel().clone();      // 23.12.: weltform.js
     const g = new THREE.SphereGeometry(1, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2); g.scale(1, 0.55, 0.8);
     return H.vereinen([{ geo: g, farbe: 0xffffff }]);
   }
@@ -140,6 +142,7 @@
     return H.vereinen(teile);
   }
   function sternGeo() {
+    if (R.WeltForm) return R.WeltForm.stern().clone();      // 23.12.: weltform.js
     const g = new THREE.OctahedronGeometry(1, 0); g.scale(1, 1.4, 0.4);
     return H.vereinen([{ geo: g, farbe: 0xffffff }]);
   }
@@ -219,7 +222,7 @@
       const st = H.stelleSuchen(strecke, rnd, zaun + 1, 90, zaun + 1, 20, 1.2);
       if (st) { st.g = 0.6 + rnd() * 1.5; mu.push(st); }
     }
-    H.instanzMesh(gruppe, 'Muscheln', muschelGeo(), matL(), mu, (b, d, f) => {
+    H.instanzMesh(gruppe, 'Muscheln', muschelGeo(), R.WeltForm ? H.vertexMaterial(false) : matL(), mu, (b, d, f) => {
       d.position.set(b.x, b.y, b.z); d.rotation.set(0, b.winkel, 0); d.scale.setScalar(b.g);
       f.setHex([0xffe0cc, 0xffc9de, 0xf4f0e0][Math.floor(rnd() * 3)]);
     });
@@ -259,7 +262,7 @@
       const st = H.stelleSuchen(strecke, rnd, zaun + 4, 200, zaun + 4, 20, 1.3);
       if (st) { st.hoch = 4 + rnd() * 26; st.g = 0.8 + rnd() * 1.6; sterne.push(st); }
     }
-    H.instanzMesh(gruppe, 'Sterne', sternGeo(), new THREE.MeshBasicMaterial({ color: 0xffffff }), sterne, (b, d, f) => {
+    H.instanzMesh(gruppe, 'Sterne', sternGeo(), new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: !!R.WeltForm }), sterne, (b, d, f) => {
       d.position.set(b.x, b.y + b.hoch, b.z); d.rotation.set(0, b.winkel, rnd() * 0.6); d.scale.setScalar(b.g);
       f.setHex([0xffe14a, 0xff9ad5, 0x9cf0ff, 0xffffff][Math.floor(rnd() * 4)]);
     });

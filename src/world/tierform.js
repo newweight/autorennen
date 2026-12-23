@@ -85,7 +85,7 @@
     rehRumpf() { const S = sammler(); S.ohneKopf = true; BAU.reh(S); return S.geo(); },
     rehKopf() { return rehKopf(sammler(), null, 0, 0).geo(); },
     geweih() { const S = sammler(), c = 0xb08a5e; paar((q) => { S.horn([[0.28, 0.66, q * 0.045], [0.22, 0.86, q * 0.13], [0.3, 1.08, q * 0.17]], 0.02, c); S.horn([[0.24, 0.8, q * 0.1], [0.36, 0.92, q * 0.12]], 0.014, c); S.horn([[0.23, 0.93, q * 0.145], [0.12, 1.06, q * 0.17]], 0.013, c); }); return S.geo(); },
-    BAU,
+    BAU, sammler,
   };
   R.TierForm = T;
 })();

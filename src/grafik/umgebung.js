@@ -441,6 +441,7 @@ void main(){ vec2 q = gl_PointCoord - 0.5; float r = length(q); float a = smooth
     sicher('Himmel', () => himmelBauen(sp, P, st));
     sicher('Bäume', () => (G.Natur ? G.Natur.tauschen(sp, stufe, st) : baeumeTauschen(sp, P, st)));      // natur.js: Blätter statt Klötze
     if (G.Boden) sicher('Boden', () => G.Boden.tauschen(sp, stufe, st));
+    if (G.Welten) sicher('Welten', () => G.Welten.an(sp, stufe, st));
     sicher('Asphalt', () => strasseTauschen(sp, P, st));
     sicher('Gras', () => grasBauen(sp, P, st));
     sicher('Staub', () => staubBauen(sp, P, st));
@@ -453,6 +454,7 @@ void main(){ vec2 q = gl_PointCoord - 0.5; float r = length(q); float a = smooth
     st.versteckt.forEach((o) => { o.visible = true; });
     if (G.Natur) G.Natur.zurueck(st);
     if (G.Boden) G.Boden.zurueck(st);
+    if (G.Welten) G.Welten.zurueck(st);
     st.baeume.forEach((o) => { const e = o.userData.g2Baum; if (e) { o.geometry = e.geo; o.material = e.mat; delete o.userData.g2Baum; } });
     Object.keys(st.baumGeo || {}).forEach((k) => st.baumGeo[k].dispose()); st.baumMat.forEach((m) => m.dispose());
     st.strassen.forEach((o) => { const e = o.userData.g2Strasse; if (e) { o.geometry = e.geo; o.material = e.mat; o.receiveShadow = e.recv; delete o.userData.g2Strasse; } });
@@ -469,6 +471,7 @@ void main(){ vec2 q = gl_PointCoord - 0.5; float r = length(q); float a = smooth
     if (st.himmel) st.himmel.material.uniforms.uTime.value = jetzt;
     if (st.windT) st.windT.value = jetzt;
     if (G.Natur) G.Natur.bild(sp, st, jetzt);
+    if (G.Welten) G.Welten.bild(sp, st, jetzt);
     if (st.staub) {
       const el = sp.renderer && sp.renderer.domElement; if (el) st.staubObj.material.uniforms.uH.value = el.height * (sp.kameras && sp.kameras.length === 2 ? 0.5 : 1);
       staubSchritt(sp, st, dt);

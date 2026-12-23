@@ -139,11 +139,13 @@
   const dummy = new THREE.Object3D();
   const kegelX = (r, l, x) => { const g = new THREE.ConeGeometry(r, l, 4); g.rotateZ(Math.PI / 2); g.translate(x, 0, 0); return g; };   // Spitze zeigt nach −x
   function fischGeo() {
+    if (R.WeltForm) return R.WeltForm.fisch().clone();      // 23.12.: weltform.js
     const k = new THREE.SphereGeometry(1, 8, 6); k.scale(0.55, 0.24, 0.17);
     const flosse = new THREE.ConeGeometry(0.2, 0.3, 3); flosse.translate(0.05, 0.3, 0);
     return H.vereinen([{ geo: k, farbe: 0xffffff }, { geo: kegelX(0.22, 0.5, -0.78), farbe: 0xffffff }, { geo: flosse, farbe: 0xdddddd }]);
   }
   function walGeo() {
+    if (R.WeltForm) return R.WeltForm.wal().clone();      // 23.12.: weltform.js
     const k = new THREE.SphereGeometry(1, 14, 10); k.scale(7.5, 2.7, 2.9);
     const bauch = new THREE.SphereGeometry(1, 12, 8); bauch.scale(7.2, 1.6, 2.5); bauch.translate(0.4, -1.0, 0);
     const stiel = new THREE.SphereGeometry(1, 10, 8); stiel.scale(3.6, 1.2, 1.1); stiel.translate(-8, 0.3, 0);
@@ -153,6 +155,7 @@
     return H.vereinen([{ geo: k, farbe: 0x44729e }, { geo: bauch, farbe: 0xd7e7f2 }, { geo: stiel, farbe: 0x44729e }, { geo: flu, farbe: 0x3a6590 }, { geo: fl1, farbe: 0x3a6590 }, { geo: fl2, farbe: 0x3a6590 }]);
   }
   function rochenGeo() {
+    if (R.WeltForm) return R.WeltForm.rochen().clone();      // 23.12.: weltform.js
     const k = new THREE.SphereGeometry(1, 10, 6); k.scale(1.5, 0.16, 1.2);
     const fluegel = new THREE.BoxGeometry(2.4, 0.1, 3.4); fluegel.translate(0.1, 0, 0);
     const schwanz = new THREE.CylinderGeometry(0.06, 0.12, 3.6, 4); schwanz.rotateZ(Math.PI / 2); schwanz.translate(-3.2, 0, 0);
