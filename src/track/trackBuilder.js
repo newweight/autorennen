@@ -2496,9 +2496,11 @@
       }
       const meshS = new THREE.Mesh(this._viereckeZuGeometrie(strasse), this._material(undefined, 1));
       meshS.name = 'Gabelung';
-      const meshD = new THREE.Mesh(this._viereckeZuGeometrie(deko), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+      const meshD = new THREE.Mesh(this._viereckeZuGeometrie(deko.filter((q) => !q.pflanze)), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
       meshD.name = 'Gabeldeko';
-      return [meshS, meshD];
+      const pf = deko.filter((q) => q.pflanze); if (!pf.length) return [meshS, meshD];
+      const meshP = new THREE.Mesh(this._viereckeZuGeometrie(pf), meshD.material); meshP.name = 'GabeldekoPflanzen'; meshP.userData.plan = this.inselPlan;
+      return [meshS, meshD, meshP];
     }
 
     /**
@@ -2574,6 +2576,8 @@
         }
       };
       const mischen = (hex, f) => { const col = new THREE.Color(hex); col.multiplyScalar(f); return col.getHex(); };
+      // 23.12.: dieselben Plätze als Liste für die schönen Pflanzen (src/grafik/natur.js); die einfachen Formen liegen in einem eigenen Mesh „GabeldekoPflanzen“
+      const plan = this.inselPlan || (this.inselPlan = []), als = (art, x, y, z, sx, sy, fn) => { const n0 = v.length, w = (x * 7.31 + z * 3.77) % 6.283; fn(); for (let i = n0; i < v.length; i++) v[i].pflanze = true; plan.push({ art, x, y, z, sx, sy, w }); };
       // Platz: Insel zwischen den inneren Leitplanken. s-Raster mit zufälligem Versatz, Abstand zu den Rändern der Insel.
       const stellen = (abst, rMax, f) => {
         let s = g.s0 + g.P * 0.55;
@@ -2594,31 +2598,31 @@
         // 15.10. (v25) Dino-Insel: Palmen, Riesenfarne, Farnbüsche, Vulkanfelsen, ein paar Knochen
         stellen(12, 1.5).forEach((o) => {            // Palmen: schräger Stamm, 6 hängende Wedel
           const y = boden(o.x, o.z), h = 3.2 + rnd() * 1.6, neig = (rnd() - 0.5) * 0.5, ph = rnd() * 6.28;
-          prisma(o.x, y - 0.1, o.z, 0.2, 0.13, h, 6, 0x7a5c38, ph);
+          als('palme', o.x, y, o.z, h / 8, h / 8, () => { prisma(o.x, y - 0.1, o.z, 0.2, 0.13, h, 6, 0x7a5c38, ph);
           const kx = o.x + neig * h * 0.5, kz = o.z + (rnd() - 0.5) * 0.3, ky = y + h - 0.1;
           for (let k = 0; k < 6; k++) {
             const w = ph + k * Math.PI / 3, ex = kx + Math.cos(w) * 1.9, ez = kz + Math.sin(w) * 1.9, px = -Math.sin(w) * 0.32, pz = Math.cos(w) * 0.32;
             const wf = mischen(0x3f8f35, 0.8 + 0.35 * rnd());
             v.push({ a: [kx + px * 0.5, ky + 0.15, kz + pz * 0.5], b: [kx - px * 0.5, ky + 0.15, kz - pz * 0.5], c: [ex - px, ky - 0.85, ez - pz], d: [ex + px, ky - 0.85, ez + pz], farbe: wf });
-          }
+          } });
         });
         stellen(7, 1.0).forEach((o) => {             // Farnbüsche: 7 flache Wedel um einen Punkt
           const y = boden(o.x, o.z) + 0.05, ph = rnd() * 6.28, wf = mischen(0x3e7a2c, 0.85 + 0.3 * rnd());
-          for (let k = 0; k < 7; k++) {
+          als('farn', o.x, y + 0.35, o.z, 0.9 + o.r * 0.4, 0.8 + o.r * 0.3, () => { for (let k = 0; k < 7; k++) {
             const w = ph + k * 2 * Math.PI / 7, ex = o.x + Math.cos(w) * (0.9 + o.r * 0.6), ez = o.z + Math.sin(w) * (0.9 + o.r * 0.6), px = -Math.sin(w) * 0.16, pz = Math.cos(w) * 0.16;
             v.push({ a: [o.x + px, y + 0.35, o.z + pz], b: [o.x - px, y + 0.35, o.z - pz], c: [ex - px, y + 0.05, ez - pz], d: [ex + px, y + 0.05, ez + pz], farbe: wf });
-          }
+          } });
         });
-        stellen(16, 0.9).forEach((o) => { kugel(o.x, boden(o.x, o.z) - 0.15, o.z, 0.6 + o.r * 0.7, mischen(0x4a4540, 0.8 + 0.4 * rnd()), 0.75); });   // Vulkanfelsen
+        stellen(16, 0.9).forEach((o) => { als('dunkelfels', o.x, boden(o.x, o.z) + 0.2, o.z, 0.6 + o.r * 0.7, 0.5 + o.r * 0.5, () => kugel(o.x, boden(o.x, o.z) - 0.15, o.z, 0.6 + o.r * 0.7, mischen(0x4a4540, 0.8 + 0.4 * rnd()), 0.75)); });   // Vulkanfelsen
         stellen(34, 0.5).forEach((o) => { prisma(o.x, boden(o.x, o.z) - 0.05, o.z, 0.08, 0.1, 0.9 + rnd() * 0.5, 5, 0xe9e2cc, rnd() * 3); });         // Knochen (aufrecht)
       } else if (!wueste) {
         stellen(11, 1.7).forEach((o) => {            // Bäume (Eichen/Birken gemischt)
           const y = boden(o.x, o.z), birke = rnd() < 0.3, h = (birke ? 3.0 : 2.3) + rnd() * 1.1;
-          prisma(o.x, y - 0.1, o.z, 0.2, 0.15, h, 6, birke ? 0xd8d2c4 : 0x6b4a2b, rnd() * 3);
+          als('laub', o.x, y, o.z, (o.r * (birke ? 0.85 : 1.1)) / 2.3, (h + o.r * 1.9) / 7.4, () => { prisma(o.x, y - 0.1, o.z, 0.2, 0.15, h, 6, birke ? 0xd8d2c4 : 0x6b4a2b, rnd() * 3);
           kugel(o.x, y + h - 0.5, o.z, o.r * (birke ? 0.85 : 1.1), mischen(birke ? 0x8fc95a : 0x3f8f35, 0.85 + 0.3 * rnd()), 1.15);
-          if (o.r > 1.4) kugel(o.x + 0.5, y + h - 0.1, o.z - 0.3, o.r * 0.6, mischen(0x4ea040, 0.9 + 0.2 * rnd()), 1.0);
+          if (o.r > 1.4) kugel(o.x + 0.5, y + h - 0.1, o.z - 0.3, o.r * 0.6, mischen(0x4ea040, 0.9 + 0.2 * rnd()), 1.0); });
         });
-        stellen(6, 0.8).forEach((o) => { kugel(o.x, boden(o.x, o.z) - 0.05, o.z, o.r, mischen(0x2f7a2c, 0.85 + 0.3 * rnd()), 0.8); });   // Büsche
+        stellen(6, 0.8).forEach((o) => { als('busch', o.x, boden(o.x, o.z) + 0.3 * o.r, o.z, o.r * 1.15, o.r * 1.15, () => kugel(o.x, boden(o.x, o.z) - 0.05, o.z, o.r, mischen(0x2f7a2c, 0.85 + 0.3 * rnd()), 0.8)); });   // Büsche
         const blume = [0xffd23a, 0xff5a8a, 0xffffff, 0xff8a2a, 0x9a6bff];
         stellen(4.5, 1.0).forEach((o) => {           // Blumeninseln: je 6 kleine Blüten
           const farbe = blume[Math.floor(rnd() * blume.length)];
@@ -2628,25 +2632,25 @@
             kugel(x, y + 0.26, z, 0.1, farbe, 0.6);
           }
         });
-        stellen(14, 0.7).forEach((o) => { kugel(o.x, boden(o.x, o.z) - 0.1, o.z, 0.5 + o.r * 0.5, 0x9a9a96, 0.7); });   // Steine
+        stellen(14, 0.7).forEach((o) => { als('fels', o.x, boden(o.x, o.z) + 0.15, o.z, 0.5 + o.r * 0.5, 0.45 + o.r * 0.4, () => kugel(o.x, boden(o.x, o.z) - 0.1, o.z, 0.5 + o.r * 0.5, 0x9a9a96, 0.7)); });   // Steine
       } else {
         stellen(13, 1.0).forEach((o) => {            // Saguaro-Kakteen
           const y = boden(o.x, o.z), h = 3.0 + rnd() * 1.8, cg = mischen(0x3f8a45, 0.85 + 0.3 * rnd());
-          prisma(o.x, y - 0.1, o.z, 0.3, 0.26, h, 7, cg, 0);
+          als('kaktus', o.x, y, o.z, h / 6.4, h / 6.4, () => { prisma(o.x, y - 0.1, o.z, 0.3, 0.26, h, 7, cg, 0);
           kugel(o.x, y + h - 0.2, o.z, 0.27, cg, 0.9);
           const arme = 1 + Math.floor(rnd() * 2);
           for (let k = 0; k < arme; k++) {
             const sg = k === 0 ? 1 : -1, ah = 0.9 + rnd() * 0.7, yy = y + 1.0 + rnd() * (h - 2.3);
             prisma(o.x + sg * 0.62, yy + 0.35, o.z, 0.17, 0.15, ah, 6, cg, 0);
             prisma(o.x + sg * 0.3, yy, o.z, 0.15, 0.15, 0.4, 6, cg, 0);
-          }
+          } });
         });
         stellen(6, 0.5).forEach((o) => {             // Kugelkakteen mit Blüte
           const y = boden(o.x, o.z);
-          kugel(o.x, y - 0.05, o.z, 0.4 + 0.2 * rnd(), mischen(0x4a9a52, 0.9 + 0.2 * rnd()), 0.9);
-          kugel(o.x, y + 0.72, o.z, 0.1, 0xff6a9a, 0.6);
+          als('kugelkaktus', o.x, y, o.z, 1.05, 1.05, () => { kugel(o.x, y - 0.05, o.z, 0.4 + 0.2 * rnd(), mischen(0x4a9a52, 0.9 + 0.2 * rnd()), 0.9);
+          kugel(o.x, y + 0.72, o.z, 0.1, 0xff6a9a, 0.6); });
         });
-        stellen(9, 1.3).forEach((o) => { kugel(o.x, boden(o.x, o.z) - 0.2, o.z, o.r, mischen(0xb08a55, 0.85 + 0.3 * rnd()), 0.65); });   // Felsen
+        stellen(9, 1.3).forEach((o) => { als('sandfels', o.x, boden(o.x, o.z) + 0.1, o.z, o.r, o.r * 0.75, () => kugel(o.x, boden(o.x, o.z) - 0.2, o.z, o.r, mischen(0xb08a55, 0.85 + 0.3 * rnd()), 0.65)); });   // Felsen
         stellen(5, 0.8).forEach((o) => {             // trockenes Gestrüpp
           const y = boden(o.x, o.z);
           for (let k = 0; k < 4; k++) prisma(o.x + (rnd() - 0.5) * 0.7, y, o.z + (rnd() - 0.5) * 0.7, 0.04, 0.02, 0.5 + rnd() * 0.5, 4, 0x8a6a3a, rnd());

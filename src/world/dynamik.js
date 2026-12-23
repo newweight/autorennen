@@ -1014,7 +1014,7 @@
         const arten = [...new Set(this.dinoStellen.map(s => s.art))];
         arten.forEach((art) => {
           const teile = R.themes.dinoTeile(art), n = this.dinoStellen.filter(s => s.art === art).length * 2;
-          const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+          const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !R.TierForm });
           const koerper = new THREE.InstancedMesh(teile.koerper, mat, n);
           const beine = new THREE.InstancedMesh(teile.bein, mat, n * teile.huefte.length);
           koerper.count = 0; beine.count = 0; koerper.frustumCulled = false; beine.frustumCulled = false;
@@ -1273,6 +1273,11 @@
         bein: this._vereinen([{ geo: zyl(0.19, 0.16, 0.62, 0, 0, 0), farbe: bf }, { geo: box(0.32, 0.12, 0.34, 0.05, -0.62, 0), farbe: 0x2e1d12 }]),
         huefte: [[0.62, 0.66, 0.3], [0.62, 0.66, -0.3], [-0.62, 0.66, 0.3], [-0.62, 0.66, -0.3]],
       };
+      if (R.TierForm) {      // 23.12.: runde Tiere (tierform.js), gleiche Drehpunkte
+        const r = R.TierForm.BAU, S = null; void r; void S; const b = R.TierForm.teile('baer'), e = R.TierForm.teile('reh'), kopie = (g) => g.clone();
+        baer.koerper = kopie(b.koerper); baer.bein = kopie(b.bein); baer.huefte = b.huefte.map((h) => h.slice());
+        reh.koerper = R.TierForm.rehRumpf(); reh.kopf = R.TierForm.rehKopf(); reh.geweih = R.TierForm.geweih(); reh.bein = kopie(e.bein); reh.huefte = e.huefte.map((h) => h.slice()); reh.kopfPunkt = [0.5, 1.12, 0];
+      }
       // W2-C2: Größe stimmig zum Auto – Reh (Kopf) ~1,2 m, Bär (Buckel) ~1,5 m; Gelenkpunkte mitskalieren
       const skalieren = (tier, f) => {
         Object.keys(tier).forEach((k) => { if (tier[k] && tier[k].isBufferGeometry) { tier[k].scale(f, f, f); tier[k].computeBoundingBox(); } });
@@ -1317,7 +1322,7 @@
       const nReh = rehStellen * 2 + this.grasendeRehe.length;
       this._tierM = null;
       if (nReh || baerStellen) {
-        const T = this._tierGeos(), mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+        const T = this._tierGeos(), mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !R.TierForm });
         this._tierM = { T };
         if (nReh) Object.assign(this._tierM, { rehK: imesh(T.reh.koerper, mat, nReh, 'Reh'), rehKopf: imesh(T.reh.kopf, mat, nReh, 'Reh'),
           rehGeweih: imesh(T.reh.geweih, mat, nReh, 'Reh'), rehBein: imesh(T.reh.bein, mat, nReh * 4, 'RehBeine') });

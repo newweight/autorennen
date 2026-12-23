@@ -642,7 +642,7 @@
     _mat: null,
     material() {
       // EIN Material für alle Tierarten (ein Shader): Vertexfarben, flach schattiert, Beine schwingen um den Hüftpunkt (Attribut aBein = Vorzeichen, Hüfte x, y)
-      const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+      const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !R.TierForm });
       m.onBeforeCompile = (sh) => {
         sh.vertexShader = sh.vertexShader
           .replace('#include <common>', '#include <common>\nattribute vec3 aBein;\nattribute vec2 aAnim;')
@@ -677,6 +677,7 @@
       return geo;
     },
     geometrie(art) {
+      const schoen = R.TierForm && R.TierForm.ganz(art, true); if (schoen) return schoen;      // runde Tiere (tierform.js); darunter die alten Kasten-Tiere als Ersatz
       const box = (sx, sy, sz, x, y, z, farbe, rz, ry) => { const g = new THREE.BoxGeometry(sx, sy, sz); if (rz) g.rotateZ(rz); if (ry) g.rotateY(ry); g.translate(x, y, z); return { geo: g, farbe }; };
       const zyl = (r0, r1, l, x, y, z, farbe, rz) => { const g = new THREE.CylinderGeometry(r0, r1, l, 6); if (rz) g.rotateZ(rz); g.translate(x, y, z); return { geo: g, farbe }; };
       // Bein: von der Hüfte (hx, hy, hz) nach unten, Länge l, oben r0, unten r1, Huf; v = Schwingvorzeichen

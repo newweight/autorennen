@@ -54,14 +54,14 @@
    "zufallVersion": "b6589fc6"
   },
   "bauen": {
-   "n": 16,
+   "n": 17,
    "ecken": 521463,
-   "hash": "34f741c4521dc1db"
+   "hash": "9e7034d1f2dc2778"
   },
   "deko": {
-   "n": 9,
-   "ecken": 1062,
-   "hash": "9ae28af86116e6eb"
+   "n": 8,
+   "ecken": 57042,
+   "hash": "c2c9d79f305153f3"
   }
  },
  "wiese|hindernisse": {
@@ -119,9 +119,9 @@
    "zufallVersion": "b6589fc6"
   },
   "bauen": {
-   "n": 16,
+   "n": 17,
    "ecken": 521463,
-   "hash": "34f741c4521dc1db"
+   "hash": "9e7034d1f2dc2778"
   }
  },
  "wiese|stunt": {
@@ -179,9 +179,9 @@
    "zufallVersion": "b6589fc6"
   },
   "bauen": {
-   "n": 18,
+   "n": 19,
    "ecken": 536025,
-   "hash": "38bf18aec57884a5"
+   "hash": "a3b3e54100424d8c"
   }
  },
  "wiese|verrueckt": {
@@ -239,9 +239,9 @@
    "zufallVersion": "b6589fc6"
   },
   "bauen": {
-   "n": 23,
+   "n": 24,
    "ecken": 536457,
-   "hash": "89c37fd78d898d96"
+   "hash": "0b58928c9e6d455e"
   }
  },
  "wiese|alles": {
@@ -299,9 +299,9 @@
    "zufallVersion": "b6589fc6"
   },
   "bauen": {
-   "n": 23,
+   "n": 24,
    "ecken": 536457,
-   "hash": "89c37fd78d898d96"
+   "hash": "0b58928c9e6d455e"
   }
  },
  "wiese|variante:xl": {
@@ -359,9 +359,9 @@
    "zufallVersion": "b6589fc6"
   },
   "bauen": {
-   "n": 16,
+   "n": 17,
    "ecken": 820755,
-   "hash": "410746a0fbec6d66"
+   "hash": "a67b135d1173ac11"
   }
  },
  "wald|klassisch": {
@@ -784,9 +784,9 @@
    "zufallVersion": "b6589fc6"
   },
   "bauen": {
-   "n": 17,
+   "n": 18,
    "ecken": 390441,
-   "hash": "625261455f62e5d7"
+   "hash": "162ca86818f84902"
   }
  },
  "wueste|hindernisse": {
@@ -844,9 +844,9 @@
    "zufallVersion": "b6589fc6"
   },
   "bauen": {
-   "n": 17,
+   "n": 18,
    "ecken": 390441,
-   "hash": "625261455f62e5d7"
+   "hash": "162ca86818f84902"
   },
   "deko": {
    "n": 7,
@@ -909,9 +909,9 @@
    "zufallVersion": "b6589fc6"
   },
   "bauen": {
-   "n": 19,
+   "n": 20,
    "ecken": 412419,
-   "hash": "08c6b3b9ff678b62"
+   "hash": "0e559049da18c99b"
   }
  },
  "wueste|verrueckt": {
@@ -969,9 +969,9 @@
    "zufallVersion": "b6589fc6"
   },
   "bauen": {
-   "n": 24,
+   "n": 25,
    "ecken": 412851,
-   "hash": "7a74ecadddcf92f0"
+   "hash": "450092d316f84dfd"
   }
  },
  "wueste|alles": {
@@ -1029,9 +1029,9 @@
    "zufallVersion": "b6589fc6"
   },
   "bauen": {
-   "n": 24,
+   "n": 25,
    "ecken": 412851,
-   "hash": "7a74ecadddcf92f0"
+   "hash": "450092d316f84dfd"
   }
  },
  "wueste|variante:xl": {
@@ -1089,9 +1089,9 @@
    "zufallVersion": "b6589fc6"
   },
   "bauen": {
-   "n": 17,
+   "n": 18,
    "ecken": 617568,
-   "hash": "6c4a322cd2577dce"
+   "hash": "249f86267cb0d080"
   }
  },
  "fantasie|fantasie": {
@@ -1394,9 +1394,9 @@
    "zufallVersion": "b6589fc6"
   },
   "bauen": {
-   "n": 18,
+   "n": 19,
    "ecken": 383622,
-   "hash": "37f33ba3728e09fe"
+   "hash": "96b3add54f5c28b3"
   }
  },
  "dino|hindernisse": {
@@ -1454,14 +1454,14 @@
    "zufallVersion": "b6589fc6"
   },
   "bauen": {
-   "n": 18,
+   "n": 19,
    "ecken": 383622,
-   "hash": "37f33ba3728e09fe"
+   "hash": "96b3add54f5c28b3"
   },
   "deko": {
    "n": 14,
-   "ecken": 117507,
-   "hash": "0e735d220136f82d"
+   "ecken": 225660,
+   "hash": "b6795a064de321a9"
   }
  },
  "dino|stunt": {
@@ -1519,9 +1519,9 @@
    "zufallVersion": "b6589fc6"
   },
   "bauen": {
-   "n": 20,
+   "n": 21,
    "ecken": 396510,
-   "hash": "e4e1d3bde21b5c21"
+   "hash": "298cadba34244a7e"
   }
  },
  "dino|verrueckt": {
@@ -1579,9 +1579,9 @@
    "zufallVersion": "b6589fc6"
   },
   "bauen": {
-   "n": 25,
+   "n": 26,
    "ecken": 396942,
-   "hash": "6bc0930347b35425"
+   "hash": "a4bc9fd32634c113"
   }
  },
  "dino|alles": {
@@ -1639,9 +1639,9 @@
    "zufallVersion": "b6589fc6"
   },
   "bauen": {
-   "n": 25,
+   "n": 26,
    "ecken": 396942,
-   "hash": "6bc0930347b35425"
+   "hash": "a4bc9fd32634c113"
   }
  },
  "dino|variante:xl": {
@@ -1699,9 +1699,9 @@
    "zufallVersion": "b6589fc6"
   },
   "bauen": {
-   "n": 18,
+   "n": 19,
    "ecken": 598113,
-   "hash": "7d0a28c81da4d6ef"
+   "hash": "921e79b768e485f1"
   }
  },
  "alpen|klassisch": {
@@ -1826,9 +1826,9 @@
    "hash": "639a22b1faeb2f27"
   },
   "deko": {
-   "n": 12,
-   "ecken": 40200,
-   "hash": "f5f0cd34d7093e34"
+   "n": 11,
+   "ecken": 159144,
+   "hash": "51fb0d8d65b38a04"
   }
  },
  "alpen|stunt": {
@@ -2435,9 +2435,9 @@
    "hash": "37c1da6cdc50b01f"
   },
   "deko": {
-   "n": 127,
-   "ecken": 265188,
-   "hash": "19332e62bfb4cc9d"
+   "n": 118,
+   "ecken": 768018,
+   "hash": "49510e777b9db5c0"
   }
  },
  "mega|stunt": {

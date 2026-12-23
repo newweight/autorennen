@@ -12,3 +12,6 @@
 - 06.11. HANDY2: Untere Bildmitte knopffrei. Querformat: Trick (0,78·tb) am rechten Rand direkt über Gas; links davon in einer Reihe Kamera + Zurücksetzen, darüber Extra (je 64 px, 8 px Abstand); Minikarte/Foto-Knopf kleiner und höher (kein Überdecken). Hochformat: senkrechte Spalte am rechten Rand über Gas (Trick, Kamera, Zurücksetzen, Extra), Pause/Neigung links untereinander, Minikarte wieder oben rechts, Dino-Band verkleinert. Desktop pixelgleich (UI-Ebene), touch_test 66 OK, alle_pruefen grün. Bilder tests/bilder_handy/nachher2_*.
 - 06.11. HANDY3 (Feedback Sebastian zu nachher2, nur Handy-Modus): Kamera-WECHSEL jetzt 🎥 + „Ansicht“ (Foto-Knopf bleibt 📷), Zurücksetzen ↻ mit „zurück“, Hupe 64 px wie Pause/Neigung (gleiche Optik), Extra-Knopf unter die Positions-Kachel oben links, Minikarte größer (104/90 px), halbdurchsichtig, ganz oben rechts (Zeit-Chip links daneben, Foto-Knopf darunter), Spieler-Chip feste Breite. touch_test 66 OK, alle_pruefen grün, Desktop-UI pixelgleich. Bilder nachher3_*.
 - 22.12.2026: physik.json neu (nur Motorrad Wald, Spieler): Raketenstart vor Schanzen, siehe VERLAUF_MOTORRAD_3.md.
+
+## 23.12.2026 – Referenz Strecken neu
+Grund: Pflanzen der Gabel-Mittelinsel liegen in einem eigenen Mesh (GabeldekoPflanzen), Kühe sind runde Modelle. Abweichung nur bauen.n/bauen.hash/deko.n; Physik-Referenz unverändert grün.

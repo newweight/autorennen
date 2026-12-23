@@ -415,6 +415,13 @@
 
   // ------------------------------------------------------------------ Wiese
 
+  /** 23.12.: runde Kühe (tierform.js): stehend und grasend gemischt. posen = Matrizen (Blick −z). false = Datei fehlt → Kasten-Kühe. */
+  function kuehePflanzen(gruppe, posen, art) {
+    if (!R.TierForm) return false;
+    [0, 1].forEach((grast) => { const l = posen.filter((p, i) => (i % 5 < 3 ? 1 : 0) === grast); if (l.length) instanzMesh(gruppe, 'Kuehe', R.TierForm.weide(art, !!grast), new THREE.MeshLambertMaterial({ vertexColors: true }), l, (m, d) => { m.decompose(d.position, d.quaternion, d.scale); }); });
+    return true;
+  }
+
   function wieseDeko(gruppe, thema, strecke, rnd) {
     const dummy = new THREE.Object3D();
     const b2 = strecke.breite / 2;
@@ -525,13 +532,13 @@
         [0, 1.56, 0.3, 0.6, 0.02, 0.5], [0, 1.35, -1.47, 0.42, 0.25, 0.08],
         [-0.2, 1.75, -1.1, 0.1, 0.12, 0.1], [0.2, 1.75, -1.1, 0.1, 0.12, 0.1]],
     };
-    const kuhGruppe = new THREE.Object3D();
+    const kuhGruppe = new THREE.Object3D(), kuhPosen = [];
     for (let i = 0; i < thema.deko.kuehe; i++) {
       const st = stelleSuchen(strecke, rnd, 20, 60, b2 + 6 + 3, 40);
       if (!st) continue;
       kuhGruppe.position.set(st.x, st.y, st.z);
       kuhGruppe.rotation.set(0, st.winkel, 0);
-      kuhGruppe.updateMatrixWorld(true);
+      kuhGruppe.updateMatrixWorld(true); kuhPosen.push(kuhGruppe.matrixWorld.clone());
       for (const [liste, ziel] of [[kuhTeile.weiss, weiss], [kuhTeile.schwarz, schwarz]]) {
         for (const t of liste) {
           dummy.position.set(t[0], t[1], t[2]);
@@ -542,7 +549,7 @@
         }
       }
     }
-    [[weiss, 0xf5f5f0], [schwarz, 0x1d1d1d]].forEach(([liste, f]) => {
+    if (!kuehePflanzen(gruppe, kuhPosen, 'kuh')) [[weiss, 0xf5f5f0], [schwarz, 0x1d1d1d]].forEach(([liste, f]) => {
       instanzMesh(gruppe, 'Kuehe', kastenGeo, new THREE.MeshLambertMaterial({ color: f }), liste, (mat, d) => {
         mat.decompose(d.position, d.quaternion, d.scale);
       });
@@ -1074,6 +1081,7 @@
    *   bein: ein Bein, Ursprung an der Hüfte, hängt nach −y (für die Lauf-Animation drehbar um z).
    */
   function dinoTeile(art) {
+    const sf = R.TierForm && R.TierForm.teile(art); if (sf) return { koerper: sf.koerper.clone(), bein: sf.bein.clone(), huefte: sf.huefte, beinLaenge: sf.huefte[0][1], laenge: { langhals: 15, zweibeiner: 4.5 }[art] || 8.2, breite: { langhals: 3.4, zweibeiner: 1.2 }[art] || 2.6 };      // 23.12.: runde Dinos (tierform.js)
     const t = [], add = (geo, farbe) => t.push({ geo, farbe });
     let huefte, beinL, beinR, beinFarbe, laenge, breite;
     if (art === 'langhals') {
@@ -1654,7 +1662,7 @@
 
     // ---------- Deko-Dinos (Plätze oben gewählt) ----------
     ['langhals', 'dreihorn', 'zweibeiner'].forEach((art) => {
-      instanzMesh(gruppe, 'Dinos', dinoGeo(art), vertexMaterial(true), dinoListen[art], (b, d) => {
+      instanzMesh(gruppe, 'Dinos', dinoGeo(art), vertexMaterial(!R.TierForm), dinoListen[art], (b, d) => {
         d.position.set(b.x, b.y - 0.1, b.z);
         d.rotation.set(0, b.drehung, 0);
         d.scale.setScalar(art === 'zweibeiner' ? 1.1 + rnd() * 0.3 : 0.9 + rnd() * 0.25);
@@ -1884,19 +1892,19 @@
       weiss: [[0.46, 1.2, 0.3, 0.02, 0.45, 0.7], [-0.46, 1.1, -0.2, 0.02, 0.4, 0.6], [0, 1.35, -1.47, 0.42, 0.28, 0.08], [0, 0.82, 0.1, 0.6, 0.06, 0.9]],
       glocke: [[0, 0.98, -1.05, 0.22, 0.26, 0.2]],
     };
-    const listen = { braun: [], weiss: [], glocke: [] }, kuh = new THREE.Object3D();
+    const listen = { braun: [], weiss: [], glocke: [] }, kuh = new THREE.Object3D(), kuhPosen = [];
     let kuehe = 0;
     for (let i = 0; i < D.kuehe * 20 && kuehe < D.kuehe; i++) {
       const st = stelleSuchen(strecke, rnd, zaun + 4, zaun + 45, zaun + 4, 10, 1.2);
       if (!st || !frei(st.x, st.z, 3) || lichtung(st.x, st.z, 6)) continue;
-      kuh.position.set(st.x, st.y, st.z); kuh.rotation.set(0, st.winkel, 0); kuh.updateMatrixWorld(true);
+      kuh.position.set(st.x, st.y, st.z); kuh.rotation.set(0, st.winkel, 0); kuh.updateMatrixWorld(true); kuhPosen.push(kuh.matrixWorld.clone());
       Object.keys(teile).forEach((k) => teile[k].forEach((t) => {
         dummy.position.set(t[0], t[1], t[2]); dummy.rotation.set(0, 0, 0); dummy.scale.set(t[3], t[4], t[5]); dummy.updateMatrix();
         listen[k].push(new THREE.Matrix4().multiplyMatrices(kuh.matrixWorld, dummy.matrix));
       }));
       kuehe++;
     }
-    [['braun', 0x8a5a32], ['weiss', 0xf2efe8], ['glocke', 0xd8b04a]].forEach(([k, f]) => {
+    if (!kuehePflanzen(gruppe, kuhPosen, 'kuhBraun')) [['braun', 0x8a5a32], ['weiss', 0xf2efe8], ['glocke', 0xd8b04a]].forEach(([k, f]) => {
       instanzMesh(gruppe, 'Kuehe', kastenGeo, new THREE.MeshLambertMaterial({ color: f }), listen[k], (mat, d) => mat.decompose(d.position, d.quaternion, d.scale));
     });
 

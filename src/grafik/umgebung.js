@@ -19,8 +19,8 @@
   const MOTO = window.MOTORRAD === true;
 
   const PARAM = {
-    schoen: { gras: 7000, blumen: 500, klingen: 6, tannSeg: 8, tannLagen: 5, laubBlobs: 5, staub: 70, oktaven: 4, zirren: false, bump: false },
-    ultra: { gras: 22000, blumen: 1800, klingen: 8, tannSeg: 11, tannLagen: 7, laubBlobs: 7, staub: 200, oktaven: 6, zirren: true, bump: true },
+    schoen: { gras: 20000, blumen: 1100, klingen: 7, tannSeg: 8, tannLagen: 5, laubBlobs: 5, staub: 70, oktaven: 4, zirren: false, bump: false },
+    ultra: { gras: 46000, blumen: 2600, klingen: 8, tannSeg: 11, tannLagen: 7, laubBlobs: 7, staub: 200, oktaven: 6, zirren: true, bump: true },
   };
 
   function zufall(seed) {
@@ -114,7 +114,7 @@
   function grasbueschel(klingen) {
     const rnd = zufall(77), pos = [], col = [], nor = [];
     for (let k = 0; k < klingen; k++) {
-      const w = (k / klingen) * Math.PI * 2 + rnd() * 0.6, rad = 0.05 + rnd() * 0.07, hoehe = 0.22 + rnd() * 0.3, lean = 0.04 + rnd() * 0.12, bw = 0.03 + rnd() * 0.022;
+      const w = (k / klingen) * Math.PI * 2 + rnd() * 0.6, rad = 0.04 + rnd() * 0.16, hoehe = 0.18 + rnd() * 0.26, lean = 0.05 + rnd() * 0.17, bw = 0.026 + rnd() * 0.02;
       const cx = Math.cos(w) * rad, cz = Math.sin(w) * rad, tx = Math.cos(w + 1.57) * bw, tz = Math.sin(w + 1.57) * bw;
       pos.push(cx - tx, 0, cz - tz, cx + tx, 0, cz + tz, cx + Math.cos(w) * lean, hoehe, cz + Math.sin(w) * lean);
       const ton = 0.85 + 0.3 * rnd();
@@ -307,9 +307,9 @@ void main(){
     // Grundfarbe aus dem Boden (Jahreszeit/Thema wirken automatisch)
     const grund = new THREE.Color(0x5f9e3a);
     sp.szene.traverse((o) => { if (o.isMesh && o.name === 'Boden' && o.geometry.attributes.color) { const a = o.geometry.attributes.color, n = a.count, k = Math.max(1, Math.floor(n / 60)); let r = 0, g = 0, b = 0, c = 0; for (let i = 0; i < n; i += k) { r += a.getX(i); g += a.getY(i); b += a.getZ(i); c++; } grund.setRGB(r / c, g / c, b / c); } });
-    const tuft = wueste ? new THREE.Color(0xb59a5a) : grund.clone().lerp(new THREE.Color(0x9ad24e), 0.45);
+    const tuft = wueste ? new THREE.Color(0xb59a5a) : grund.clone().lerp(new THREE.Color(0x9ad24e), 0.55);
     const dichte = (wueste ? 0.45 : f1 ? 0.8 : 1) * (strecke.daten && strecke.daten.zaunLos ? 1 : 1);
-    const anzahl = Math.floor(Math.min(P.gras * dichte, L * (P === PARAM.ultra ? 14 : 5) * dichte));
+    const anzahl = Math.floor(Math.min(P.gras * dichte, L * (P === PARAM.ultra ? 32 : 14) * dichte));
     const b2 = (s) => (strecke.breiteBei ? strecke.breiteBei(s) : strecke.breite) / 2, rb = strecke.randBreite || 1;
     const start = f1 ? (strecke.seitenabstandMax || b2(0) + 3) + 0.4 : null;
     const platz = (s, sg, dMin, dMax, hoch) => {
@@ -336,8 +336,8 @@ void main(){
     // in Stücke je ~150 m Strecke (Sichtkegel-Auswahl)
     const stuecke = Math.max(1, Math.round(L / 150)), listen = Array.from({ length: stuecke }, () => []);
     for (let i = 0; i < anzahl; i++) {
-      const s = rnd() * L, e = platz(s, rnd() < 0.5 ? -1 : 1, 0.4, 10, 1.9); if (!e) continue;
-      e.sc = 0.9 + rnd() * 0.9; e.w = rnd() * 6.283; e.t = 0.9 + rnd() * 0.25; e.h = rnd();
+      const s = rnd() * L, e = platz(s, rnd() < 0.5 ? -1 : 1, 0.25, 16, 2.1); if (!e) continue;
+      e.sc = 0.85 + rnd() * rnd() * 1.1; e.w = rnd() * 6.283; e.t = 0.9 + rnd() * 0.25; e.h = rnd();
       listen[Math.min(stuecke - 1, Math.floor(s / L * stuecke))].push(e);
     }
     const d = new THREE.Object3D(), c = new THREE.Color(); let gesamt = 0;
@@ -438,7 +438,8 @@ void main(){ vec2 q = gl_PointCoord - 0.5; float r = length(q); float a = smooth
     const st = sp._g2 = { stufe, versteckt: [], baeume: [], strassen: [], objekte: [], baumMat: new Map(), strGeo: new Map(), strMat: new Map(), zaehl: {}, t0: 0 };
     const sicher = (name, f) => { try { f(); } catch (e) { try { console.warn('Grafik G2 ' + name + ':', e); } catch (e2) { /* egal */ } } };
     sicher('Himmel', () => himmelBauen(sp, P, st));
-    sicher('Bäume', () => baeumeTauschen(sp, P, st));
+    sicher('Bäume', () => (G.Natur ? G.Natur.tauschen(sp, stufe, st) : baeumeTauschen(sp, P, st)));      // natur.js: Blätter statt Klötze
+    if (G.Boden) sicher('Boden', () => G.Boden.tauschen(sp, stufe, st));
     sicher('Asphalt', () => strasseTauschen(sp, P, st));
     sicher('Gras', () => grasBauen(sp, P, st));
     sicher('Staub', () => staubBauen(sp, P, st));
@@ -449,6 +450,8 @@ void main(){ vec2 q = gl_PointCoord - 0.5; float r = length(q); float a = smooth
     const st = sp._g2; if (!st || !st.aktiv) return;
     if (st.himmel) { if (st.himmel.parent) st.himmel.parent.remove(st.himmel); st.himmel.geometry.dispose(); st.himmel.material.dispose(); }
     st.versteckt.forEach((o) => { o.visible = true; });
+    if (G.Natur) G.Natur.zurueck(st);
+    if (G.Boden) G.Boden.zurueck(st);
     st.baeume.forEach((o) => { const e = o.userData.g2Baum; if (e) { o.geometry = e.geo; o.material = e.mat; delete o.userData.g2Baum; } });
     Object.keys(st.baumGeo || {}).forEach((k) => st.baumGeo[k].dispose()); st.baumMat.forEach((m) => m.dispose());
     st.strassen.forEach((o) => { const e = o.userData.g2Strasse; if (e) { o.geometry = e.geo; o.material = e.mat; o.receiveShadow = e.recv; delete o.userData.g2Strasse; } });
@@ -464,6 +467,7 @@ void main(){ vec2 q = gl_PointCoord - 0.5; float r = length(q); float a = smooth
     const jetzt = performance.now() / 1000, dt = klemme(st.t0 ? jetzt - st.t0 : 0.016, 0, 0.05); st.t0 = jetzt;
     if (st.himmel) st.himmel.material.uniforms.uTime.value = jetzt;
     if (st.windT) st.windT.value = jetzt;
+    if (G.Natur) G.Natur.bild(sp, st, jetzt);
     if (st.staub) {
       const el = sp.renderer && sp.renderer.domElement; if (el) st.staubObj.material.uniforms.uH.value = el.height * (sp.kameras && sp.kameras.length === 2 ? 0.5 : 1);
       staubSchritt(sp, st, dt);
