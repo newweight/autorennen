@@ -219,7 +219,7 @@
   function ergebnis(sp) {
     const w = M.show; if (!w || document.getElementById('mo-karte')) return;
     const liste = w.trucks.map((k, i) => ({ k, i, n: M.fahrerName(sp, i), t: sp.fahrzeuge[i].auto })).sort((a, b) => (a.k.raus - b.k.raus) || b.k.punkte - a.k.punkte), ich = liste.filter((q) => q.i < w.menschen), best = Math.max(...ich.map((q) => q.k.punkte)), zwei = w.menschen === 2, sieger = liste[0], mensch = sieger.i < w.menschen;
-    let rekord = 0; try { rekord = +localStorage.getItem('monster.rekord3') || 0; if (best > rekord) localStorage.setItem('monster.rekord3', best); } catch (e) { /* egal */ }
+    let rekord = 0; const rk = 'monster.rekord3' + (M.rekordArt ? M.rekordArt(sp) : ''); try { rekord = +localStorage.getItem(rk) || 0; if (best > rekord) localStorage.setItem(rk, best); } catch (e) { /* egal */ }      // krasse Tasten haben eigene Rekorde
     const raus = ich.filter((q) => q.k.raus), titel = w.grund === 'alle' ? '🏆 Alle besiegt! ' + ich[0].n + ' gewinnt!' : w.grund === 'raus' && !zwei ? '💥 ' + ich[0].n + ' ist raus!' : mensch ? '🏆 ' + sieger.n + ' gewinnt!' : '🏁 ' + sieger.n + ' gewinnt!';
     // Goldstücke für die Werkstatt: je 400 Punkte eins (höchstens 60), für jeden besiegten Gegner 5
     const gold = ich.map((q) => { const n = Math.min(60, Math.round(q.k.punkte / 400)) + q.k.siege * 5; if (n > 0 && R.Garage) try { R.Garage.gutschreiben(q.n, n); } catch (e) { /* egal */ } return n > 0 ? q.n + ' +' + n + ' 🪙' : ''; }).filter(Boolean).join(' · ');

@@ -323,6 +323,9 @@
     "src/render/innenBau.js",
     "src/render/innenAnzeige.js",
     "src/render/innenraum.js",
+    "src/spass/krassKern.js",
+    "src/spass/krassMoto.js",
+    "src/spass/krassUI.js",
     "src/ui/anleitung/strecken.js",
     "src/ui/anleitung/texte.js",
     "src/ui/anleitung/anleitung.js"
@@ -446,6 +449,9 @@
     "src/render/innenBau.js",
     "src/render/innenAnzeige.js",
     "src/render/innenraum.js",
+    "src/spass/krassKern.js",
+    "src/monster/krassMonster.js",
+    "src/spass/krassUI.js",
     "src/ui/anleitung/strecken.js",
     "src/ui/anleitung/texte.js",
     "src/ui/anleitung/anleitung.js"

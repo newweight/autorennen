@@ -1,9 +1,9 @@
 # Bilder und Streckendaten für die Anleitung (src/ui/anleitung/): je Spiel die vier Ansichten, je Strecke ein Bild, dazu Streckenform, Länge und Höhenunterschied.
-# Aufruf: python3 werkzeuge/anleitung_bilder.py [ansichten|strecken]   (braucht playwright + pillow)
+# Aufruf: python3 werkzeuge/anleitung_bilder.py [ansichten|strecken|krass]   (braucht playwright + pillow)
 import io, json, os, sys
 from PIL import Image
 from playwright.sync_api import sync_playwright
-W = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); Z = W + '/src/ui/anleitung/'; WAS = sys.argv[1:] or ['ansichten', 'strecken']
+W = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); Z = W + '/src/ui/anleitung/'; WAS = sys.argv[1:] or ['ansichten', 'strecken', 'krass']
 LAUF = """n=>{const S=Rennspiel.spiel;S.laeuft=false;if(!window._n){window._n=performance.now();performance.now=()=>window._n}const r=S.renderer,a=r.render;for(let i=0;i<n;i++){r.render=i<n-3?()=>{}:a;S.uhr.letzte=window._n;window._n+=1000/60;S._frameRumpf(window._n)}r.render=a}"""
 AUS = """()=>{const s=document.createElement("style");s.textContent="body *{visibility:hidden!important}.nurbild{visibility:visible!important}";document.head.appendChild(s);Rennspiel.spiel.renderer.domElement.classList.add("nurbild")}"""
 def bild(q, name, breite=560):
@@ -18,6 +18,11 @@ with sync_playwright() as p:
             for i, m in enumerate(('verfolger', 'cockpit', 'weit', 'oben')):
                 q.evaluate("i=>{const k=Rennspiel.spiel.kameras[0];k._gemerkt=true;k._motoStart=true;k.modusIndex=i;k._erstesMal=true}", i); q.evaluate(LAUF, 5); q.wait_for_timeout(150); bild(q, 'sicht_' + n.lower() + '_' + m); print(n, m, flush=True)
             q.close()
+    if 'krass' in WAS:      # die acht Sondertasten: auslösen und nach n Bildern fotografieren
+        for n, auto in (('Monster', 'monster-dino'), ('Motorrad', 'crossmaschine')):
+            for i, (art, warten) in enumerate((('hupf', 32), ('trick', 34), ('rakete', 40), ('riese', 50), ('fluegel', 55), ('magnet', 45), ('beben', 26), ('zufall', 24))):
+                q = seite(n); q.evaluate("""([n,a])=>{const R=Rennspiel,S=R.spiel,o={modus:'solo',gegner:3,autoIds:[a,a],streckeId:'regenbogenland',wetter:'klar',tageszeit:'tag',jahreszeit:'sommer',runden:3,spass:false};if(n==='Monster'){R.Monster.wahl=R.Monster.arena.id;delete o.streckeId;delete o.tageszeit;delete o.runden}R.Krass.wahl='an';S.rennenStarten(Object.assign({},S.einstellungen,o));S.autopilot(0,true);const k=S.kameras[0];k._gemerkt=true;k._motoStart=true;k.modusIndex=0;k._erstesMal=true}""", [n, auto])
+                q.evaluate(LAUF, 330 + 20 * i); q.evaluate("a=>{const S=Rennspiel.spiel,X=Rennspiel.Krass;S._krass.fz[0].kraft=100;if(a==='zufall'){const U=X.spiel.UEBER;Object.keys(U).forEach(k=>{if(k!=='party')delete U[k]})}X.tu(S,0,a)}", art); q.evaluate(LAUF, warten); q.evaluate(AUS); q.wait_for_timeout(150); bild(q, 'krass_' + n.lower() + '_' + art); print(n, art, flush=True); q.close()
     if 'strecken' in WAS:
         q = seite('Autorennen'); D = {}
         for t in q.evaluate("()=>Rennspiel.trackCatalog.map(t=>t.id)"):

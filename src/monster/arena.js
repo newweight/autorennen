@@ -197,5 +197,5 @@
     for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI; p.push([r + r * Math.cos(a), 0, r * Math.sin(a)]); }
     return p.map((q) => q.map((x) => Math.round(x * 10) / 10));
   }
-  R.Monster = Object.assign(R.Monster || {}, { arena: A, neueWelt, neuerTruck, weltSchritt, schritt, hoeheHuegel, einHuegel, autoHoehe, streckenPunkte, lokal });
+  R.Monster = Object.assign(R.Monster || {}, { arena: A, neueWelt, neuerTruck, weltSchritt, schritt, plattfahren: platt, hoeheHuegel, einHuegel, autoHoehe, streckenPunkte, lokal });
 })();

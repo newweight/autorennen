@@ -144,6 +144,8 @@ pruefeSpiel('autorennen', { MOTORRAD: true }, true);
 //   Ausnahmen sind keine Einzelbeweise: ihre Wirkung (Radwelt-Profil = nichts an) deckt der Verhaltenstest B ab; die Begründung nennt die Stelle, an der die Datei stillgelegt wird.
 {
   const OHNE_ABFRAGE = {
+    'src/spass/krassMoto.js': 'Krasse Tasten, Wirkung im Motorrad: rechnet nur, solange krassKern.js sp._krass anlegt; dort steht die Profil-Abfrage (erlaubt(\'tricks\'))',
+    'src/spass/krassUI.js': 'Krasse Tasten, Anzeige: zeigt nur sp._krass (krassKern.js, dort Profil-Abfrage)',
     'src/spass/editorKern.js': 'Strecken-Editor, Rechenteil: reine Funktionen (Linie → Runde), nur von editorUI.js aufgerufen; keine eigene Spielwirkung („Profil“ im Quelltext = Höhenprofil, nicht Spiel-Profil)',
     'src/spass/spassWelten.js': 'Neue Welten, Rechenteil: Tore/Zonen rechnen nur aus strecke.spass (Radwelt-Profil baut keins, B); Schwerkraft je Strecke ist Strecken-Eigenschaft (katalog), kein Spaß-Schalter („Profil“ im Quelltext = Cache-Name)',
     'src/spass/spassZauberUI.js': 'Fahr-Zauber, Optik/Bedienung: alle Pillen und Szene hängen an SZ.an()/zauberFuer (spassZauber.js, dort Profil-Abfrage); „Profil“ im Quelltext = Röhrenprofil',
