@@ -164,6 +164,17 @@
     return H.vereinen([{ geo: k, farbe: 0x8097b0 }, { geo: fluegel, farbe: 0x7b92ad }, { geo: schwanz, farbe: 0x66798f }, { geo: auge, farbe: 0x1d2530 }, { geo: auge2, farbe: 0x1d2530 }]);
   }
 
+  /** Trocken unter Glas (23.12.2026): Lage zur Glasröhre. dach(strecke)(x, z) → null oder { d, y0, x, z } der nächsten Tunnelstelle (≤ 34 m); Rasterkarte, damit es je Tier und Bild billig bleibt. */
+  const GLAS_R = 13, FERN = 34;
+  function dach(strecke) {
+    if (strecke._glasDach) return strecke._glasDach; const abs = (strecke.katalog && strecke.katalog.glasTunnel) || [], sp = strecke.spline, karte = new Map(), Z = FERN;
+    abs.forEach((e) => { for (let s = e.s0; s <= e.s1; s += 3) { const p = sp.punktBei(s), q = [p.x, p.z, strecke.hoeheAn(p.x, p.z)], i = Math.floor(p.x / Z), j = Math.floor(p.z / Z); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = (i + a) + '_' + (j + b); if (!karte.has(k)) karte.set(k, []); karte.get(k).push(q); } } });
+    const erg = { d: 0, y0: 0, x: 0, z: 0 };
+    return (strecke._glasDach = (x, z) => { const l = karte.get(Math.floor(x / Z) + '_' + Math.floor(z / Z)); if (!l) return null; let m = FERN * FERN, t = null; for (let i = 0; i < l.length; i++) { const dx = l[i][0] - x, dz = l[i][1] - z, d = dx * dx + dz * dz; if (d < m) { m = d; t = l[i]; } } if (!t) return null; erg.d = Math.sqrt(m); erg.x = t[0]; erg.z = t[1]; erg.y0 = t[2]; return erg; });
+  }
+  /** Mindesthöhe eines Tieres mit Platzbedarf r: weicher Buckel, der die Röhre überall überdeckt (das Tier gleitet über das Glas hinweg). */
+  function ueberGlas(frei, x, z, r) { const g = frei(x, z); if (!g) return -1e9; const R0 = GLAS_R + r, u = g.d / (R0 * 1.8); if (u >= 1) return -1e9; const c = Math.cos(u * Math.PI / 2); return g.y0 - 4 + (R0 * 1.15 + 4) * c * c; }
+
   /** Tiere: Liste { kx,ky,kz, r, w, ph, ox,oy,oz, g, art } je Art ein InstancedMesh; Bewegung auf Kreisbahnen (CPU, billig). */
   function tiereBauen(w, st, strecke, rnd) {
     const sp = strecke.spline, L = sp.laenge, tun = (strecke.katalog && strecke.katalog.glasTunnel) || [];
@@ -178,7 +189,7 @@
       { art: 'wal', geo: walGeo(), n: anz.wal, g: [0.9, 1.15], hoch: [15, 26], r: [38, 64], w: [0.05, 0.08], d: [26, 55], farben: [0xffffff, 0xe8f0ff] },
       { art: 'rochen', geo: rochenGeo(), n: anz.rochen, g: [1.4, 2.2], hoch: [4, 11], r: [16, 30], w: [0.1, 0.2], d: [18, 40], farben: [0xffffff, 0xd8e4f0] },
     ];
-    const liste = [];
+    const liste = [], frei = dach(strecke), PLATZ = { fisch: 1.6, wal: 4, rochen: 2.4 };
     arten.forEach((a) => {
       const m = new THREE.InstancedMesh(a.geo, H.vertexMaterial(false), Math.max(1, a.n));
       m.frustumCulled = false; m.name = 'Ozean_' + a.art;
@@ -207,14 +218,16 @@
         for (let i = 0; i < e.length; i++) {
           const q = e[i], a = q.ph + q.w * t, c = Math.cos(a), s = Math.sin(a);
           const x = q.kx + c * q.r + q.ox, z = q.kz + s * q.r + q.oz;
-          const y = q.ky + q.oy + (l.art === 'wal' ? Math.sin(t * 0.35 + q.ph) * 3 : Math.sin(t * 0.8 + q.ph2) * 0.8);
+          let y = q.ky + q.oy + (l.art === 'wal' ? Math.sin(t * 0.35 + q.ph) * 3 : Math.sin(t * 0.8 + q.ph2) * 0.8);
+          const ym = ueberGlas(frei, x, z, PLATZ[l.art]); if (y < ym + 3) y = ym > y + 3 ? ym : y + (ym + 3 - y) * (ym + 3 - y) / 12;      // weicher Übergang
+          const st1 = q.yv === undefined || dt <= 0 ? 0 : Math.max(-0.7, Math.min(0.7, Math.atan2(y - q.yv, Math.abs(q.r * q.w) * dt))); q.yv = y; q.nick = (q.nick || 0) + (st1 - (q.nick || 0)) * 0.12;
           const vx = -s * q.r * q.w, vz = c * q.r * q.w, hd = Math.atan2(vz, vx);
           dummy.position.set(x, y, z);
           dummy.rotation.order = 'YZX';
           const schlag = Math.sin(t * (l.art === 'fisch' ? 9 : l.art === 'wal' ? 1.1 : 2.4) + q.ph2);
-          if (l.art === 'fisch') dummy.rotation.set(0, -hd + schlag * 0.18, schlag * 0.05);
-          else if (l.art === 'wal') dummy.rotation.set(0, -hd, schlag * 0.07);
-          else dummy.rotation.set(schlag * 0.22, -hd, 0);
+          if (l.art === 'fisch') dummy.rotation.set(0, -hd + schlag * 0.18, schlag * 0.05 + q.nick);
+          else if (l.art === 'wal') dummy.rotation.set(0, -hd, schlag * 0.07 + q.nick * 0.7);
+          else dummy.rotation.set(schlag * 0.22, -hd, q.nick);
           dummy.scale.setScalar(q.g);
           dummy.updateMatrix();
           l.m.setMatrixAt(i, dummy.matrix);
@@ -319,7 +332,7 @@
     for (let i = 0; i < N; i++) { pp[3 * i + 1] = -1000; tempo[i] = 0.8 + rnd() * 1.6; }
     const m = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.42, color: 0xe4fbff, map: kreisTextur(true), transparent: true, opacity: 0.8, depthWrite: false }));
     m.frustumCulled = false; m.name = 'Blasen'; w.add(m);
-    let erst = true;
+    let erst = true; const frei = dach(strecke);
     const halb = ((strecke && strecke.breite) || 13) / 2, ABST = halb + 4;                  // nie näher als Fahrbahnrand + 4 m an der Fahrzeuglinie
     st.update.push((dt, sp) => {
       const f0 = ich(sp), v = f0 && f0.vehicle; if (!v) return;
@@ -331,6 +344,8 @@
           pp[3 * i] = v.x + rx * q - rz * l; pp[3 * i + 2] = v.z + rz * q + rx * l; y = v.y - 2 + Math.random() * (erst ? 18 : 3);
         }
         pp[3 * i + 1] = y; pp[3 * i] += Math.sin(y * 1.3 + i) * 0.02;
+        // unter dem Glas ist Luft: Blase nach außen neben die Röhre schieben
+        const g1 = frei(pp[3 * i], pp[3 * i + 2]); if (g1 && g1.d < GLAS_R + 0.8) { const d1 = g1.d || 1, nx = g1.d > 0.01 ? (pp[3 * i] - g1.x) / d1 : rx, nz = g1.d > 0.01 ? (pp[3 * i + 2] - g1.z) / d1 : rz, w1 = GLAS_R + 1 + (i % 9) * 1.1; pp[3 * i] = g1.x + nx * w1; pp[3 * i + 2] = g1.z + nz * w1; const g2 = frei(pp[3 * i], pp[3 * i + 2]); if (g2 && g2.d < GLAS_R) pp[3 * i + 1] = -1000; }
       }
       erst = false;
       g.attributes.position.needsUpdate = true;

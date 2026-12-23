@@ -599,7 +599,7 @@
       if (st && st.abfrage) {
         const n = st.abfrage(cx, cz, sy.index);
         sy.index = n.index;
-        sy.obj.visible = !(st.imTunnel && st.imTunnel(n.s, 4));
+        sy.obj.visible = !((st.imTunnel && st.imTunnel(n.s, 4)) || ((st.katalog && st.katalog.glasTunnel) || []).some((g) => n.s >= g.s0 - 2 && n.s <= g.s1 + 2));
         if (st.hoeheAn) boden = st.hoeheAn(cx, cz);
       }
       if (sy.start) {      // Box zum ersten Mal an die Kamera setzen
