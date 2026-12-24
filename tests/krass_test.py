@@ -7,7 +7,8 @@ def ok(b, t, i=''):
     global schlecht
     if not b: schlecht += 1
     print(('ok   ' if b else 'FEHL ') + t, i, flush=True)
-HILFE = """()=>{let saat=7;Math.random=()=>{saat=(saat*16807)%2147483647;return saat/2147483647};const R=Rennspiel,S=R.spiel;S.laeuft=false;let n=performance.now();performance.now=()=>n;
+# Waffen und Rempel-Schaden der Computer aus: hier zählt nur, was die acht Tasten tun (Waffen: monster_waffen_test.py)
+HILFE = """()=>{if(Rennspiel.Monster&&Rennspiel.Monster.waffen)Object.assign(Rennspiel.Monster.waffen.W,{ki:[1e9,1e9],stossAb:1e9,bandeAb:1e9});let saat=7;Math.random=()=>{saat=(saat*16807)%2147483647;return saat/2147483647};const R=Rennspiel,S=R.spiel;S.laeuft=false;let n=performance.now();performance.now=()=>n;
 window.T={bild(k,zeig){const echt=S.renderer.render;for(let i=0;i<k;i++){S.renderer.render=zeig&&i===k-1?echt:()=>{};S.uhr.letzte=n;n+=1000/60;S._frameRumpf(n)}S.renderer.render=echt},
  start(modus,strecke,gegner,wahl,mehr){if(window.MONSTER)R.Monster.wahl=strecke;R.Krass.wahl=wahl||'an';S.rennenStarten(Object.assign({},S.einstellungen,{modus,gegner:gegner===undefined?3:gegner,streckeId:strecke,wetter:'klar',tageszeit:'tag',jahreszeit:'sommer',runden:3,spass:false,zauber:false},mehr||{}));S.kameras.forEach((k,i)=>{S.autopilot(i,true);k._gemerkt=true;k._motoStart=true;k.modusIndex=0});T.bild(330)},
  k:(i)=>S._krass.fz[i||0],w:()=>R.Monster.show||R.Monster.bahn,t:(i)=>T.w().trucks[i||0],v:(i)=>S.fahrzeuge[i||0].vehicle,voll(i){const k=T.k(i);k.kraft=100;k.sperre=0;k.vormerk=null},
