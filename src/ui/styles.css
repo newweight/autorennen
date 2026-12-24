@@ -61,6 +61,13 @@ kbd { display: inline-block; min-width: 1.2em; padding: .05em .4em; margin: 0 .1
 
 .hud-countdown { position: absolute; left: 0; right: 0; top: 22%; text-align: center; font-size: 9em; font-weight: 900; line-height: 1;
   color: #fff; -webkit-text-stroke: .04em #1a2550; text-shadow: 0 .06em .2em rgba(0,0,0,.6); }
+/* 24.12.: Solange 3-2-1 läuft, steht alles untereinander: Hinweis, Dach, Zahl, Tasten-Hinweis */
+.hud.cd-an .hud-countdown { top: 41% !important; font-size: 7.5em; }
+.hud.cd-an .hud-meldung { top: 23% !important; }
+.hud.links.cd-an .hud-meldung, .hud.rechts.cd-an .hud-meldung { top: 25.5% !important; font-size: 1.8em !important; }
+.hud.cd-an .hud-dach { top: 36% !important; font-size: 1.6em !important; }
+.hud.cd-an .hud-hinweis { bottom: auto !important; top: 59%; font-size: 1.6em; }
+html:not(.t-rennen) .hud .hud-banner.fest { top: 38% !important; }
 .hud-countdown.puls { animation: puls .9s ease-out; }
 @keyframes puls { 0% { transform: scale(1.7); opacity: 0; } 25% { opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 

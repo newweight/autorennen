@@ -1031,16 +1031,18 @@
         // 16.10. (v28 W4b, „unterer Reifen verschmolzen"): Räder auf die SICHTBARE Oberfläche (Asphalt +6 cm, Randstein, Startbalken,
         // Werkstatt-Platte, Brücken-Bohlen, Boden-Gitter) – Höhe, Nicken und Querneigung aus den 4 Radaufstandspunkten (strecke.radBodenPose),
         // weich nachgeführt (kein Zittern); nicht in der Luft, auf der Rampe, im Looping. Nur Anzeige: v.y = hoeheAn für Physik/Server/Netz bleibt.
+        const dNeig = mesh.userData.radAuf ? d.neigung * 0.3 : d.neigung;      // 24.12.: LKW – der Rahmen wankt kaum, den Rest macht der Aufbau (truck/lkwStart.js)
         const rg = f._radGlatt || (f._radGlatt = { an: false, x: 0, z: 0, dy: 0, n: 0, q: 0 });
         // v28b (W4c, Hänger!): geparkte Verkehrswagen (x=100000, index −1, kein nah) würden je Bild eine globale Spline-Suche (~1 s) auslösen → nur mit nah oder gültigem Index
         if (this.strecke && this.strecke.radBodenPose && !f.loopAnzeige && !(fz && (fz.aktiv || fz.rampe)) && (f.nah || (f.index >= 0 && Math.abs(d.x) < 50000 && Math.abs(d.z) < 50000))) {
-          const rb = this.strecke.radBodenPose(d.x, d.z, d.heading, mesh.position.y, d.nicken + flugNicken, d.neigung,
+          const rb = this.strecke.radBodenPose(d.x, d.z, d.heading, mesh.position.y, d.nicken + flugNicken, dNeig,
             f._radAuf || (f._radAuf = this.strecke.radAufstand(mesh)), f.index, f.nah, this.werkstatt, f._radPose || (f._radPose = {}));
           if (rb.ok) {
             if (!rg.init || Math.abs(d.x - rg.x) + Math.abs(d.z - rg.z) > 6) { rg.dy = rb.dy; rg.n = rb.nicken; rg.q = rb.neigung; }   // erstes Bild / Reset: sofort
             else {
-              if (!rg.an) { rg.dy = 0; rg.n = steigung; rg.q = geleNeig; }                 // nach Flug/Looping: vom bisherigen Stand aus weich
-              const k = 1 - Math.exp(-dt / 0.06), kAuf = 1 - Math.exp(-dt / 0.03);
+              if (!rg.an) { rg.dy = Math.max(0, rb.dy); rg.n = steigung; rg.q = geleNeig; rg.neu = 0.2; }                 // nach Flug/Looping: vom bisherigen Stand aus weich
+              rg.neu = Math.max(0, (rg.neu || 0) - dt);      // 24.12.: gleich nach der Landung schneller an die Querneigung, sonst steckte eine Seite kurz im Belag
+              const k = 1 - Math.exp(-dt / (rg.neu > 0 ? 0.02 : 0.06)), kAuf = 1 - Math.exp(-dt / 0.03);
               rg.dy += (rb.dy - rg.dy) * (rb.dy > rg.dy ? kAuf : k); rg.n += (rb.nicken - rg.n) * k; rg.q += (rb.neigung - rg.q) * k;
             }
             rg.init = rg.an = true;
@@ -1049,7 +1051,7 @@
         } else rg.an = false;
         rg.x = d.x; rg.z = d.z;
         // YXZ: erst Heading (Hochachse), dann Nicken (Querachse, > 0 = Bug hoch), dann Wanken (Längsachse) – alles lokal
-        if (!f.loopAnzeige) mesh.rotation.set(d.nicken + steigung + flugNicken, d.heading, d.neigung + geleNeig, 'YXZ');
+        if (!f.loopAnzeige) mesh.rotation.set(d.nicken + steigung + flugNicken, d.heading, dNeig + geleNeig, 'YXZ');
         // Räder rollen und lenken, Bremslicht
         f.radwinkel -= v.vLaengs * (aktiv ? dt : 0) / 0.34;   // Rolldrehung (Radradius ≈ 0,34 m); v28 W4: nur in laufender Spielzeit – in Pause/Menü steht das Auto, dann auch die Räder
         R.carBuilder.dreheRaeder(mesh, f.radwinkel);
@@ -2154,7 +2156,7 @@
       if (!b) return;
       const L = this.tunnelLichter;
       const f = L ? L.dunkel[i < 0 ? 2 : i] || 0 : 0;
-      this.halbkugelLicht.intensity = b.himmel * (1 - 0.9 * f);
+      this.halbkugelLicht.intensity = b.himmel * (1 - 0.9 * f) * (this._nachtOben || 1);
       this.sonne.intensity = b.sonne * (1 - 0.96 * f);
     }
 

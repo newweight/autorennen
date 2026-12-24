@@ -63,7 +63,7 @@
 .online .on-tasten { display: grid; grid-template-columns: repeat(11, 2.1em); gap: .25em; margin-bottom: .7em; }
 .online .on-tasten span { background: rgba(255,255,255,.18); border-radius: .4em; text-align: center; padding: .2em 0; cursor: pointer; font-size: .9em; user-select: none; }
 .online .on-tasten span:hover { background: rgba(255,255,255,.35); }
-.online .on-lobby { display: grid; grid-template-columns: 15.5em 1fr 1fr; gap: 1em; width: 100%; height: 100%; min-height: 0; padding-top: .4em; box-sizing: border-box; }
+.online .on-lobby { display: grid; grid-template-columns: 12em 1fr 1.75fr; gap: 1em; width: 100%; height: 100%; min-height: 0; padding-top: .4em; box-sizing: border-box; }
 .online .on-spalte { background: var(--tafel); border-radius: 1em; padding: .55em .7em; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: .3em; }
 .online .on-spalte h3 { margin: .1em 0 .1em; font-size: .8em; color: var(--gelb); }
 .online .on-einladung { align-items: center; text-align: center; }
@@ -84,7 +84,12 @@
 .online .on-zeile.fokus { border-color: var(--gelb); background: rgba(255,210,58,.12); }
 .online .on-zeile .on-label { font-size: .62em; opacity: .9; margin-bottom: .1em; }
 .online .on-zeile .on-werte { display: flex; flex-wrap: wrap; gap: .2em; }
-.online .on-einst { gap: .2em; }
+.online .on-einst { gap: .12em; overflow-y: auto; scrollbar-width: thin; }
+.online .on-einst > * { flex-shrink: 0; }
+/* 24.12.2026: Beschriftung neben den Werten – sonst waren die unteren Zeilen (Wetter, Runden …) abgeschnitten und nicht erreichbar */
+.online .on-einst .on-zeile { display: flex; align-items: center; gap: .3em; padding: 0 .3em; }
+.online .on-einst .on-zeile .on-label { flex: 0 0 9.6em; margin: 0; line-height: 1.1; }
+.online .on-einst .on-zeile .on-werte { flex: 1; gap: .15em; }
 .online .on-zeile .pille { font-size: .6em; padding: .1em .45em; }
 .online .on-zeile .pille.aus { opacity: .35; cursor: default; }
 .online .on-zeile .pille.emoji { font-size: .85em; padding: .02em .25em; }
@@ -703,8 +708,12 @@
             : `<div class="knopf ${ich.bereit ? 'gruen' : 'blau'}" data-a="bereit">${ich.bereit ? '✅ Bereit!' : '✋ Bereit?'} <kbd>Leertaste</kbd></div>`) + `</div>`;
         hinweis = '<kbd>↑</kbd><kbd>↓</kbd> Zeile · <kbd>←</kbd><kbd>→</kbd> ändern' + (this.istHost ? ' · <kbd>Enter</kbd> Start' : ' · <kbd>Leertaste</kbd> bereit');
       }
+      const vorher = this.wurzel.querySelector('.on-einst'), rollen = vorher ? vorher.scrollTop : 0;
       this.wurzel.innerHTML = kopf + `<div class="m-inhalt">${inhalt}</div>` +
         `<div class="m-fuss"><div class="m-nav">${fuss}</div><div class="m-hinweis">${hinweis}</div></div>`;
+      // 24.12.: Rollstand behalten, die gewählte Zeile bleibt im Bild
+      const einst = this.wurzel.querySelector('.on-einst');
+      if (einst) { einst.scrollTop = rollen; const fo = einst.querySelector('.on-zeile.fokus'); if (fo) { const a = fo.getBoundingClientRect(), k = einst.getBoundingClientRect(); if (a.bottom > k.bottom) einst.scrollTop += a.bottom - k.bottom + 4; else if (a.top < k.top) einst.scrollTop -= k.top - a.top + 4; } }
     }
 
     htmlLobby(hw) {

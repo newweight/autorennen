@@ -126,7 +126,7 @@ try:
           const sp = Array.from(document.querySelectorAll('#online .on-spalte')).map(e => e.getBoundingClientRect());
           return { code: document.querySelector('.on-code').textContent, link: document.querySelector('.on-link').textContent, qr: !!document.querySelector('.on-qr svg'),
             scroll: m.scrollHeight <= m.clientHeight + 1, innen: sp.every(a => a.left >= 0 && a.right <= innerWidth && a.top >= 0 && a.bottom <= fuss + 2),
-            ueber: Array.from(document.querySelectorAll('#online .on-spalte')).some(e => e.scrollHeight > e.clientHeight + 2), start: !!document.querySelector('[data-a="start"]') }; })()""")
+            ueber: Array.from(document.querySelectorAll('#online .on-spalte')).some(e => e.scrollHeight > e.clientHeight + 2 && getComputedStyle(e).overflowY !== 'auto'), start: !!document.querySelector('[data-a="start"]') }; })()""")
         pruefe('Lobby (Host): Code groß, Link = origin/?raum=CODE, QR-Code, Start-Knopf', lobby['code'] == code and lobby['link'] == url.rstrip('/') + '/?raum=' + code and lobby['qr'] and lobby['start'], lobby['link'])
         pruefe('Lobby (Host) 1280×800: ohne Scrollen, Spalten im Bild, nichts abgeschnitten', lobby['scroll'] and lobby['innen'] and not lobby['ueber'], lobby)
         host.screenshot(path=os.path.join(out, 'online_2_lobby_host_qr.png'))
@@ -211,7 +211,7 @@ try:
         # ---------- d) Countdown: Geister, HUD ----------
         gast.wait_for_timeout(700)
         geist = gast.evaluate("""(() => { const s = Rennspiel.spiel, o = s.online, erg = [];
-          s.fahrzeuge.forEach((f, i) => { let tr = 0, alle = 0, op = 1; f.mesh.traverse(c => { if (c.material && !Array.isArray(c.material)) { alle++; if (c.material.transparent && c.material.opacity <= 0.61) tr++; } });
+          s.fahrzeuge.forEach((f, i) => { let tr = 0, alle = 0, op = 1; f.mesh.traverse(c => { if (c.isMesh && c.visible && c.parent.visible && c.material && !Array.isArray(c.material)) { alle++; if (c.material.transparent && c.material.opacity <= 0.61) tr++; } });
             erg.push({ i, eigen: i === o.du, anteil: alle ? tr / alle : 0 }); });
           return erg; })()""")
         andere_ok = all(g['anteil'] > 0.9 for g in geist if not g['eigen'])
@@ -306,7 +306,7 @@ try:
         hostzeile = host.evaluate("(() => { const a = document.querySelector('[data-a=\"wert:kollisionen:an\"]'); return !!a && a.classList.contains('aktiv'); })()")
         gz = gast.evaluate("document.querySelector('.on-zusammen').textContent")
         gl2 = host.evaluate("""(() => { const m = document.querySelector('#online .m-inhalt'); const fuss = document.querySelector('#online .m-fuss').getBoundingClientRect().top;
-          return { scroll: m.scrollHeight <= m.clientHeight + 1, ueber: Array.from(document.querySelectorAll('#online .on-spalte')).some(e => e.scrollHeight > e.clientHeight + 2),
+          return { scroll: m.scrollHeight <= m.clientHeight + 1, ueber: Array.from(document.querySelectorAll('#online .on-spalte')).some(e => e.scrollHeight > e.clientHeight + 2 && getComputedStyle(e).overflowY !== 'auto'),
             innen: Array.from(document.querySelectorAll('#online .on-spalte')).every(e => e.getBoundingClientRect().bottom <= fuss + 2) }; })()""")
         pruefe('Host schaltet auf 💥 Rempeln: Server übernimmt, Zeile aktiv, Hinweis „gut bei Ping unter 100 ms“, Gast sieht „Rempeln an“',
                hostzeile and 'Rempeln (gut bei Ping unter 100 ms)' in hint and 'Rempeln an' in gz, [hint[-60:], gz[-30:]])
@@ -320,7 +320,7 @@ try:
             pg.wait_for_function("Rennspiel.spiel.zustand === 'online' && Rennspiel.spiel.online && Rennspiel.spiel.online.empfangen", timeout=30000, polling=200)
         gast.wait_for_timeout(700)
         deck = gast.evaluate("""(() => { const s = Rennspiel.spiel, o = s.online, erg = [];
-          s.fahrzeuge.forEach((f, i) => { let tr = 0, alle = 0; f.mesh.traverse(c => { if (c.material && !Array.isArray(c.material)) { alle++; if (c.material.transparent && c.material.opacity <= 0.61) tr++; } });
+          s.fahrzeuge.forEach((f, i) => { let tr = 0, alle = 0; f.mesh.traverse(c => { if (c.isMesh && c.visible && c.parent.visible && c.material && !Array.isArray(c.material)) { alle++; if (c.material.transparent && c.material.opacity <= 0.61) tr++; } });
             erg.push({ i, anteil: alle ? tr / alle : 0 }); });
           const v = o.vorhersage; return { autos: erg, koll: o.kollisionen, vp: v.kollisionen, sv: v.stellvertreter.length, n: s.fahrzeuge.length }; })()""")
         pruefe('Rempeln: alle Autos deckend (nicht halbtransparent), Vorhersage kennt die Stellvertreter der anderen',

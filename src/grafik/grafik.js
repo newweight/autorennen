@@ -166,6 +166,7 @@
     const k = orig; let m = st.mats.get(k); if (m) return m;
     const schoen = stufe === 'schoen', ei = MONSTER ? (st.halle ? (schoen ? 0.85 : 0.75) : schoen ? 0.6 : 0.52) : schoen ? 0.72 : 0.62;
     const gemeinsam = { envMap: st.envTex, envMapIntensity: orig.vertexColors ? ei : name === 'rad' ? 0.15 : name === 'felge' ? ei * 1.5 : STOFF[name] ? ei * 0.5 : ei, side: orig.side };
+    if (orig.transparent && orig.opacity < 1) { gemeinsam.transparent = true; gemeinsam.opacity = orig.opacity; }      // 24.12.: Online-Geister bleiben auch mit schönem Lack durchsichtig
     if (orig.vertexColors) {
       Object.assign(gemeinsam, { vertexColors: true, roughness: 1, metalness: 1 });
     } else {

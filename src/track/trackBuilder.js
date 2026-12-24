@@ -704,6 +704,7 @@
 
     /** v28 W4b: Räder eines Auto-Meshes (carBuilder: userData.raeder, Rad im Halter) → [{ x, y, z, r, w }] lokal (Radmitte, Radius, Breite). */
     radAufstand(mesh) {
+      if (mesh && mesh.userData && mesh.userData.radAuf) return mesh.userData.radAuf;      // 24.12.: LKW (Räder sind dort Stellvertreter ohne geometry)
       const raeder = mesh && mesh.userData && mesh.userData.raeder;
       if (!raeder || !raeder.length) return [];
       // v28b (W4c): Abschleppwagen (verkehr.js) führt Stellvertreter-Räder ohne geometry → überspringen (→ < 3 Räder → radBodenPose ok=false)

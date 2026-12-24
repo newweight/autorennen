@@ -559,7 +559,7 @@
       if (r.countdownZahl > 0) cd = String(r.countdownZahl);
       else if (r.zustand !== 'countdown' && r.zeit < 1.0) cd = 'LOS!';
       if (this.eCountdown._text !== cd) {
-        setzeText(this.eCountdown, cd);
+        setzeText(this.eCountdown, cd); this.el.classList.toggle('cd-an', !!cd);      // 24.12.: Platz für Wetter- und Dach-Hinweis darüber
         this.eCountdown.classList.remove('puls');
         void this.eCountdown.offsetWidth;   // Animation neu starten
         if (cd) this.eCountdown.classList.add('puls');

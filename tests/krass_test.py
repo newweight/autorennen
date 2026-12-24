@@ -75,10 +75,6 @@ with sync_playwright() as p:
             q = seite(n, w, h, has_touch=True, is_mobile=True); q.evaluate("o=>{T.start('solo',o);T.voll();T.bild(2)}", ort)
             z = q.evaluate("()=>{const l=document.querySelector('.kr-leiste').getBoundingClientRect(),s=[...document.querySelectorAll('#touch .t-knopf,.mo-auf')].filter(e=>getComputedStyle(e).display!=='none'&&e.getClientRects().length).filter(e=>{const r=e.getBoundingClientRect();return r.left<l.right-1&&r.right>l.left+1&&r.top<l.bottom-1&&r.bottom>l.top+1});return [document.querySelector('.kr-leiste').classList.contains('quer'),l.left>=0&&l.right<=innerWidth,s.map(e=>e.className+' '+e.textContent.slice(0,20))]}"); ok(z[0] and z[1] and not z[2], f'{n} Touch {w}×{h}: Leiste frei', z)
             q.tap('.kr-leiste [data-id="rakete"]'); ok(q.evaluate("()=>T.v()._kRakete>0"), f'{n} Touch {w}×{h}: Antippen zündet'); ok(not q.F, f'{n} Touch: keine Fehler', q.F[:2]); q.close()
-    # zwei Spieler auf einem Touch-Gerät: Leisten überdecken keine Bedienknöpfe
-    for n, ort in (('Monster', 'monsterarena'), ('Monster', 'wiese')):
-        for w, h in ((844, 390), (1024, 768)):
-            q = seite(n, w, h, has_touch=True, is_mobile=True); q.evaluate("o=>{T.start('zwei',o,1);T.voll();T.bild(2)}", ort)
-            z = q.evaluate("()=>[...document.querySelectorAll('.kr-leiste')].map(L=>{const l=L.getBoundingClientRect(),m=innerWidth/2;return [l.left>=0&&l.right<=innerWidth&&(l.right<=m||l.left>=m),[...document.querySelectorAll('#touch .t-knopf')].filter(e=>getComputedStyle(e).display!=='none'&&e.getClientRects().length).filter(e=>{const r=e.getBoundingClientRect();return r.left<l.right-1&&r.right>l.left+1&&r.top<l.bottom-1&&r.bottom>l.top+1}).map(e=>e.className)]})"); ok(len(z) == 2 and all(x[0] and not x[1] for x in z), f'{n}/{ort} Touch zu zweit {w}×{h}: Leisten frei', z); q.screenshot(path=f'/tmp/kr2t_{n}_{ort}_{w}.png'); q.close()
+    # 24.12.: zu zweit auf einem Touch-Gerät gibt es nicht mehr (kleinigkeiten_test.py)
     b.close()
 print('ALLES GUT' if not schlecht else f'{schlecht} FEHLER'); raise SystemExit(1 if schlecht else 0)

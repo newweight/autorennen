@@ -15,7 +15,7 @@
 .kr-leiste button span{font-size:1.35em}.kr-leiste button b{color:#ffd23a}.kr-leiste button.zu{opacity:.45}.kr-leiste button.an{border-color:#ffd23a;background:rgba(200,90,20,.9)}.kr-leiste button.warte{opacity:1;border-color:#6fe08b;animation:kr-warte .45s infinite alternate}@keyframes kr-warte{to{background:rgba(40,150,80,.95)}}.kr-leiste button.nein{animation:kr-nein .09s 4 alternate}@keyframes kr-nein{from{transform:translateX(-.25em)}to{transform:translateX(.25em)}}
 .kr-kraft{height:.85em;width:4.3em;border-radius:.5em;background:rgba(20,28,60,.85);border:.12em solid rgba(255,255,255,.75);overflow:hidden;box-sizing:border-box}.kr-kraft i{display:block;height:100%;transform-origin:left;background:linear-gradient(90deg,#ff5a2a,#ffd23a 60%,#4fe07a)}
 .kr-leiste.tacho{bottom:18.5vh;font-size:clamp(11px,1.75vh,24px)}html.touch-an .mo-feld .mo-blase{top:34%}.kr-leiste.leer .kr-kraft{animation:kr-leer .16s 4 alternate}@keyframes kr-leer{to{border-color:#ff3b3b;transform:scale(1.12)}}@media (prefers-reduced-motion:reduce){.kr-leiste button.nein{animation:none;border-color:#ff3b3b}.kr-leiste button.warte{animation:none;background:rgba(40,150,80,.95)}.kr-leiste.leer .kr-kraft{animation:none;border-color:#ff3b3b}}
-.kr-leiste.quer{flex-direction:row;align-items:center;gap:5px}.kr-leiste.quer button{width:44px;height:44px;font-size:16px}.kr-leiste.quer button b{display:none}.kr-leiste.quer .kr-kraft{width:52px;height:13px}
+.kr-leiste.quer{flex-direction:row;align-items:center;gap:5px}.kr-leiste.quer button{width:44px;height:44px;font-size:16px}.kr-leiste.quer button b{display:none}.kr-hilfe{display:none}.kr-leiste.quer .kr-hilfe{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#ffd23a;color:#111;font-size:18px;pointer-events:auto;touch-action:manipulation}.kr-leiste.quer .kr-kraft{width:52px;height:13px}@media(max-width:900px){.kr-leiste.quer{gap:3px}.kr-leiste.quer .kr-kraft{width:38px}.kr-leiste.quer .kr-hilfe{width:30px;height:30px}}@media(max-width:740px){.kr-leiste.quer{gap:2px;margin-left:${window.MONSTER ? 54 : 34}px}.kr-leiste.quer button{width:36px;height:36px}}.kr-leiste.quer{width:max-content}.kr-leiste.quer>*{flex-shrink:0}
 .m-krass.fokus{outline:.2em solid var(--gelb,#ffd23a);outline-offset:.1em}`;
   document.head.appendChild(css);
 
@@ -53,7 +53,9 @@
         ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => b.addEventListener(n, los));
         ['touchstart', 'touchmove', 'touchend', 'click'].forEach((n) => b.addEventListener(n, (e) => e.stopPropagation(), { passive: true }));      // nicht zusätzlich lenken
       });
-      document.body.appendChild(el); leisten.push({ el, i, knoepfe, balken: el.querySelector('i'), kraft: -1, da: null, quer: null });
+      // 24.12.: Finger kann nicht „drüberfahren“ – das gelbe ? hält das Spiel an und erklärt jede Taste mit Bild
+      { const q = document.createElement('i'); q.className = 'kr-hilfe'; q.textContent = '?'; q.setAttribute('role', 'button'); q.setAttribute('aria-label', 'Was machen diese Tasten?'); q.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (!R.Anleitung || !R.Anleitung.auf) return; if (sp.zustand === 'rennen' && !sp.pausiert && sp.pauseSetzen) sp.pauseSetzen(true); setTimeout(() => R.Anleitung.auf('krass'), 60); }); ['touchstart', 'touchmove', 'touchend', 'click'].forEach((n) => q.addEventListener(n, (e) => e.stopPropagation(), { passive: true })); el.appendChild(q); }
+      document.body.appendChild(el); leisten.push({ el, i, knoepfe, balken: el.querySelector('.kr-kraft i'), kraft: -1, da: null, quer: null });
     }
   };
   function leisteZeigen(sp) {

@@ -312,8 +312,10 @@
     const sl = (st.hoeheAn(p.x + p.tx * 2, p.z + p.tz * 2) - y0) / 2;
     _f.set(p.tx, sl, p.tz).normalize();
     const cx = p.x + p.nx * Rr * Math.sin(phi), cy = y0 + Rr * (1 - Math.cos(phi)), cz = p.z + p.nz * Rr * Math.sin(phi);
-    _pos.set(p.x + p.nx * q + (cx - (p.x + p.nx * q)) * w, y0 + (cy - y0) * w, p.z + p.nz * q + (cz - (p.z + p.nz * q)) * w);
-    _u.set(-Math.sin(phi) * p.nx, Math.cos(phi), -Math.sin(phi) * p.nz); _u.lerp(_ym, 1 - w).normalize();
+    // 24.12.: Ein- und Ausfahrt liegen auf der quer geneigten Straße (vorher waagrecht in Straßenmitte-Höhe: Räder einer Seite steckten bis 30 cm im Belag)
+    const hq = (a) => st.hoeheAn(p.x + p.nx * a, p.z + p.nz * a), yq = hq(q) + 0.08, qn = (hq(q + 1) - hq(q - 1)) / 2; _u2.set(-qn * p.nx, 1, -qn * p.nz).normalize();
+    _pos.set(p.x + p.nx * q + (cx - (p.x + p.nx * q)) * w, yq + (cy - yq) * w, p.z + p.nz * q + (cz - (p.z + p.nz * q)) * w);
+    _u.set(-Math.sin(phi) * p.nx, Math.cos(phi), -Math.sin(phi) * p.nz); _u.lerp(_u2, 1 - w).normalize();
     return { pos: _pos, u: _u, f: _f, theta: th, art: 'magnet' };
   }
 

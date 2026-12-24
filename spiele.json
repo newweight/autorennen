@@ -151,6 +151,8 @@
     "src/render/innenraum.js",
     "src/ui/anleitung/strecken.js",
     "src/ui/anleitung/texte.js",
+    "src/render/nachtOben.js",
+    "src/ui/touchSolo.js",
     "src/ui/hinweise.js",
     "src/ui/anleitung/anleitung.js"
    ]
@@ -332,6 +334,8 @@
     "src/spass/krassUI.js",
     "src/ui/anleitung/strecken.js",
     "src/ui/anleitung/texte.js",
+    "src/render/nachtOben.js",
+    "src/ui/touchSolo.js",
     "src/ui/hinweise.js",
     "src/ui/anleitung/anleitung.js"
    ]
@@ -460,6 +464,8 @@
     "src/spass/krassUI.js",
     "src/ui/anleitung/strecken.js",
     "src/ui/anleitung/texte.js",
+    "src/render/nachtOben.js",
+    "src/ui/touchSolo.js",
     "src/ui/hinweise.js",
     "src/ui/anleitung/anleitung.js"
    ]
@@ -569,6 +575,8 @@
     "src/render/innenraum.js",
     "src/ui/anleitung/strecken.js",
     "src/ui/anleitung/texte.js",
+    "src/render/nachtOben.js",
+    "src/ui/touchSolo.js",
     "src/ui/hinweise.js",
     "src/ui/anleitung/anleitung.js"
    ],

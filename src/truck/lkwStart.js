@@ -85,7 +85,7 @@
       const U = f.mesh && f.mesh.userData, k = f.vehicle.lkw; if (!U || !U.lkw || !k || f.ausgeschieden) return; const v = f.vehicle, q = (k.ka === undefined ? k.kipp : k.ka + (k.kipp - k.ka) * al);
       // q > 0 = Rechtskurve: der Aufbau legt sich nach links (außen); über 1 heben die inneren Räder ab
       U.wiege.rotation.z = Math.max(-1, Math.min(1, q)) * 0.07; U.wiege.position.y = Math.sin(j * 0.03 + v.x) * 0.004 * Math.min(1, 6 / (2 + Math.abs(v.vLaengs))); const u = Math.max(0, Math.abs(q) - 1), w = Math.min(0.2, u * 0.5) * Math.sign(q);
-      U.kippe.rotation.z = w; U.kippe.position.set(-Math.sign(w) * 1.15 * (1 - Math.cos(w)), Math.abs(Math.sin(w)) * 1.15, 0); f.mesh.rotation.z *= 0.3;
+      U.kippe.rotation.z = w; U.kippe.position.set(-Math.sign(w) * 1.15 * (1 - Math.cos(w)), Math.abs(Math.sin(w)) * 1.15, 0);
       const h = Math.max(0, (k.hitze - 0.4) / 0.6); U.glut.opacity = h * 0.95; U.glut.color.setRGB(1, 0.12 + h * 0.4, 0.02 + h * h * 0.2); U.glutRinge.forEach((r) => { r.visible = h > 0.01; });
       if (d <= 0 || !sp.kameras.some((c) => Math.hypot(c.kamera.position.x - v.x, c.kamera.position.z - v.z) < 90)) return;
       const vx = -Math.sin(v.heading) * v.vLaengs, vz = -Math.cos(v.heading) * v.vLaengs, stelle = (o) => _p.set(o[0], o[1], o[2]).applyMatrix4(f.mesh.matrixWorld);
