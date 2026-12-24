@@ -382,7 +382,8 @@
      */
     querBeschleunigungMax(v, untergrund) {
       const P = R.config.physik;
-      return P.querGrip * this.gripGesamt(untergrund) * (1 + Math.abs(v) / P.abtriebTempo);
+      const m = P.querGrip * this.gripGesamt(untergrund) * (1 + Math.abs(v) / P.abtriebTempo);
+      return this.daten.halt ? m * this.daten.halt : m;      // 24.12.: Tuning-Teile (pimp/wirkung.js): Flügel, Slicks, Fahrwerk – ohne Teile gibt es daten.halt nicht (bitgleich)
     }
 
     /**
@@ -417,7 +418,7 @@
       const tA = Math.min(1, t / this.daten.vMax);
       const voll = this.daten.wendigkeit * (0.55 + 0.45 * grip);
       const arcade = (LK.rateVmax + (LK.rateHalb - LK.rateVmax) * 2 * (1 - tA)) * Math.sqrt(voll / LK.bezug) * (this.umweltGrip < 1 ? 0.2 + 0.8 * this.umweltGrip : 1);      // 22.12.: Nässe/Schnee/Hagel: das Auto schiebt spürbar geradeaus
-      return Math.min(langsam, Math.max(haft, arcade));
+      return Math.min(langsam, Math.max(haft, this.daten.halt ? arcade * Math.pow(this.daten.halt, 0.7) : arcade));
     }
 
     /** Höchsttempo auf einem Untergrund (m/s). */

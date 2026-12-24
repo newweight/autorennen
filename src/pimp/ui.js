@@ -51,7 +51,7 @@
     get name() { return this.e.fahrer[this.slot]; }
     wagen() { const l = MONSTER ? R.carCatalog.filter((a) => a.karosserie === 'monster') : R.carCatalog.waehlbare(); return l; }
     oeffnen() {
-      if (!cssDa) { cssDa = true; const s = document.createElement('style'); s.textContent = CSS + (P.SERIOES ? '.wk-gruppen{gap:.1em}#werk .wk-gruppen button{padding:0 .45em;font-size:.76em;flex:1 1 0;min-height:1.55em;max-height:2.5em;line-height:1}' : ''); document.head.appendChild(s); }
+      if (!cssDa) { cssDa = true; const s = document.createElement('style'); s.textContent = CSS + (P.W ? P.W.CSS : '') + (P.SERIOES ? '.wk-gruppen{gap:.1em}#werk .wk-gruppen button{padding:0 .45em;font-size:.76em;flex:1 1 0;min-height:1.55em;max-height:2.5em;line-height:1}' : ''); document.head.appendChild(s); }
       const w = this.el = document.createElement('div'); w.id = 'werk'; w.innerHTML = '<canvas></canvas><div class="wk-ui"></div><div class="wk-meld"></div>'; document.body.appendChild(w); this.ui = w.querySelector('.wk-ui'); this.sichtbar = true; P.offen = this; this.slot = 0;
       try { this.h = new P.Halle(w.querySelector('canvas')); } catch (e) { console.error('Werkstatt:', e); this.zu(); return false; }
       const l = this.wagen(); this.id = (l.find((a) => a.id === this.e.autoIds[0]) || l[0]).id; this.licht = 'tag'; this.laden(); this.h.name(this.name); this.h.blick('ganz', true); this.bauen(false); this.zeichnen(); if (this.modus === 'verdient') this.startgeld(); if (P.alteTeileErstatten) { const n = P.alteTeileErstatten(this.name); if (n) this.meld('🪙 ' + n + ' zurück für alte Teile'); }
@@ -69,7 +69,7 @@
     }
     meld(t) { const m = this.el && this.el.querySelector('.wk-meld'); if (!m) return; m.textContent = t; m.classList.add('an'); clearTimeout(this._mt); this._mt = setTimeout(() => m.classList.remove('an'), 1600); }
     startgeld() { const n = P.startgeld(this.name); if (n) { this.meld('🪙 ' + n + ' Goldstücke zum Start!'); this.zeichnen(); } }
-    gruppen() { if (P.SERIOES && ST()) return [['tuning', '🐎', 'Motor & PS']].concat(P.GRUPPEN, MOTO && G3() ? [['mensch', '🪖', 'Fahrer']] : []); return P.GRUPPEN.concat(MOTO && G3() ? [['mensch', '🪖', 'Fahrer']] : [], ST() ? [['tuning', '⚙️', 'Tuning']] : []); }
+    gruppen() { const formel = P.W && (this.wagen().find((a) => a.id === this.id) || {}).karosserie === 'formel', gr = formel ? P.GRUPPEN.filter((q) => !P.W.FORMEL_AUS.includes(q[0])) : P.GRUPPEN; if (P.SERIOES && ST()) return [['tuning', '🐎', 'Motor & PS']].concat(gr, MOTO && G3() ? [['mensch', '🪖', 'Fahrer']] : []); return P.GRUPPEN.concat(MOTO && G3() ? [['mensch', '🪖', 'Fahrer']] : [], ST() ? [['tuning', '⚙️', 'Tuning']] : []); }
     sichern() { P.setzen(this.name, this.id, this.modus, this.look); }
     tu(a) {
       const [was, x, y] = a.split(':'), V = this.modus === 'verdient', h = this.h;
@@ -114,16 +114,17 @@
     kachel(g, t) {
       const V = this.modus === 'verdient', hat = !V || P.besitzt(this.name, g, t.id), an = !this.probe || this.probe[0] !== g ? this.look[g] === t.id : false, pr = this.probe && this.probe[0] === g && this.probe[1] === t.id; let b;
       if (g === 'muster') b = `<i class="bild" style="background-image:url(${musterBild(t)})"></i>`; else if (t.bunt || t.nr === 20 || t.nr === 21) b = '<i style="background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)"></i>'; else if (t.hex !== undefined) b = `<i style="background:${hex(t.hex)}"></i>`; else b = `<i class="emo">${t.emo || (EMO[g] || {})[t.id] || '⭐'}</i>`;
-      return `<button class="wk-t${an ? ' an' : ''}${pr ? ' probe' : ''}" data-w="teil:${g}:${t.id}">${b}${esc(t.name)}${V ? (hat ? (t.preis ? '<u class="ok">✓</u>' : '') : `<u>🪙${t.preis}</u>`) : ''}</button>`;
+      return `<button class="wk-t${an ? ' an' : ''}${pr ? ' probe' : ''}" data-w="teil:${g}:${t.id}">${b}${esc(t.name)}${P.W && P.W.TAB[g] ? P.W.zeile(P.W.teil(g, t.id)) : ''}${V ? (hat ? (t.preis ? '<u class="ok">✓</u>' : '') : `<u>🪙${t.preis}</u>`) : ''}</button>`;
     }
     feld() {
       const g = this.gruppe, V = this.modus === 'verdient', titel = (this.gruppen().find((q) => q[0] === g) || [])[2]; let k = '';
-      if (g === 'tuning') { const t = this.tuning(), s = ST(); return `<h2>${P.SERIOES ? 'Motor & PS' : 'Tuning'}</h2><div class="wk-tune">${P.ps ? `<div>🐎 <b style="font-size:1.5em">${P.ps(this.wagen().find((q) => q.id === this.id), t.motor)} PS</b><small>${t.motor ? 'Serie ' + P.ps(this.wagen().find((q) => q.id === this.id), 0) + ' PS' : 'Serie'}</small></div>` : ''}${Object.keys(T_ART).map((a) => `<div>${T_ART[a][0]} ${T_ART[a][1]}<small>${T_ART[a][2]}</small><div class="wk-st">${[1, 2, 3, 4, 5].map((n) => `<s class="${t[a] >= n ? 'an' : ''}" data-w="tune:${a}:${n}"></s>`).join('')}</div>${V && t[a] < 5 ? `<button data-w="tune:${a}:${t[a] + 1}" style="margin-top:.45em">Stufe ${t[a] + 1} kaufen 🪙 ${s.preis(t[a])}</button>` : ''}</div>`).join('')}</div>`; }
+      if (g === 'tuning') { const t = this.tuning(), s = ST(); return `<h2>${P.SERIOES ? 'Motor & PS' : 'Tuning'}</h2><div class="wk-tune">${P.ps ? `<div>🐎 <b style="font-size:1.5em">${P.ps(this.wagen().find((q) => q.id === this.id), t.motor)} PS</b><small>${t.motor ? 'Serie ' + P.ps(this.wagen().find((q) => q.id === this.id), 0) + ' PS' : 'Serie'}</small></div>` : ''}${Object.keys(T_ART).map((a) => `<div>${T_ART[a][0]} ${T_ART[a][1]}<small>${T_ART[a][2]}</small><div class="wk-st">${[1, 2, 3, 4, 5].map((n) => `<s class="${t[a] >= n ? 'an' : ''}" data-w="tune:${a}:${n}"></s>`).join('')}</div>${V && t[a] < 5 ? `<button data-w="tune:${a}:${t[a] + 1}" style="margin-top:.45em">Stufe ${t[a] + 1} kaufen 🪙 ${s.preis(t[a])}</button>` : ''}</div>`).join('')}</div>${P.W ? P.W.tafel(this.wagen().find((q) => q.id === this.id), this.look, t) : ''}`; }
       if (g === 'mensch') { const G = G3(), s = G.stilHolen(this.name, this.id), reihe = (a, n) => `<h2>${n}</h2><div class="wk-raster" style="flex:0 1 auto">${G.FARBEN.map((f) => `<button class="wk-t${s[a] === f.hex ? ' an' : ''}" style="min-height:4em" data-w="mensch:${a}:${s[a] === f.hex ? '' : f.hex}"><i style="background:${hex(f.hex)}"></i></button>`).join('')}</div>`; return reihe('helm', 'Helm') + reihe('kombi', 'Anzug'); }
       k = P.TEILE[g].map((t) => this.kachel(g, t)).join('');
       const nr = g === 'schild' ? `<div class="wk-wer" style="justify-content:center"><button data-w="nr:-1">−</button><b>Nummer ${this.look.nr || 7}</b><button data-w="nr:1">+</button></div>` : '';
       let kauf = ''; if (V && this.probe && this.probe[0] === g) { const t = P.teil(g, this.probe[1]), geld = R.Garage.konto(this.name); kauf = `<button class="wk-kauf" data-w="kauf" ${geld < t.preis ? 'disabled' : ''}>${geld < t.preis ? 'Noch ' + (t.preis - geld) + ' 🪙 sammeln' : 'Kaufen für 🪙 ' + t.preis}</button>`; }
-      return `<h2>${titel}</h2><div class="wk-raster">${k}</div>${nr}${kauf}`;
+      const jetzt = Object.assign({}, this.look, this.probe ? { [this.probe[0]]: this.probe[1] } : {}), info = P.W ? (jetzt[g] && P.W.TAB[g] ? `<div class="wk-satz">${P.W.satz(g, jetzt[g])}</div>` : '') + P.W.tafel(this.wagen().find((q) => q.id === this.id), jetzt, this.tuning()) : '';
+      return `<h2>${titel}</h2><div class="wk-raster">${k}</div>${nr}${info}${kauf}`;
     }
     zeichnen() {
       if (!this.sichtbar) return; const V = this.modus === 'verdient', e = this.e, zwei = e.modus === 'zwei', auto = this.wagen().find((a) => a.id === this.id), scr = this.ui.querySelector('.wk-raster'), sy = scr && this._sg === this.gruppe ? scr.scrollTop : 0; this._sg = this.gruppe;
@@ -165,6 +166,11 @@ ${V && R.Garage ? `<div class="wk-gold">🪙 ${R.Garage.konto(this.name)}</div>`
   function anmalen(sp, f, name, auto) { const l = P.look(name, auto.id, P.modusFuer(sp)); if (leer(l) || !f.mesh) return; try { f.pimp = P.anbauen(f.mesh, auto, l, { renderer: sp.renderer, fahrer: name }); (sp._pimp || (sp._pimp = [])).push(f); } catch (e) { console.error('Werkstatt (Rennen):', e); } }
   if (R.SpassTuning) { const alt = R.SpassTuning.fuerTeilnehmer; R.SpassTuning.fuerTeilnehmer = function (sp, f, i, ist, opt, namen, auto) {
     const ohne = () => { const t = P.SERIOES && f.mesh && f.mesh.getObjectByName('tuningTeile'); if (t) { t.parent.remove(t); t.geometry.dispose(); } };      // die angemalten Zusatzteile der alten Garage
+    // Anbauteile wirken auch beim Fahren (pimp/wirkung.js): Menschen voll, Computer-Gegner mit einem Anteil des Mittels
+    const teile = () => { if (!P.W || opt.tuning === false) return; const m = P.modusFuer(sp), W = P.W, sum = (n, id) => W.summe(P.look(n, id, m), R.carCatalog.find((a) => a.id === id));
+      if (ist) { W.anwenden(f.vehicle, sum(namen[i], auto.id)); return; } const n = opt.spieler || 0; if (!n) return; if (!opt._teilePlan) { const s = { t: 0, z: 0, h: 0, b: 0, k: 0 }; for (let j = 0; j < n; j++) { const q = sum(namen[j], opt.autoIds && opt.autoIds[j]); Object.keys(s).forEach((k) => { s[k] += Math.max(0, q[k]) / n; }); } opt._teilePlan = s; }
+      const an = ((R.config.spass.tuning || {}).kiAnteil || {})[opt.schwierigkeit]; W.anwenden(f.vehicle, opt._teilePlan, (an === undefined ? 0.6 : an) * 0.8); };
+    try { teile(); } catch (e) { console.error('Werkstatt (Teile):', e); }
     if (!ist) { if (!MONSTER) { alt.apply(this, arguments); ohne(); } return; }
     try { const m = P.modusFuer(sp), S = R.SpassTuning, a = S.stufen(namen[i], auto.id), t = m === 'frei' ? P.look(namen[i], auto.id, 'frei').t : null;
       if (MONSTER || t) { const s = {}; ['motor', 'reifen', 'bremsen'].forEach((k) => { s[k] = Math.max((MONSTER || S.an()) ? a[k] || 0 : 0, (t && t[k]) || 0); }); if (s.motor + s.reifen + s.bremsen > 0 && S.anwenden(f.vehicle, s)) { f.tuning = s; if (!MONSTER && !P.SERIOES && f.mesh) S.teileAnbauen(f.mesh, auto, s); } } else alt.apply(this, arguments);
