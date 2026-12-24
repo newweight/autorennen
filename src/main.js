@@ -22,7 +22,7 @@
       runden: c.rennen.rundenStandard, gegner: c.rennen.gegnerStandard,
       schwierigkeit: c.schwierigkeitStandard, fahrhilfe: [c.fahrhilfeStandard, c.fahrhilfeStandard],
       // Runde 4: Welt je Strecke ('' = Standard der Strecke), Jahreszeit/Wetter/Wind, Schaden (Standard = wie bisher)
-      welt: '', variante: '', jahreszeit: 'sommer', wetter: 'klar', windStaerke: 0, windRichtung: 'zufall', schaden: false,
+      welt: '', variante: '', jahreszeit: 'sommer', wetter: 'klar', windStaerke: 0, windRichtung: 'zufall', schaden: !(window.MOTORRAD || window.LKW || window.MONSTER),      // 24.12.2026: Autos bekommen ab Werk Schäden (Abschleppwagen, Werkstatt); Motorrad/LKW/Monster haben ihr eigenes System
       // Runde 5: Tempo-Klasse 'normal' (≈ 155–190 km/h) | 'schnell' (Katalog 220–270 km/h), Spieler und KI gleich
       tempoKlasse: c.tempoKlasseStandard || 'normal',
       // Runde 5b: Polizei (Streifenwagen hält an, world/polizei.js), Standard aus
@@ -110,7 +110,12 @@
   function einstellungenLaden() {
     try {
       const text = window.localStorage.getItem(R.config.ui.speicherSchluessel);
-      if (text) return einstellungenPruefen(JSON.parse(text));
+      if (text) {
+        const e = einstellungenPruefen(JSON.parse(text));
+        // 24.12.2026: einmalig auch bei gespeicherten Einstellungen einschalten – danach gilt wieder, was im Menü gewählt wird
+        if (!(window.MOTORRAD || window.LKW || window.MONSTER) && !window.localStorage.getItem('jhsw_schaden_an')) { e.schaden = true; window.localStorage.setItem('jhsw_schaden_an', '1'); }
+        return e;
+      }
     } catch (e) { /* kein localStorage oder kaputt: Standard */ }
     return standardEinstellungen();
   }

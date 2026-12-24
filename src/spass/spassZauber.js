@@ -23,7 +23,7 @@
 
   R.config.spass.zauber = {
     standardAn: true,
-    magnet: { laenge: 150, rampe: 36, vMin: 6, itemZeit: 10, halten: true, verlustProS: 0.006, bremsSchwelle: 0.9, vMindest: 12, mindestSchub: 26, platz: { je: 2200, max: 2, abLaenge: 1300, kappa: 1 / 320, vorher: 25, nachher: 25 } },
+    magnet: { laenge: 150, rampe: 36, vMin: 6, itemZeit: 10, halten: true, verlustProS: 0.006, bremsSchwelle: 0.9, vMindest: 12, mindestSchub: 26, band: 2.2, bandZug: 3, querTempo: 5, platz: { je: 2200, max: 2, abLaenge: 1300, kappa: 1 / 320, vorher: 25, nachher: 25 } },
     schlucht: { luecke: 90, vGleitMin: 20, vGleitMax: 44, scheitel: 4, scheitelU: 0.35, landeStaerke: 0.5, qRate: 6, zentrieren: 0.3, randToleranz: 0.6, landeTempo: 0.97, zurueck: 34, resetTempo: 9, pad: 14,
       platz: { je: 2600, max: 2, abLaenge: 1500, kappa: 1 / 380, vorher: 30, nachher: 30 } },
     schiene: { laenge: 54, hoehe: 0.85, rand: 1.0, einfang: 1.2, vMin: 5, ausSek: 0.12, ausLenk: 0.45, hop: 2.4, punkteJeM: 2, platz: { je: 1500, max: 2, abLaenge: 1100, kappa: 1 / 260, vorher: 14, nachher: 22 } },
@@ -287,6 +287,17 @@
     if (v.vLaengs < z.magV) v.vLaengs = z.magV;
   }
 
+  /**
+   * 24.12.: Die Röhre führt wie eine Schiene. Vorher lief das Fahrzeug auf der Bodenspur geradeaus weiter und kam bis 20 m neben der Straße in der Wiese heraus.
+   * Jetzt: Blick immer in Straßenrichtung, Lenken verschiebt nur ein wenig zur Seite, und zum Ausgang hin steht man in der Straßenmitte (höchstens ±band Meter).
+   */
+  function magnetFuehren(v, sp, s, dt) {
+    const c = C().magnet, p = sp.punktBei(s), l = v.letzteSteuerung ? klemme(v.letzteSteuerung.lenkung || 0, -1, 1) : 0;
+    let q = (v.x - p.x) * p.nx + (v.z - p.z) * p.nz + l * c.querTempo * dt;
+    if (Math.abs(q) > c.band) { const ziel = q > 0 ? c.band : -c.band; q = ziel + (q - ziel) * Math.exp(-c.bandZug * dt); }
+    v.x = p.x + p.nx * q; v.z = p.z + p.nz * q; v.heading = R.headingAus(p.tx, p.tz); v.vQuer = 0;
+  }
+
   function gleitStart(fz, v, st, nah, e, q) {
     const c = C().schlucht, sp = st.spline, z = zz(fz);
     const vF = klemme(Math.max(v.vLaengs, c.vGleitMin), c.vGleitMin, c.vGleitMax);
@@ -294,7 +305,7 @@
     const sAkt = nah.s, u0 = klemme(sp.differenzS(sAkt, e.sT) / gap, 0, 0.9);
     const y0 = st.hoeheAn(v.x, v.z, nah.index);
     fz.index = nah.index;
-    fz.gleit = { nr: e.nr, t: u0 * gap / vF, T: gap / vF, sT: e.sT, sL: e.sL, q: klemme(q, -(e.halb + 1), e.halb + 1), halb: e.halb, vF, y0, yL: st.hoeheAn(pL.x, pL.z, nah.index) };
+    fz.gleit = { nr: e.nr, t: u0 * gap / vF, T: gap / vF, sT: e.sT, sL: e.sL, q: klemme(q, -(e.halb + 6), e.halb + 6), halb: e.halb, vF, y0, yL: st.hoeheAn(pL.x, pL.z, nah.index) };
     fz.aktiv = true; fz.rampe = null; fz.rampenH = 0; fz.vy = 4; fz.y = y0; fz.yVorher = y0; fz.t = 0; fz.sprungGemeldet = true;
     fz.startX = v.x; fz.startZ = v.z; fz.fluege++; fz.nicken = 0; fz.nickenVorher = 0;
     v.vLaengs = vF; v.vQuer = 0; v.imFlug = true;
@@ -357,7 +368,7 @@
         break;
       }
     }
-    if (z.mag) { magnetHalten(z, v, dt); return null; }       // in der Röhre: Tempo halten, keine anderen Elemente (nie überlappend geplant)
+    if (z.mag) { magnetHalten(z, v, dt); magnetFuehren(v, sp, sNeu, dt); return null; }       // in der Röhre: Tempo halten, keine anderen Elemente (nie überlappend geplant)
     // Schlucht: Linie sT überquert → Gleiten; auf dem Boden mitten in der Schlucht (z. B. nach einem Sprung) ebenso
     for (let i = 0; i < za.schluchten.length; i++) {
       const e = za.schluchten[i], aA = sp.differenzS(sAlt, e.sT), aN = sp.differenzS(sNeu, e.sT), inn = sp.differenzS(sNeu, e.sT) >= 0 && sp.differenzS(sNeu, e.sL) < 0;
