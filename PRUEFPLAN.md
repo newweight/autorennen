@@ -12,8 +12,7 @@ Grundsatz: Jeder gemeldete Fehler wird zu einer **Regel**, die für alle Strecke
 | Die Zeitlupe zeigt die Ladung von damals und fährt im Looping mit | `waechter_test.py film` | da |
 | Unfug wie Kinder ihn machen (quer, rückwärts, bremsen): niemand hängt, steckt oder steht kopfüber | `kinder_test.py` | da |
 | Jedes Tuning-Teil wirkt so, wie es dransteht | `tuning_wirkung_test.py` | da |
-| Anzeige mit Zustand ist in jeder Ansicht zu sehen | – | offen |
-| Gas und Bremse bewegen die Hände im Cockpit | – | offen |
+| Motorrad-Cockpit: Zustand immer zu sehen, Hände zeigen Gas und Bremse, beim Sturz kein altes Cockpit | `waechter_test.py cockpit` | da |
 
 Ein Test muss prüfen, dass wirklich die gewünschte Strecke läuft (`strecke.id`). `kinder_test.py stuntpark` lief bis 24.12. still auf der Wiese.
 Vor jedem Einspielen: Node-Tests, betroffene Regeln, danach auf dem Mini viermal „200“.

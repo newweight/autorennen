@@ -52,6 +52,13 @@ PFOSTEN = r"""(ort)=>{const R=Rennspiel,S=R.spiel;if(window.MONSTER)R.Monster.wa
  function nahH(x,z){return st.hoeheAn(x,z)}
  const E=/Magnet|Muenzen|Zauberkristall|Sonne|TorScheiben|ToreRinge|Wrack|Hindernisteile|Boden|Strasse|Boeschung|Ueberfuehrung|Bruecke|Gabeldeko|Looping|Schienen|Schlund|Lava|SchanzenKeile|MotoStunts|BusReihe|Kisten|MonsterBahn|Spass(Flaechen|Kugeln)|Wolkenpuffs|Halfpipe(Banken|Schild|Balken)|Tunnel/;let hp=0;S.szene.traverse(o=>{if(o.name==='HalfpipePfosten')hp++});
  return {ist:st.id,halfpipe:hp,aus:[...m].filter(([k])=>!E.test(k)).map(([k,l])=>[k,l.size,[...l.keys()].slice(0,6).join(' ')])}}"""
+# cockpit: Zustand steht in der Anzeige UND im Instrument; Gas dreht die Hand, Bremse zieht den Hebel; beim Sturz kein altes Cockpit; hängende Versteck-Klassen werden gelöst
+COCKPIT = r"""(id)=>{const R=Rennspiel,S=R.spiel;S.rennenStarten(Object.assign({},S.einstellungen,{modus:'solo',gegner:1,streckeId:'alpen',runden:2,wetter:'regen',autoIds:[id,id]}));T.bild(240);"""+TASTE+r"""
+ const s=()=>R.innen.stand(0),g=()=>s().W.griffe.rechts,mess=()=>[+g().dreh.rotation.x.toFixed(2),+g().hebel.rotation.y.toFixed(2)],sicht=()=>{const e=document.querySelector('.moto-zustand'),r=e.getBoundingClientRect();return getComputedStyle(e).visibility==='visible'&&r.width>20&&r.top>=0};
+ d('keydown','ArrowUp');for(let i=0;i<60;i++)T.bild(1,true);const gas=mess();d('keyup','ArrowUp');for(let i=0;i<25;i++)T.bild(1,true);const los=mess();d('keydown','ArrowDown');for(let i=0;i<25;i++)T.bild(1,true);const br=mess();d('keyup','ArrowDown');
+ document.documentElement.classList.add('s4-foto');document.body.classList.add('zl-an');T.bild(2,true);const da=sicht();const key=s().anz.k;
+ const z=S.fahrzeuge[0].motoZ;let sturz=null;if(z){const alt=z.purzel;z.purzel=Object.assign({},alt||{},{aktiv:true});sturz=[R.innen.sturz(S,0),R.innen.aktiv(S,0),R.rueckspiegel.sichtbar(S,0)];z.purzel=alt}
+ return {gas,los,br,da,key,sturz,fehler:R.innen.fehler}}"""
 STRECKEN = {'Autorennen': ['wiese', 'wald', 'alpen', 'fantasie', 'dino', 'formel1', 'mond', 'unterwasser', 'regenbogenland', 'autoarena'], 'LKW': ['wiese', 'wald', 'alpen', 'dino'], 'Motorrad': ['wald', 'alpen', 'stuntpark'], 'Monster': ['wiese', 'fantasie']}
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files']); will = lambda r: R is None or r in R
@@ -72,6 +79,11 @@ with sync_playwright() as p:
     if will('film'):
         for n in ('LKW', 'Autorennen'):
             q = seite(b, n); r = q.evaluate(FILM, [n]); q.wait_for_timeout(200); q.screenshot(path=B + f'/wa_film_{n}.png'); ok(isinstance(r, dict) and (r['fracht'] is True if n == 'LKW' else r['hinten'] > 5 and 1 < r['oben'] < 4), 'film: ' + ('Ladung liegt in der Wiederholung drauf' if n == 'LKW' else 'Kamera fährt im Looping mit'), r); ok(not q.F, 'film: keine Fehler', q.F[:3]); q.close()
+    if will('cockpit'):
+        q = seite(b, 'Motorrad', 800, 500)
+        for i in ('crossmaschine', 'superbike', 'roller', 'chopper', 'quad'):
+            r = q.evaluate(COCKPIT, i); ok(r['gas'][0] > 0.55 and abs(r['los'][0]) < 0.1 and r['br'][1] < -0.25 and r['da'] and '|100|100' in r['key'] and r['sturz'] == [True, False, False] and not r['fehler'], 'cockpit: ' + i + ' – Zustand da, Hand dreht Gas, Hebel zieht, kein altes Cockpit beim Sturz', r)
+        ok(not q.F, 'cockpit: keine Fehler', q.F[:3]); q.close()
     if will('pfosten'):
         for n, l in STRECKEN.items():
             q = seite(b, n, 400, 260)

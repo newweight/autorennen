@@ -32,7 +32,12 @@
     roller(g, B, H, d) { g.fillStyle = '#f2f4f4'; g.fillRect(0, 0, B, H); rund(g, B * 0.5, H * 0.86, H * 0.78, { max: d.maxKmh, gross: 20, klein: 10, rot: Infinity, wert: d.kmh, von: Math.PI * 1.06, weit: Math.PI * 0.88, strich: '#23303a', nadel: '#e0301e', zahl: 0.13, kappe: '#23303a' }); text(g, String(d.kmh), B * 0.12, H * 0.8, H * 0.2, '#0f7a7a', 'center', 800); text(g, 'P' + d.platz, B * 0.89, H * 0.66, H * 0.17, '#0f7a7a'); text(g, d.runde + '/' + d.runden, B * 0.89, H * 0.86, H * 0.13, '#23303a'); },
     quad(g, B, H, d) { g.fillStyle = '#0c1a12'; g.fillRect(0, 0, B, H); const f = '#7dffb0'; text(g, String(d.kmh), B * 0.38, H * 0.46, H * 0.52, f, 'center', 800); text(g, d.gang.replace('D', 'H'), B * 0.82, H * 0.34, H * 0.28, f); text(g, 'P' + d.platz + ' R' + d.runde, B * 0.82, H * 0.62, H * 0.14, f); balken(g, B * 0.06, H * 0.8, B * 0.88, H * 0.11, d.rpm / d.skala, f, 'rgba(125,255,176,.15)'); },
   };
-  A.stile = STIL; A.instrumente = function (g, B, H, stil, d) { g.fillStyle = '#05070a'; g.fillRect(0, 0, B, H); (STIL[stil] || STIL.vw)(g, B, H, d); };
+  A.stile = STIL; A.instrumente = function (g, B, H, stil, d) {
+    // 24.12.: Motorrad zeigt unten im Instrument immer den Zustand von Maschine und Fahrer (Balken + Prozent), auch wenn sonst nichts am Bildrand steht
+    const z = d.zm !== undefined, h = z ? Math.round(H * (H > B * 0.8 ? 0.15 : 0.2)) : 0; g.fillStyle = '#05070a'; g.fillRect(0, 0, B, H); (STIL[stil] || STIL.vw)(g, B, stil === 'chopper' ? H : H - h, d); if (!z) return; if (stil !== 'chopper') { g.fillStyle = '#0b0e13'; g.fillRect(0, H - h, B, h); }
+    if (stil === 'chopper') { g.save(); g.translate(B * 0.25, -h * 0.75); g.scale(0.5, 1); g.fillStyle = '#0b0e13'; g.fillRect(0, H - h, B, h); }
+    [[d.zm, 'M', 0], [d.zf, 'F', 0.5]].forEach(([p, n, x]) => { const f = p >= 70 ? '#38e08a' : p >= 35 ? '#ffc21a' : '#ff4a3a', x0 = B * (x + 0.03); g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(x0, H - h * 0.2, B * 0.44, h * 0.13); g.fillStyle = f; g.fillRect(x0, H - h * 0.2, B * 0.44 * Math.max(0, Math.min(100, p)) / 100, h * 0.13); text(g, n + ' ' + p + '%', B * (x + 0.25), H - h * 0.58, h * 0.6, f, 'center', 800); }); if (stil === 'chopper') g.restore();
+  };
   A.navi = function (g, B, H, karte, d, rund2) {
     const v = g.createLinearGradient(0, 0, 0, H); v.addColorStop(0, '#16202e'); v.addColorStop(1, '#0b111a'); g.fillStyle = v; g.fillRect(0, 0, B, H); g.strokeStyle = 'rgba(120,160,210,.09)'; g.lineWidth = 1; for (let i = 1; i < 12; i++) { g.beginPath(); g.moveTo(i * B / 12, 0); g.lineTo(i * B / 12, H); g.stroke(); } const hoch = H > B, q = rund2 ? H * 0.62 : hoch ? B * 0.94 : H * 0.94, x = rund2 ? (B - q) / 2 : hoch ? (B - q) / 2 : B * 0.02, y = rund2 ? H * 0.12 : hoch ? H * 0.03 : (H - q) / 2; if (karte && karte.width) try { g.drawImage(karte, x, y, q, q); } catch (e) { /* Karte noch leer */ }
     if (rund2) { text(g, d.platz + '. · R' + d.runde + '/' + d.runden, B / 2, H * 0.82, H * 0.1, '#fff'); return; } if (hoch) { text(g, 'PLATZ ' + d.platz + '/' + d.von, B / 2, H * 0.84, H * 0.06, '#ffd23a'); text(g, 'RUNDE ' + d.runde + '/' + d.runden, B / 2, H * 0.92, H * 0.055, '#dfe6ee'); return; }
@@ -41,15 +46,43 @@
   A.schild = function (g, B, H, name) { g.fillStyle = '#0c3a8c'; g.fillRect(0, 0, B, H); g.strokeStyle = '#fff'; g.lineWidth = H * 0.07; g.strokeRect(H * 0.09, H * 0.09, B - H * 0.18, H - H * 0.18); let gr = H * 0.66; g.font = '900 ' + gr + 'px ' + S; const w = g.measureText(name).width; if (w > B * 0.82) gr *= B * 0.82 / w; text(g, name, B / 2, H * 0.54, gr, '#fff', 'center', 900); };
   A.nummer = function (g, B, H, n) { g.fillStyle = '#f6f6f4'; g.fillRect(0, 0, B, H); text(g, String(n), B / 2, H * 0.54, H * 0.72, '#15171b', 'center', 900); };
 
-  /** Tropfen/Flocken auf der Scheibe (Maße in Metern, Ursprung unten Mitte). arme: [{ x, l, von, bis }] Winkel des überstrichenen Fächers. */
+  /**
+   * Tropfen/Flocken auf der Scheibe (Maße in Metern, Ursprung unten Mitte). arme: [{ x, l, von, bis }] Winkel des überstrichenen Fächers.
+   * 24.12.2026 neu: Kleine Tropfen haften, große laufen – im Stand nach unten, bei Fahrt drückt sie der Wind weg (Frontscheibe: nach oben und außen, Visier: von der Mitte nach außen).
+   * Sie ruckeln (haften, reißen los), schlucken kleine auf dem Weg und ziehen eine feuchte Spur mit Perlen hinter sich her. Schnee und Hagel tauen auf der Scheibe zu Tropfen.
+   */
   class Tropfen {
     constructor(b, h) { this.b = b; this.h = h; this.l = []; this.rest = 0; }
     schritt(dt, art, wind, tempo, arme) {
-      const max = { regen: 420, schnee: 170, hagel: 120 }[art] || 0, rate = ({ regen: 230, schnee: 62, hagel: 62 }[art] || 0) * (1 + 0.12 * wind) * (1 + tempo * 0.012), l = this.l; let n = rate * dt + this.rest; this.rest = n % 1; for (n = Math.floor(n); n > 0 && l.length < max; n--) l.push({ x: (Math.random() - 0.5) * this.b, y: Math.random() * this.h, r: art === 'schnee' ? 0.004 + Math.random() * 0.007 : art === 'hagel' ? 0.003 + Math.random() * 0.003 : 0.0018 + Math.random() * Math.random() * 0.006, v: 0, a: 0 });
-      for (let i = l.length - 1; i >= 0; i--) { const t = l[i]; t.a = Math.min(1, t.a + dt * 7); if (art === 'regen' && t.r > 0.0035) { t.v += (tempo * 0.0065 - 0.05 - t.v) * Math.min(1, dt * 2.5); t.y += t.v * dt * (t.r / 0.005); t.x += Math.sign(t.x) * Math.max(0, t.v) * 0.25 * dt; } if (t.y > this.h || t.y < 0 || Math.abs(t.x) > this.b / 2) { l[i] = l[l.length - 1]; l.pop(); continue; }
-        for (const q of arme) { const dx = t.x - q.x, d = Math.hypot(dx, t.y); if (d < q.l && d > q.l * 0.2) { const w = Math.atan2(t.y, dx); if (w >= q.von - 0.03 && w <= q.bis + 0.03) { l[i] = l[l.length - 1]; l.pop(); break; } } } }
+      const V = this.visier, z = Math.random, max = { regen: V ? 260 : 420, schnee: 130, hagel: 110 }[art] || 0, rate = ({ regen: V ? 120 : 210, schnee: 46, hagel: 55 }[art] || 0) * (1 + 0.12 * wind) * (1 + tempo * 0.012), l = this.l, kz = V ? 0.55 : 1; let n = rate * dt + this.rest; this.rest = n % 1;
+      for (n = Math.floor(n); n > 0 && l.length < max; n--) l.push({ x: (z() - 0.5) * this.b, y: z() * this.h, r: kz * (art === 'schnee' ? 0.004 + z() * 0.006 : art === 'hagel' ? 0.003 + z() * 0.003 : 0.0012 + z() * z() * z() * 0.0062), vx: 0, vy: 0, a: 0, e: art === 'regen' ? 0 : art === 'schnee' ? 1.1 + z() : 0.7, art, halt: z() * 0.6, s: null, q: 0.8 + z() * 0.4 });
+      const druck = Math.min(1, tempo / 28) ** 1.4, my = this.h * (V ? 0.4 : 0), laeufer = [];
+      for (let i = l.length - 1; i >= 0; i--) {
+        const t = l[i]; t.a = Math.min(1, t.a + dt * 9); if (t.e > 0) { t.e -= dt; if (t.e <= 0) { t.r *= 0.6; t.art = 'regen'; } }
+        const gross = t.r / (0.0034 * kz); let ax = 0, ay = -0.075;                                    // Schwerkraft
+        if (V) { const dx = t.x, dy = t.y - my, d = Math.hypot(dx, dy) + 0.05; ax = dx / d * 0.62 * druck; ay += (dy / d * 0.62 + 0.1) * druck; } else { ax = t.x / this.b * 0.34 * druck; ay += 0.42 * druck; }
+        const kraft = Math.hypot(ax, ay) * gross; t.halt -= dt;
+        if (kraft > 0.075 && t.halt <= 0 && t.e <= 0) {
+          const k = Math.min(1, dt * 7), f = Math.min(2.2, gross); t.vx += (ax * f + (z() - 0.5) * 0.09 * (1 - druck * 0.6) - t.vx) * k; t.vy += (ay * f - t.vy) * k; if (!t.s) t.s = [t.x, t.y]; t.x += t.vx * dt; t.y += t.vy * dt; const m = t.s.length;
+          if (Math.hypot(t.x - t.s[m - 2], t.y - t.s[m - 1]) > 0.0045 * kz) { t.s.push(t.x, t.y); if (m > 26) t.s.splice(0, 2); t.r *= 0.996; if (z() < 0.16 && l.length < max) l.push({ x: t.x - t.vx * 0.05, y: t.y - t.vy * 0.05, r: t.r * 0.28, vx: 0, vy: 0, a: 1, e: 0, art: 'regen', halt: 1, s: null, q: 1 }); }
+          if (z() < dt * 1.3 * (1 - druck)) { t.halt = 0.15 + z() * 0.7; t.vx = t.vy = 0; } laeufer.push(t);
+        } else if (t.s) { t.s.splice(0, 2); if (t.s.length < 4) t.s = null; }
+        if (t.y > this.h || t.y < 0 || Math.abs(t.x) > this.b / 2 || (!art && z() < dt * 0.35)) { l[i] = l[l.length - 1]; l.pop(); continue; }
+        for (const q of arme) { const dx = t.x - q.x, d = Math.hypot(dx, t.y); if (d < q.l && d > q.l * 0.2) { const w = Math.atan2(t.y, dx); if (w >= q.von - 0.03 && w <= q.bis + 0.03) { l[i] = l[l.length - 1]; l.pop(); break; } } }
+      }
+      for (const t of laeufer) for (let i = l.length - 1; i >= 0; i--) { const u = l[i]; if (u !== t && u.r < t.r && u.halt < 0.9 && Math.abs(u.x - t.x) < t.r && Math.abs(u.y - t.y) < t.r) { t.r = Math.min(0.0085 * kz, Math.cbrt(t.r ** 3 + u.r ** 3)); l[i] = l[l.length - 1]; l.pop(); } }
     }
-    zeichnen(g, B, H, art) { g.clearRect(0, 0, B, H); const s = B / this.b; for (const t of this.l) { const x = (t.x + this.b / 2) * s, y = H - t.y * s, r = Math.max(1.3, t.r * s * (this.klein || 1.6)); g.globalAlpha = t.a; if (art === 'regen') { g.fillStyle = 'rgba(40,60,85,.38)'; g.beginPath(); g.ellipse(x, y, r, r * 1.15, 0, 0, T2); g.fill(); g.fillStyle = 'rgba(215,232,250,.5)'; g.beginPath(); g.ellipse(x, y + r * 0.32, r * 0.72, r * 0.62, 0, 0, T2); g.fill(); g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(x - r * 0.32, y - r * 0.4, Math.max(0.7, r * 0.24), 0, T2); g.fill(); } else { g.fillStyle = art === 'schnee' ? 'rgba(250,252,255,.9)' : 'rgba(228,240,252,.85)'; g.beginPath(); g.arc(x, y, r, 0, T2); g.fill(); if (art === 'hagel') { g.fillStyle = '#fff'; g.beginPath(); g.arc(x - r * 0.3, y - r * 0.3, r * 0.35, 0, T2); g.fill(); } } } g.globalAlpha = 1; }
+    zeichnen(g, B, H) {
+      g.clearRect(0, 0, B, H); const s = B / this.b, X = (x) => (x + this.b / 2) * s, Y = (y) => H - y * s, kl = (this.klein || 1.6) * (this.visier ? 1.5 : 1); g.lineCap = 'round'; g.lineJoin = 'round';
+      for (const t of this.l) if (t.s && t.s.length > 3) { const p = t.s, r = t.r * s * kl, m = p.length / 2; for (let i = 1; i < m; i++) { const q = i / m; g.globalAlpha = 0.34 * q; g.strokeStyle = '#dcebf8'; g.lineWidth = Math.max(0.8, r * 1.15 * q); g.beginPath(); g.moveTo(X(p[i * 2 - 2]), Y(p[i * 2 - 1])); g.lineTo(X(p[i * 2]), Y(p[i * 2 + 1])); g.stroke(); } }
+      for (const t of this.l) {
+        const x = X(t.x), y = Y(t.y), r = Math.max(1, t.r * s * kl); g.globalAlpha = t.a;
+        if (t.art !== 'regen') { const f = Math.min(1, t.e * 1.4); g.globalAlpha = t.a * (0.35 + 0.55 * f); g.fillStyle = '#f8fbff'; if (t.art === 'schnee') { for (let k = 0; k < 5; k++) { const w = k * 1.257 + t.q * 9; g.beginPath(); g.arc(x + Math.cos(w) * r * 0.45, y + Math.sin(w) * r * 0.45, r * (0.42 + 0.12 * ((k * 7) % 3)), 0, T2); g.fill(); } } else { g.beginPath(); g.arc(x, y, r * 0.9, 0, T2); g.fill(); } continue; }
+        const v = Math.hypot(t.vx, t.vy), lang = t.s ? 1 + Math.min(1.5, v * 3.2) : 1.06, w = t.s && v > 0.01 ? Math.atan2(-t.vy, t.vx) + Math.PI / 2 : 0;       // läuft er, wird er länglich in Laufrichtung
+        g.save(); g.translate(x, y); g.rotate(w); g.fillStyle = 'rgba(28,44,62,.42)'; g.beginPath(); g.ellipse(0, 0, r * t.q, r * lang, 0, 0, T2); g.fill(); g.restore();
+        if (r > 1.8) { g.fillStyle = 'rgba(222,236,250,.55)'; g.beginPath(); g.ellipse(x, y + r * 0.34, r * 0.66 * t.q, r * 0.5, 0, 0, T2); g.fill(); g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(x - r * 0.28, y - r * 0.42, Math.max(0.6, r * 0.17), 0, T2); g.fill(); }
+      } g.globalAlpha = 1;
+    }
   }
   A.Tropfen = Tropfen;
 })();
