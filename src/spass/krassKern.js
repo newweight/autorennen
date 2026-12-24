@@ -20,6 +20,9 @@
     { id: 'magnet', em: '🧲', name: 'Schrott-Magnet', preis: 25 },
     { id: 'beben', em: '🌋', name: 'Erdbeben', preis: 40 },
     { id: 'zufall', em: '🎁', name: 'Überraschung', preis: 30 },
+    { id: 'feuer', em: '🔥', name: 'Feuer spucken', preis: 25 },      // Waffen: monster/waffen.js
+    { id: 'netz', em: '🕸️', name: 'Netz werfen', preis: 25 },
+    { id: 'oel', em: '🛢️', name: 'Öl ablassen', preis: 20 },
   ] : [
     { id: 'sprung', em: '⤴️', name: 'Sprung', preis: 0 },
     { id: 'drehung', em: '🌀', name: 'Drehung', preis: 0 },
@@ -44,7 +47,7 @@
     mond: 10, mondG: 0.4, party: 8,
   };
   const X = (R.Krass = { ARTEN, W, MONSTER, KRAFT: MONSTER, WAHL: MONSTER ? ['aus', 'an', 'unendlich'] : ['aus', 'an'],
-    ZWEI: MONSTER ? ['hupf', 'trick', 'rakete', 'riese', 'zufall'] : ['sprung', 'drehung', 'backflip', 'superman', 'wheelie'], spiel: null, effekt: null, anzeigeStart: null });
+    ZWEI: MONSTER ? ['hupf', 'trick', 'rakete', 'riese', 'zufall', 'feuer', 'netz', 'oel'] : ['sprung', 'drehung', 'backflip', 'superman', 'wheelie'], spiel: null, effekt: null, anzeigeStart: null });
   X.art = (id) => ARTEN.find((a) => a.id === id);
 
   // ---------- Einstellung ----------
@@ -147,11 +150,14 @@
   const CODES = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'];
   const links = () => (R.config.tasten.zweiLinks === 1 ? 1 : 0);
   /** Beschriftung der Taste n (0…) für Spieler nr. */
-  X.beschriftung = (zwei, nr, n) => String(zwei && nr !== links() ? (n + 6) % 10 : n + 1);
+  const EXTRA = [[['KeyE', 'E'], ['KeyV', 'V'], ['KeyB', 'B']], [['Minus', 'ß'], ['Equal', '´'], ['Backspace', '⌫']]];      // zu zweit: Waffen links E V B, rechts ß ´ ⌫; allein 9 0 ß
+  X.WAFFENTASTEN = EXTRA;
+  X.beschriftung = (zwei, nr, n) => MONSTER && zwei && n >= 5 ? EXTRA[nr === links() ? 0 : 1][n - 5][1] : MONSTER && !zwei && n >= 9 ? ['0', 'ß'][n - 9] : String(zwei && nr !== links() ? (n + 6) % 10 : n + 1);
   /** Tastencode → [Fahrzeug-Index, Funktion] oder null. */
   X.taste = function (sp, code) {
-    const n = CODES.indexOf(code.replace(/^Numpad(?=\d$)/, 'Digit')); if (n < 0) return null;
     const wer = (nr) => sp.fahrzeuge.findIndex((f) => f.istSpieler && f.spielerNr === nr);
+    if (MONSTER) { if (sp.kameras.length < 2) { if (code === 'Minus') return [wer(0), 'oel']; } else for (const s of [0, 1]) { const j = EXTRA[s].findIndex((q) => q[0] === code); if (j >= 0) return [wer(s ? 1 - links() : links()), X.ZWEI[5 + j]]; } }
+    const n = CODES.indexOf(code.replace(/^Numpad(?=\d$)/, 'Digit')); if (n < 0) return null;
     if (sp.kameras.length < 2) return n < ARTEN.length ? [wer(0), ARTEN[n].id] : null;
     return n < 5 ? [wer(links()), X.ZWEI[n]] : [wer(1 - links()), X.ZWEI[n - 5]];
   };

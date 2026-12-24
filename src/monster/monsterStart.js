@@ -183,7 +183,7 @@
     sp.kameras.forEach((_, i) => {
       const t = R.carCatalog.find((a) => a.id === sp.einstellungen.autoIds[i]), zwei = sp.kameras.length === 2, h = sp.halbe(i), d = document.createElement('div');
       d.className = 'mo-feld' + (arena(sp) ? '' : ' bahn'); d.style.left = zwei && h === 1 ? '50%' : '0'; d.style.width = zwei ? '50%' : '100%'; d.style.setProperty('--f', '#' + t.farbe.toString(16).padStart(6, '0'));
-      d.innerHTML = `<div class="mo-punkte" style="${zwei && h === 1 && arena(sp) ? 'right:1.2vw' : 'left:1.2vw'}">${t.emoji} ${sp.einstellungen.fahrer[i]}<b>0</b>${arena(sp) ? '<span class="mo-kraft"><i></i></span><span class="mo-herz"></span><br>' : ''}<small></small></div>${arena(sp) ? '<div class="mo-auf"></div>' : ''}<div class="mo-combo"></div><div class="mo-rot"></div>`;
+      d.innerHTML = `<div class="mo-punkte" style="${zwei && h === 1 && arena(sp) ? 'right:1.2vw' : 'left:1.2vw'}">${t.emoji} ${sp.einstellungen.fahrer[i]}<b>0</b><span class="mo-kraft"><i></i></span><span class="mo-herz"></span><br><small></small></div>${arena(sp) ? '<div class="mo-auf"></div>' : ''}<div class="mo-combo"></div><div class="mo-rot"></div>`;
       document.body.appendChild(d); el.alle.push(d); el.felder.push({ d, p: d.querySelector('b'), k: d.querySelector('small'), c: d.querySelector('.mo-combo'), kr: d.querySelector('.mo-kraft i'), hz: d.querySelector('.mo-herz'), rot: d.querySelector('.mo-rot'), auf: d.querySelector('.mo-auf') });
     });
     if (arena(sp)) { const c = document.createElement('canvas'); c.id = 'mo-karte2'; c.width = 190; c.height = 290; c.style.height = 'clamp(90px,19vh,200px)'; if (sp.kameras.length === 2) Object.assign(c.style, { right: 'auto', left: '50%', top: '9.2vh', transform: 'translateX(-50%)' }); document.body.appendChild(c); el.alle.push(c); el.karte = c.getContext('2d'); }
@@ -213,7 +213,7 @@
   }
   function felder(w) {
     el && el.felder.forEach((f, i) => { const k = w.trucks[i]; if (!k) return; setze(f.p, k.punkte.toLocaleString('de-DE')); if (f.auf && M.aufgabenText) { const t = M.aufgabenText(w, i); if (f.at !== t) { f.at = t; f.auf.textContent = t; f.auf.style.display = t ? 'block' : 'none'; f.auf.classList.toggle('zwei', R.spiel.kameras.length > 1); f.auf.classList.toggle('ok', t[0] === '✅'); } } setze(f.k, k.platt + (w.huegel ? ' kaputt' : k.platt === 1 ? ' Auto platt' : ' Autos platt'));
-      if (f.kr && k.kraft !== undefined) { const kr = Math.round(k.kraft); if (f.kw !== kr) { f.kw = kr; f.kr.style.width = kr + '%'; f.kr.style.background = kr > 50 ? '#3ed060' : kr > 25 ? '#ffb02a' : '#ff3b2a'; } setze(f.hz, '❤️'.repeat(k.leben) + '🖤'.repeat(Math.max(0, GF.leben - k.leben))); }
+      const heil = k.kraft !== undefined ? k.kraft : k.heil; if (f.kr && heil !== undefined) { const kr = Math.round(heil); if (f.kw !== kr) { f.kw = kr; f.kr.style.width = kr + '%'; f.kr.style.background = kr > 50 ? '#3ed060' : kr > 25 ? '#ffb02a' : '#ff3b2a'; } setze(f.hz, k.leben === undefined ? (k.rep > 0 ? ' 🔧' : ' ' + kr + ' %') : '❤️'.repeat(k.leben) + '🖤'.repeat(Math.max(0, GF.leben - k.leben))); }
       const an = k.combo > 1; f.c.classList.toggle('an', an); if (an) { const breit = Math.round(k.comboT / A.combo * 20) * 5; if (f.cw !== breit || f.cc !== k.combo) { f.cw = breit; f.cc = k.combo; f.c.innerHTML = 'Combo ×' + k.combo + '<i style="width:' + breit + '%"></i>'; } } });
   }
   function ergebnis(sp) {

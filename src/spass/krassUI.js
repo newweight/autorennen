@@ -32,6 +32,9 @@
     magnet: (t) => [300, 450, 300, 450].forEach((q, i) => t(q, q, 0.09, 'square', 0.1, i * 0.1)),
     beben: (t) => { t(70, 28, 1.1, 'sawtooth', 0.6, 0); t(48, 24, 1.3, 'sine', 0.8, 0.05); },
     zufall: (t) => [523, 587, 659, 784, 1047].forEach((q, i) => t(q, q, 0.09, 'square', 0.12, i * 0.07)),
+    feuer: (t) => { t(150, 60, 1.4, 'sawtooth', 0.3, 0); t(420, 180, 1.2, 'sawtooth', 0.1, 0.05); },
+    netz: (t) => { t(900, 260, 0.28, 'triangle', 0.3, 0); t(300, 520, 0.12, 'square', 0.08, 0.05); },
+    oel: (t) => [220, 170, 130].forEach((q, i) => t(q, q * 0.55, 0.16, 'sine', 0.4, i * 0.17)),
     leer: (t) => t(180, 120, 0.15, 'square', 0.12, 0),
     pups: (t) => { t(120, 62, 0.42, 'sawtooth', 0.45, 0); t(96, 70, 0.3, 'square', 0.2, 0.1); t(140, 58, 0.35, 'sawtooth', 0.35, 0.36); },
   };
@@ -201,7 +204,7 @@
 
   // ---------- Menü ----------
   const MP = R.Menue.prototype, WAHL = X.WAHL, TEXT = { aus: 'Aus', an: 'An', unendlich: '♾️ Unendlich' };
-  const HILFE = MO ? 'Sondertasten im Rennen: Hüpfer, Trick, Rakete, Riese, Flügel, Magnet, Erdbeben, Überraschung. Nicht online.' : 'Stunts auf den Tasten 1 bis 8: Sprung, Drehung, Backflip, Superman, Handstand, Wheelie, Stoppie, Burnout. Nicht online, nicht in Kurz-Leveln.';
+  const HILFE = MO ? 'Sondertasten im Rennen: Hüpfer, Trick, Rakete, Riese, Flügel, Magnet, Erdbeben, Überraschung, Feuer, Netz, Öl. Nicht online.' : 'Stunts auf den Tasten 1 bis 8: Sprung, Drehung, Backflip, Superman, Handstand, Wheelie, Stoppie, Burnout. Nicht online, nicht in Kurz-Leveln.';
   if (MO) {
     const zeichnen = MP.zeichnen;
     MP.zeichnen = function () {

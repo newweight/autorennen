@@ -468,6 +468,7 @@
     "src/render/innenraum.js",
     "src/spass/krassKern.js",
     "src/monster/krassMonster.js",
+    "src/monster/waffen.js",
     "src/spass/krassUI.js",
     "src/ui/anleitung/strecken.js",
     "src/ui/anleitung/texte.js",

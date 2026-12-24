@@ -25,7 +25,7 @@ with sync_playwright() as p:
     for name, orte in (('Monster', ('monsterarena', 'formel1')),):
         for ort in orte:
             q = seite(name); E = q.evaluate; mo = name == 'Monster'; N = name + '/' + ort; stadion = ort == 'monsterarena'
-            E("o=>T.start('solo',o)", ort); ok(E("()=>Rennspiel.Krass.aktiv(Rennspiel.spiel)&&document.querySelectorAll('.kr-leiste button').length===8"), N + ': aktiv, acht Knöpfe')
+            E("o=>T.start('solo',o)", ort); ok(E("()=>Rennspiel.Krass.aktiv(Rennspiel.spiel)&&document.querySelectorAll('.kr-leiste button').length===(window.MONSTER?11:8)"), N + ': aktiv, alle Knöpfe')
             # 1 Hüpfer
             E("()=>{T.frei();T.voll()}"); druck(q, 'Digit1'); auf(q); ok(E("()=>T.luft()"), N + ' 1: Taste hebt ab'); ok(E("()=>T.k().kraft") == 85, N + ' 1: kostet 15'); h = E("()=>{let h=0,y0=T.v().y;for(let i=0;i<150&&T.luft();i++){T.bild(1);h=Math.max(h,T.v().y-y0)}return h}"); ok(2.5 < h < 9, N + ' 1: Höhe sinnvoll', round(h, 1))
             druck(q, 'Digit1'); auf(q); E("()=>T.bild(2)"); E("()=>{T.landen();T.k().kraft=5;T.k().sperre=0}"); druck(q, 'Digit1'); auf(q); ok(not E("()=>T.luft()") and E("()=>document.querySelector('.kr-leiste').classList.contains('leer')"), N + ' 1: ohne Kraft kein Sprung, Balken wackelt')
@@ -56,7 +56,7 @@ with sync_playwright() as p:
             E("o=>T.start('solo',o,3,'aus')", ort); druck(q, 'Digit1'); auf(q); ok(E("()=>!Rennspiel.spiel._krass&&!document.querySelector('.kr-leiste')&&!T.luft()"), N + ': Aus = keine Leiste, keine Wirkung')
             E("o=>T.start('solo',o,3,'unendlich')", ort); E("()=>{T.k().kraft=0}"); druck(q, 'Digit3'); auf(q); ok(E("()=>T.v()._kRakete>0"), N + ': Unendlich braucht keine Kraft')
             # zu zweit
-            E("o=>T.start('zwei',o,1)", ort); ok(E("()=>[...document.querySelectorAll('.kr-leiste')].map(l=>[...l.querySelectorAll('b')].map(b=>b.textContent).join('')).sort().join()") == '12345,67890', N + ' zu zweit: links 1–5, rechts 6–0')
+            E("o=>T.start('zwei',o,1)", ort); ok(E("()=>[...document.querySelectorAll('.kr-leiste')].map(l=>[...l.querySelectorAll('b')].map(b=>b.textContent).join('')).sort().join()") == ('12345EVB,67890ß´⌫' if N.startswith('Monster') else '12345,67890'), N + ' zu zweit: links 1–5, rechts 6–0')
             links = E("()=>Rennspiel.spiel.fahrzeuge.findIndex(f=>f.istSpieler&&Rennspiel.spiel.halbe(f.spielerNr)===0)"); E("()=>{T.voll(0);T.voll(1)}"); druck(q, 'Digit3'); auf(q); r = E("()=>[0,1].map(i=>T.v(i)._kRakete>0)"); ok(r == [links == 0, links == 1], N + ' zu zweit: 3 zündet nur links', r)
             E("()=>{T.v(0)._kRakete=T.v(1)._kRakete=0}"); druck(q, 'Digit8'); auf(q); r = E("()=>[0,1].map(i=>T.v(i)._kRakete>0)"); ok(r == [links == 1, links == 0], N + ' zu zweit: 8 zündet nur rechts', r)
             ok(E("()=>[...document.querySelectorAll('.kr-leiste')].every(l=>{const r=l.getBoundingClientRect(),m=innerWidth/2;return r.left>=0&&r.right<=innerWidth&&(r.right<=m||r.left>=m)})"), N + ' zu zweit: jede Leiste in ihrer Bildhälfte')
