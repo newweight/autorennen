@@ -599,7 +599,7 @@ function starten(opt) {
         const n = m.n;
         if (!Number.isInteger(n) || n <= c.letzteN || n > c.letzteN + 100000) return;
         c.letzteN = n;
-        const e = { n, s: N.eingabeDekodieren(m), i: m.i === 1, r: m.r === 1, f: m.f === 1, d: m.d === 1, k: m.k === 1, u: m.u === 1 || m.u === -1 ? m.u : 0 };   // d: v24 Dach-Geste · k: M4 Trick-Taste (nur Motorrad-Räume)
+        const e = { n, s: N.eingabeDekodieren(m), i: m.i === 1, r: m.r === 1, f: m.f === 1, d: m.d === 1, k: m.k === 1, u: m.u === 1 || m.u === -1 ? m.u : 0, w: m.w === 1 || m.w === 2 || m.w === 3 ? m.w : 0 };   // w: 24.12. Monster-Waffe · d: v24 Dach-Geste · k: M4 Trick-Taste (nur Motorrad-Räume)
         c.eingaben.push(e);
         if (c.eingaben.length > 45) {        // > 3/4 s gepuffert (Paketstau, sehr langsames Gerät): Älteste verwerfen, Tasten-Flanken behalten
           c.erw = null;                      // v23: neu ausrichten (eingabeTick)
@@ -609,6 +609,7 @@ function starten(opt) {
           if (weg.some(x => x.f)) c.eingaben[0].f = true;
           if (weg.some(x => x.d)) c.eingaben[0].d = true;
           if (weg.some(x => x.k)) c.eingaben[0].k = true;
+          { const q = weg.find(x => x.w); if (q && !c.eingaben[0].w) c.eingaben[0].w = q.w; }
         }
         return;
       }
@@ -688,7 +689,7 @@ function starten(opt) {
   }
 
   // --- Eingaben je Tick ---
-  const flankenAnwenden = (sim, c, e) => { if (e.r) sim.reset(c.simNr); if (e.i) sim.item(c.simNr); if (e.f) sim.freikaufen(c.simNr); if (e.d) sim.dachGeste(c.simNr); if (e.k) c.trickTipp = true; if (e.u) sim.schalten(c.simNr, e.u); };
+  const flankenAnwenden = (sim, c, e) => { if (e.r) sim.reset(c.simNr); if (e.i) sim.item(c.simNr); if (e.f) sim.freikaufen(c.simNr); if (e.d) sim.dachGeste(c.simNr); if (e.k) c.trickTipp = true; if (e.u) sim.schalten(c.simNr, e.u); if (e.w) sim.waffe(c.simNr, e.w); };
   /** M4: Trick-Taste dieses Ticks (nur Motorrad-Räume): gehalten ODER in einer verworfenen/ausgelassenen Eingabe angetippt (Tipp geht nicht verloren). */
   const trickAnwenden = (sim, c, e) => { if (sim.moto || sim.r3 || sim.lkw || sim.monster) { sim.trickSetzen(c.simNr, e.k === true || c.trickTipp === true); c.trickTipp = false; } };
 

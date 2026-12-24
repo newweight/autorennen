@@ -128,7 +128,7 @@ function ladenLkw() {
 let RS = null;
 function ladenMonster() {
   if (RS) return RS;
-  const liste = MODULE.slice(0, MODULE.indexOf('src/world/themenS5.js') + 1).concat(['src/monster/arena.js', 'src/monster/gefahr.js', 'src/monster/lieferung.js', 'src/monster/trucks.js', 'src/monster/vorbereiten.js', 'src/main.js', 'server/monsterHaken.js', 'src/physics/schaltung.js']);
+  const liste = MODULE.slice(0, MODULE.indexOf('src/world/themenS5.js') + 1).concat(['src/monster/arena.js', 'src/monster/gefahr.js', 'src/monster/lieferung.js', 'src/monster/trucks.js', 'src/monster/vorbereiten.js', 'src/monster/waffenKern.js', 'src/main.js', 'server/monsterHaken.js', 'src/physics/schaltung.js']);
   RS = kontextLaden(liste, { MONSTER: true });
   return kollisionsHuelle(RS);
 }
@@ -414,6 +414,9 @@ class Simulation {
   eingabeSetzen(nr, s) { const z = this.eingaben[nr]; if (z) { z.gas = s.gas; z.bremse = s.bremse; z.lenkung = s.lenkung; } }
 
   /** M4 (nur Motorrad-Räume): Trick-Taste von Spieler nr in diesem Schritt gehalten? (Eingabe-Bit k; tippen = kurz halten.) */
+  /** 24.12.: Monster-Waffe 1 Feuer, 2 Netz, 3 Öl (Spieler nr drückt); nur Monster-Räume. */
+  waffe(nr, n) { if (this.monster && this.monster.waffe) this.monster.waffe(nr, n); }
+
   trickSetzen(nr, an) { if (this.monster) this.monster.trick(nr, an); else if (this.lkw) this.lkw.wasser(nr, an); else if (this.moto) this.moto.trick[nr] = !!an; else if (this.r3) this.r3.trick[nr] = !!an; }
 
   /** 22.12. Handschaltung: Spieler nr schaltet selbst. hs = [Schaltzeit, Übersetzungen …] (geprüft) oder null = Automatik. */

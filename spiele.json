@@ -470,6 +470,7 @@
     "src/render/innenraum.js",
     "src/spass/krassKern.js",
     "src/monster/krassMonster.js",
+    "src/monster/waffenKern.js",
     "src/monster/waffen.js",
     "src/spass/krassUI.js",
     "src/pimp/onlineLook.js",

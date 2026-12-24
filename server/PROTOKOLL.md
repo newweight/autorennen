@@ -408,3 +408,7 @@ Die früheren Garage-Upgrades (Motor/Reifen/Bremsen Stufe 0–3, Einstellung `up
 - Handschaltung (alle Raumarten): `geladen.hs = [Schaltzeit s, Übersetzung Gang 1 … n]` schaltet sie für diesen Spieler ein; `eingabe.u = 1 | -1` = hoch/runter; `ich.hg = [Gang, Schaltpause, Schub, Wunsch]` für die Vorhersage. Ohne `hs` rechnet alles bitgleich wie vorher.
 - LKW: `eingabe.k` = Wasser gehalten, `eingabe.d` = Hupe → Ereignis `hupe` an alle.
 - Monster-Räume: `monster: true` in `hallo`, `raumErstellen`, `raumBeitreten`. Immer Jonas Stadion, höchstens 6 Trucks. Felder (`mw`, `ich.mk`, Ereignis `mon`, `zeilen[].mon`): Kopf von `server/monsterSim.js`.
+
+## 24.12.2026 – Aussehen und Monster-Waffen (additiv)
+- `raumErstellen`, `raumBeitreten`, `wahl`: `look = { gruppe: 'teil', nr }` (Aussehen aus der Werkstatt). Der Server prüft Form und Länge und schickt es in `start.teilnehmer[i].look` an alle.
+- Eingabe `w = 1 | 2 | 3` (Feuer, Netz, Öl; nur Monster-Räume). Sperrzeit 7 s je Waffe am Server. Zustand: Truck-Bits 32 Feuer, 64 im Netz, 128 rutscht; `mw.wn` fliegende Netze, `mw.ol` Ölpfützen (bei Änderung und alle 2 s); Ereignis `{ art: 'waffe', nr, text }`.

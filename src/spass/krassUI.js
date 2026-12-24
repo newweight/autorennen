@@ -22,6 +22,7 @@ ${MO ? '@media (max-width:1100px){.kr-leiste.quer{gap:3px}.kr-leiste.quer button
 
   // ---------- Töne ----------
   const ton = (art) => { const A = R.Audio, f = TON[art]; try { if (f && A && A._bereit && A._bereit()) f((...q) => A._ton(...q)); } catch (e) { /* nur Ton */ } };
+  X.ton = ton;
   const TON = {
     turbo: (t) => { t(110, 460, 0.5, 'sawtooth', 0.16, 0); t(523, 784, 0.18, 'triangle', 0.25, 0); },
     sprung: (t) => t(200, 520, 0.2, 'triangle', 0.25, 0),
