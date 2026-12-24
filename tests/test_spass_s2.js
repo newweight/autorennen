@@ -1,6 +1,6 @@
 // S2 – Tuning mit Goldstücken (Auto + Motorrad): node tests/test_spass_s2.js
 //  A) Preise/Kaufen/Rückgabe: steigend, erste Stufe früh, Kreisprozess (kaufen → zurück) ändert das Konto nicht, Höchststufe, zu wenig Geld
-//  B) Wirkung klein und fair: höchstens +8 % Tempo/Anzug/Grip, +10 % Bremsen; messbar (0→100, Höchsttempo, Bremsweg, Querbeschleunigung)
+//  B) Wirkung klein und fair: seit 24.12. („mehr PS“) höchstens +10 % Tempo, +17,5 % Anzug, +8 % Grip, +10 % Bremsen; messbar (0→100, Höchsttempo, Bremsweg, Querbeschleunigung)
 //  C) „Aus“ = bitgleich: Stufen 0 verändern nichts (daten, Fahrverlauf 20 s bitgleich)
 //  D) KI: gleichwertiges Tuning je Schwierigkeit
 //  E) Speicher je Fahrer und Fahrzeug, Schalter (Standard an), Säuberung von Nachrichten, Sticker
@@ -53,8 +53,8 @@ const AUTO = katalog[0].id;
 // ---------------------------------------------------------------- B) Wirkung klein und fair
 {
   const max = { motor: 5, reifen: 5, bremsen: 5 }, f = T.faktoren(max);
-  pruefe('B Höchststufen: Tempo und Anzug +8 %, Grip +8 %, Bremsen +10 % (nicht mehr)', Math.abs(f.vMax - 1.08) < 1e-9 && Math.abs(f.beschleunigung - 1.08) < 1e-9 && Math.abs(f.grip - 1.08) < 1e-9 && Math.abs(f.bremsen - 1.10) < 1e-9, JSON.stringify(f));
-  pruefe('B Stufe 1 ist spürbar klein (+1,6 % Tempo)', Math.abs(T.faktoren({ motor: 1, reifen: 0, bremsen: 0 }).vMax - 1.016) < 1e-9);
+  pruefe('B Höchststufen: Tempo +10 %, Anzug +17,5 %, Grip +8 %, Bremsen +10 % (nicht mehr)', Math.abs(f.vMax - 1.10) < 1e-9 && Math.abs(f.beschleunigung - 1.175) < 1e-9 && Math.abs(f.grip - 1.08) < 1e-9 && Math.abs(f.bremsen - 1.10) < 1e-9, JSON.stringify(f));
+  pruefe('B Stufe 1 ist spürbar klein (+2 % Tempo)', Math.abs(T.faktoren({ motor: 1, reifen: 0, bremsen: 0 }).vMax - 1.02) < 1e-9);
   pruefe('B Stufen 0 → keine Faktoren (null)', T.faktoren({ motor: 0, reifen: 0, bremsen: 0 }) === null && T.faktoren(null) === null);
   const neu = () => new R.Vehicle(R.carCatalog.finde(AUTO).fahrwerte, { tempoKlasse: 'schnell' });
   const a = neu(), b = neu(); T.anwenden(b, max);
@@ -69,7 +69,7 @@ const AUTO = katalog[0].id;
   };
   const ma = mess(a), mb = mess(b);
   pruefe('B schneller beschleunigt (0→100 km/h kürzer)', mb.t100 < ma.t100, ma.t100.toFixed(2) + ' → ' + mb.t100.toFixed(2) + ' s');
-  pruefe('B Höchsttempo höher, aber höchstens +8 %', mb.vm > ma.vm * 1.02 && mb.vm <= ma.vm * 1.0801, (ma.vm * 3.6).toFixed(0) + ' → ' + (mb.vm * 3.6).toFixed(0) + ' km/h');
+  pruefe('B Höchsttempo höher, aber höchstens +10 %', mb.vm > ma.vm * 1.02 && mb.vm <= ma.vm * 1.1001, (ma.vm * 3.6).toFixed(0) + ' → ' + (mb.vm * 3.6).toFixed(0) + ' km/h');
   pruefe('B Bremsweg kürzer', mb.weg < ma.weg, ma.weg.toFixed(1) + ' → ' + mb.weg.toFixed(1) + ' m');
   pruefe('B Querbeschleunigung (Grip) höher, höchstens +8,1 %', mb.quer > ma.quer && mb.quer <= ma.quer * 1.0801, (mb.quer / ma.quer).toFixed(4));
   const c = neu(); const ok1 = T.anwenden(c, max), ok2 = T.anwenden(c, max);
@@ -98,7 +98,7 @@ const AUTO = katalog[0].id;
   T.fuerTeilnehmer({}, f, 0, true, opt, ['Cleo'], { id: AUTO });
   pruefe('C opt.tuning false (Rennen ohne): Haken ändert nichts', JSON.stringify(v.daten) === vor);
   T.fuerTeilnehmer({}, f, 0, true, { spieler: 1, autoIds: [AUTO], schwierigkeit: 'mittel' }, ['Cleo'], { id: AUTO });
-  pruefe('C Schalter an + Stufen: Haken wirkt (vMax +4,8 %)', f.tuning && f.tuning.motor === 3 && Math.abs(v.daten.vMax / JSON.parse(vor).vMax - 1.048) < 1e-9);
+  pruefe('C Schalter an + Stufen: Haken wirkt (vMax +6 %)', f.tuning && f.tuning.motor === 3 && Math.abs(v.daten.vMax / JSON.parse(vor).vMax - 1.06) < 1e-9);
   T._ramLeeren();
 }
 
@@ -154,10 +154,10 @@ const AUTO = katalog[0].id;
     const n = 600 + 60 * 8, a = lauf(ohne, n), b = lauf(aus, n), c0 = lauf(an0, n);
     pruefe('F ' + t + ': Fahrverlauf 14 s: aus und „an mit 0 Stufen“ bitgleich zu ohne (alle Fahrzeuge)', a === b && a === c0);
     const vd = (s, i) => s.sim.fahrzeuge[i].vehicle.daten, v0 = vd(ohne, 0);
-    pruefe('F ' + t + ': Schalter AN [5,5,5]: Spieler getunt (Tempo +8 %, Grip +8 %, Bremsen +10 %)', Math.abs(vd(an, 0).vMax / v0.vMax - 1.08) < 1e-9 && Math.abs(vd(an, 0).grip / v0.grip - 1.08) < 1e-9 && Math.abs(vd(an, 0).bremsen / v0.bremsen - 1.1) < 1e-9);
+    pruefe('F ' + t + ': Schalter AN [5,5,5]: Spieler getunt (Tempo +10 %, Grip +8 %, Bremsen +10 %)', Math.abs(vd(an, 0).vMax / v0.vMax - 1.10) < 1e-9 && Math.abs(vd(an, 0).grip / v0.grip - 1.08) < 1e-9 && Math.abs(vd(an, 0).bremsen / v0.bremsen - 1.1) < 1e-9);
     const info = an.startInfo().teilnehmer;
     pruefe('F ' + t + ': startInfo meldet Spieler [5,5,5] und Computer gleichwertig (Mittel: 3,3,3)', JSON.stringify(info[0].tuning) === '[5,5,5]' && JSON.stringify(info[1].tuning) === '[3,3,3]' && JSON.stringify(info[2].tuning) === '[3,3,3]', JSON.stringify(info.map((x) => x.tuning)));
-    pruefe('F ' + t + ': Computer wirklich getunt (vMax über dem Katalogwert)', vd(an, 1).vMax > vd(ohne, 1).vMax * 1.04 && vd(an, 1).vMax <= vd(ohne, 1).vMax * 1.0481);
+    pruefe('F ' + t + ': Computer wirklich getunt (vMax über dem Katalogwert)', vd(an, 1).vMax > vd(ohne, 1).vMax * 1.04 && vd(an, 1).vMax <= vd(ohne, 1).vMax * 1.0601);
     const klem = new Simulation({ einstellungen: einst(true, extra), spieler: sp([99, -5, 2.6]), seed: 7, moto });
     pruefe('F ' + t + ': Server klemmt Stufen (99,−5,2,6 → 5,0,2)', JSON.stringify(klem.startInfo().teilnehmer[0].tuning) === '[5,0,2]', JSON.stringify(klem.startInfo().teilnehmer[0].tuning));
     const l1 = lauf(an, n), l2 = lauf(an2, n);

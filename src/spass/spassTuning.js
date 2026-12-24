@@ -11,7 +11,7 @@
 //   R.SpassTuning.fuerTeilnehmer(spiel, f, i, istSpieler, opt, namen, auto)   Haken in main.js streckeAufbauen (offline)
 //   R.SpassTuning.teileAnbauen(mesh, auto, stufen)   Spoiler / breite Reifen / Auspuff (Motorrad: Goldgabel) ab Stufe 3, ein Mesh je Fahrzeug
 //   R.SpassTuning.an() / anSetzen(bool)              Menü-Schalter „Tuning: an/aus“ (Standard an; eigener Speicher)
-// Wirkung (klein und fair, config.spass.tuning): Motor je Stufe +1,6 % Tempo UND Beschleunigung (Stufe 5: +8 %), Reifen +1,6 % Grip (+8 %),
+// Wirkung (klein und fair, config.spass.tuning): Motor je Stufe +2 % Tempo und +3,5 % Beschleunigung (Stufe 5: +10 % / +17,5 %; 24.12.: vorher je 1,6 %), Reifen +1,6 % Grip (+8 %),
 // Bremsen bzw. Federung +2 % Bremsverzögerung (+10 %). Die alten Garage-Upgrades (Stufen 0–3) gibt es seit R1 nicht mehr (in Goldstücke erstattet) – Tuning ist der einzige Weg.
 // Aus (Schalter, online: Raum erlaubt es nicht) oder alle Stufen 0 → es wird nichts verändert: bitgleich der alte Stand.
 // ============================================================
@@ -26,7 +26,7 @@
       // Preise der Stufen 1..5 (je Art): nach einem Rennen (≈ 15–30 Goldstücke) ist die erste Stufe da, voll getunt = 3 × 250
       preise: [10, 25, 45, 70, 100],
       // Wirkung je Stufe (Faktor − 1)
-      jeStufe: { vMax: 0.016, beschleunigung: 0.016, grip: 0.016, bremsen: 0.02 },
+      jeStufe: { vMax: 0.02, beschleunigung: 0.035, grip: 0.016, bremsen: 0.02 },
       // Computer-Gegner: Anteil des Menschen-Tunings je Schwierigkeit (Mittel über die Menschen, gerundet)
       kiAnteil: { leicht: 0.4, mittel: 0.6, schwer: 0.8, profi: 1, meister: 1, legende: 1, unschlagbar: 1 },
       teileAb: 3,                       // Teile am Fahrzeug sichtbar ab dieser Stufe

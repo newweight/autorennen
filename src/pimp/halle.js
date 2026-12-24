@@ -5,7 +5,7 @@
 (function () {
   const R = window.Rennspiel, P = R && R.Pimp; if (!P || typeof THREE === 'undefined') return;
   const bild2 = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-  const BLICK = { vorn: [-0.68, 0.26, 1], seite: [-1.5708, 0.2, 0.95], rad: [-1.2, 0.07, 0.72], oben: [-0.6, 0.52, 0.86], hinten: [2.45, 0.27, 0.98], unten: [-0.8, 0.13, 1.02], ganz: [-0.75, 0.24, 1.18] };
+  const BLICK = { vorn: [-0.68, 0.26, 1], seite: [-1.5708, 0.2, 0.95], rad: [-1.2, 0.07, 0.72], oben: [-0.6, 0.52, 0.86], hinten: [2.45, 0.27, 0.98], unten: [-0.8, 0.13, 1.02], front: [-0.3, 0.12, 0.8], auspuff: [2.8, 0.1, 0.8], rechts: [1.35, 0.14, 0.95], ganz: [-0.75, 0.24, 1.18] };
   P.Halle = class {
     constructor(canvas) {
       const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: false }); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -55,7 +55,7 @@
     fahrzeug(auto, look, opt) {
       const o = opt || {}, alt = this.griff && this.griff.uniforms ? this.griff.uniforms.uF1.value.getHex() : this.basis; if (this.griff) this.griff.weg(); if (this.mesh) this.wagen.remove(this.mesh);
       const neu = !this.auto || this.auto.id !== auto.id, m = this.mesh = R.carBuilder.bauen(o.auto || auto, o.farbe !== undefined && o.farbe !== null ? { farbe: o.farbe } : undefined); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.setScalar(1); m.updateMatrixWorld(true); this.auto = auto; this.basis = m.userData.lackFarbe !== undefined ? m.userData.lackFarbe : auto.farbe; this.wagen.scale.setScalar(1); this.wagen.position.set(0, 0, 0);
-      const wp = this.wagen.parent; wp.remove(this.wagen); this.wagen.rotation.y = 0; this.wagen.updateMatrixWorld(true); if (R.SpassTuning && R.SpassTuning.teileAnbauen && o.tuning && !m.userData.monster) try { R.SpassTuning.teileAnbauen(m, auto, o.tuning); } catch (e) { /* nur Optik */ }
+      const wp = this.wagen.parent; wp.remove(this.wagen); this.wagen.rotation.y = 0; this.wagen.updateMatrixWorld(true); if (R.SpassTuning && R.SpassTuning.teileAnbauen && !P.SERIOES && o.tuning && !m.userData.monster) try { R.SpassTuning.teileAnbauen(m, auto, o.tuning); } catch (e) { /* nur Optik */ }
       this.wagen.add(m); this.wagen.updateMatrixWorld(true); this.griff = P.anbauen(m, auto, look, { renderer: this.r, fahrer: o.fahrer, alt }); const b = this.griff.V.box, L = Math.max(b.max.z - b.min.z, 0.1), k = this.skal = this.griff.V.monster ? 0.62 : this.griff.V.moto ? 1.72 : 4.6 / Math.max(4.2, L); this.wagen.scale.setScalar(k); this.wagen.position.set(0, 0, -(b.max.z + b.min.z) / 2 * k); wp.add(this.wagen);
       m.traverse((x) => { if (x.isMesh && x.name === 'schatten') x.visible = false; else if (x.isMesh && !x.userData.pimpLicht) { x.castShadow = true; x.receiveShadow = true; } });
       m.traverse((x) => { if (x.isMesh && x.material && x.material.isMeshLambertMaterial && !x.userData.hallenMat) { const a = x.material; x.userData.hallenMat = a; } });

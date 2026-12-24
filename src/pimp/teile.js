@@ -66,7 +66,7 @@
   P.anzahl = (name) => { const f = laden()[name]; return f && f.b ? Object.keys(f.b).length : 0; };
   P.alle = () => GRUPPEN.reduce((n, [g]) => n + TEILE[g].filter((t) => t.preis).length, 0);
   P.zufall = (rnd, darf) => { const l = {}, r = rnd || Math.random; GRUPPEN.forEach(([g]) => { if (g === 'schild') return; const w = TEILE[g].filter((t) => !darf || darf(g, t.id)); if (w.length && (g === 'lack' || g === 'farbe2' || r() < 0.72)) l[g] = w[Math.floor(r() * w.length)].id; }); return l; };
-  Object.assign(P, { GRUPPEN, TEILE, LOOKS, teil, laden, sauber });
+  Object.assign(P, { _speichern: speichern, GRUPPEN, TEILE, LOOKS, teil, laden, sauber });
   if (typeof THREE === 'undefined') return;
 
   // ---------- Shader ----------
@@ -166,6 +166,7 @@ vec3 wLack(vec3 p, vec3 n, out float glut){
     engel(b, e) { paar((s) => { for (let i = 0; i < 7; i++) { const a = 0.25 + i * 0.2, l = 0.95 - i * 0.07; b.kugel(0xffffff, 0.12, s * (0.22 + Math.cos(a) * l * 0.55), 0.2 + Math.sin(a) * l * 0.55, 0.05 + i * 0.012, 0, s * 0.25, s * (a - Math.PI / 2), 0.75, l * 4.2, 0.28); } }); return { netz: b.netz({ env: e, mat: { roughness: 0.7, emissive: 0x222230 } }), flattern: true }; },
     fuchs(b, e) { for (let i = 0; i < 9; i++) { const t = i / 8; b.kugel(t > 0.74 ? 0xffffff : 0xf07818, 0.06 + 0.17 * Math.sin(Math.PI * (0.12 + t * 0.8)), 0, 0.12 + t * t * 0.75, 0.1 + t * 0.75); } return { netz: b.netz({ env: e, mat: { roughness: 0.95 } }), wedeln: true }; },
   };
+  P.BAU = BAU;
   /** Text-Textur (Name, Nummer). */
   function text(t, w, h, grund, farbe, rand, rund) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); if (rund) { g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 4, 0, 7); g.fillStyle = grund; g.fill(); g.lineWidth = w * 0.06; g.strokeStyle = rand; g.stroke(); } else { g.fillStyle = rand; g.fillRect(0, 0, w, h); g.fillStyle = grund; g.fillRect(h * 0.06, h * 0.06, w - h * 0.12, h * 0.88); }

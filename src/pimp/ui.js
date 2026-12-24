@@ -8,7 +8,7 @@
 (function () {
   const R = window.Rennspiel, P = R && R.Pimp; if (!P || !P.Halle || !R.Spiel || !R.Menue || !R.carBuilder) return;
   const MONSTER = window.MONSTER === true, MOTO = window.MOTORRAD === true, ST = () => R.SpassTuning, G3 = () => (R.Moto && R.Moto.m3garage) || null, SP = R.Spiel.prototype, MP = R.Menue.prototype;
-  const T_ART = { motor: ['🔧', 'Motor', 'schneller'], reifen: ['🛞', 'Reifen', 'mehr Halt'], bremsen: ['🛑', 'Bremsen', 'kürzer bremsen'] }, SCHAU = { lack: 'vorn', muster: 'seite', farbe2: 'seite', finish: 'vorn', felge: 'rad', licht: 'unten', dach: 'oben', heck: 'hinten', spur: 'hinten', schild: 'seite', tuning: 'ganz', mensch: 'vorn' };
+  const T_ART = { motor: ['🔧', 'Motor', 'schneller'], reifen: ['🛞', 'Reifen', 'mehr Halt'], bremsen: ['🛑', 'Bremsen', 'kürzer bremsen'] }, SCHAU = { lack: 'vorn', muster: 'seite', farbe2: 'seite', finish: 'vorn', felge: 'rad', licht: 'unten', dach: 'oben', heck: 'hinten', spur: 'hinten', schild: 'seite', tuning: 'ganz', mensch: 'vorn' }; if (P.SCHAU) Object.assign(SCHAU, P.SCHAU);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
   const klang = (n) => { try { if (R.Audio && R.Audio[n]) R.Audio[n](); } catch (e) { /* nur Ton */ } };
 
@@ -51,10 +51,10 @@
     get name() { return this.e.fahrer[this.slot]; }
     wagen() { const l = MONSTER ? R.carCatalog.filter((a) => a.karosserie === 'monster') : R.carCatalog.waehlbare(); return l; }
     oeffnen() {
-      if (!cssDa) { cssDa = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
+      if (!cssDa) { cssDa = true; const s = document.createElement('style'); s.textContent = CSS + (P.SERIOES ? '.wk-gruppen{gap:.1em}#werk .wk-gruppen button{padding:0 .45em;font-size:.76em;flex:1 1 0;min-height:1.55em;max-height:2.5em;line-height:1}' : ''); document.head.appendChild(s); }
       const w = this.el = document.createElement('div'); w.id = 'werk'; w.innerHTML = '<canvas></canvas><div class="wk-ui"></div><div class="wk-meld"></div>'; document.body.appendChild(w); this.ui = w.querySelector('.wk-ui'); this.sichtbar = true; P.offen = this; this.slot = 0;
       try { this.h = new P.Halle(w.querySelector('canvas')); } catch (e) { console.error('Werkstatt:', e); this.zu(); return false; }
-      const l = this.wagen(); this.id = (l.find((a) => a.id === this.e.autoIds[0]) || l[0]).id; this.licht = 'tag'; this.laden(); this.h.name(this.name); this.h.blick('ganz', true); this.bauen(false); this.zeichnen(); if (this.modus === 'verdient') this.startgeld();
+      const l = this.wagen(); this.id = (l.find((a) => a.id === this.e.autoIds[0]) || l[0]).id; this.licht = 'tag'; this.laden(); this.h.name(this.name); this.h.blick('ganz', true); this.bauen(false); this.zeichnen(); if (this.modus === 'verdient') this.startgeld(); if (P.alteTeileErstatten) { const n = P.alteTeileErstatten(this.name); if (n) this.meld('🪙 ' + n + ' zurück für alte Teile'); }
       this.ev = [['pointerdown', (ev) => { if (ev.target.tagName === 'CANVAS') { this.zieh = [ev.clientX, ev.clientY]; w.classList.remove('blind'); } }], ['pointermove', (ev) => { if (this.zieh) { this.h.ziehen(ev.clientX - this.zieh[0], ev.clientY - this.zieh[1]); this.zieh = [ev.clientX, ev.clientY]; } }], ['pointerup', () => { this.zieh = null; }], ['pointercancel', () => { this.zieh = null; }], ['click', (ev) => { const b = ev.target.closest('[data-w]'); if (b && !b.disabled) this.tu(b.dataset.w); }]]; this.ev.forEach(([n, f]) => w.addEventListener(n, f));
       this.rad = (ev) => { if (ev.target.tagName === 'CANVAS') { ev.preventDefault(); this.h.zoomen(ev.deltaY); } }; w.addEventListener('wheel', this.rad, { passive: false }); this.gr = () => this.platz(); window.addEventListener('resize', this.gr); this.platz();
       let vor = performance.now(); const lauf = (t) => { if (!this.sichtbar) return; this._raf = requestAnimationFrame(lauf); const dt = Math.min(0.05, Math.max(0, (t - vor) / 1000)); vor = t; try { this.h.bild(dt); } catch (e) { if (!this._f) { this._f = true; console.error('Werkstatt (Bild):', e); } } }; this._raf = requestAnimationFrame(lauf); return true;
@@ -69,7 +69,7 @@
     }
     meld(t) { const m = this.el && this.el.querySelector('.wk-meld'); if (!m) return; m.textContent = t; m.classList.add('an'); clearTimeout(this._mt); this._mt = setTimeout(() => m.classList.remove('an'), 1600); }
     startgeld() { const n = P.startgeld(this.name); if (n) { this.meld('🪙 ' + n + ' Goldstücke zum Start!'); this.zeichnen(); } }
-    gruppen() { return P.GRUPPEN.concat(MOTO && G3() ? [['mensch', '🪖', 'Fahrer']] : [], ST() ? [['tuning', '⚙️', 'Tuning']] : []); }
+    gruppen() { if (P.SERIOES && ST()) return [['tuning', '🐎', 'Motor & PS']].concat(P.GRUPPEN, MOTO && G3() ? [['mensch', '🪖', 'Fahrer']] : []); return P.GRUPPEN.concat(MOTO && G3() ? [['mensch', '🪖', 'Fahrer']] : [], ST() ? [['tuning', '⚙️', 'Tuning']] : []); }
     sichern() { P.setzen(this.name, this.id, this.modus, this.look); }
     tu(a) {
       const [was, x, y] = a.split(':'), V = this.modus === 'verdient', h = this.h;
@@ -98,16 +98,27 @@
       const V = this.modus === 'verdient', h = this.h; klang('menueKlick'); h.blick(SCHAU[g]);
       if (V && id && !P.besitzt(this.name, g, id)) { this.probe = this.probe && this.probe[0] === g && this.probe[1] === id ? null : [g, id]; this.bauen(true); }
       else { if (this.look[g] === id && !this.probe) id = null; this.probe = null; if (id) this.look[g] = id; else delete this.look[g]; if (g === 'farbe2' && id && !this.look.muster) this.meld('Erst ein Muster aussuchen 😉'); this.sichern(); this.bauen(/lack|muster|farbe2|finish/.test(g)); }
-      if (g === 'spur' && (id || this.probe)) h.spurZeigen = 2.2; this.zeichnen();
+      if (g === 'spur' && (id || this.probe)) h.spurZeigen = 2.2; if (g === 'auspuff') this.hoeren(); this.zeichnen();
+    }
+    /** Auspuff anhören: Motor kurz im Stand hochdrehen lassen (Anprobe zählt mit). */
+    hoeren() {
+      const A = R.Audio; clearInterval(this._rev); if (!A || !A.motorAnlegen || !P.auspuffKlang) return; const auto = this.wagen().find((a) => a.id === this.id), l = Object.assign({}, this.look, this.probe ? { [this.probe[0]]: this.probe[1] } : {}), ap = P.auspuffKlang(l);
+      try {
+        A.motorAnlegen('werkstatt', { auto, spieler: true }); const v = A._stimmen.get('werkstatt'), p = v.profil, da = performance.now(); let t0 = da, los = false; v.auspuff = ap; A.motorStumm(false); let knall = false;
+        this._rev = setInterval(() => { if (!los) { los = !!(v.slot && v.slot.k.probe) || performance.now() - da > 4000; t0 = performance.now(); }      // erst im Leerlauf warten, bis der echte Motorklang fertig ist
+          const t = (performance.now() - t0) / 1000, g = t < 0.35 ? 0 : t < 1.0 ? 1 : t < 1.45 ? 0 : t < 2.0 ? 1 : 0, z = t < 0.35 ? 0 : t < 1.0 ? (t - 0.35) / 0.65 * 0.62 : t < 1.45 ? 0.62 - (t - 1) / 0.45 * 0.4 : t < 2.0 ? 0.22 + (t - 1.45) / 0.55 * 0.62 : Math.max(0, 0.84 * (1 - (t - 2) / 0.8));
+          if (t > 2.05 && !knall) { knall = true; if (A._gasWeg && ap) A._gasWeg(p, v, 0.8, A._jetzt()); } if (t > 3.1 || !this.sichtbar) { clearInterval(this._rev); A.motorEntfernen('werkstatt'); return; }
+          A.motorUpdate('werkstatt', { tempo: 0, vMax: 60, gas: g, untergrund: 'strasse', abstand: 0, dt: 0.033, pan: 0, doppler: 1, drehzahl: p.leerlauf + (p.rpmMax - p.leerlauf) * z }); }, 33);
+      } catch (e) { clearInterval(this._rev); /* nur Ton */ }
     }
     kachel(g, t) {
       const V = this.modus === 'verdient', hat = !V || P.besitzt(this.name, g, t.id), an = !this.probe || this.probe[0] !== g ? this.look[g] === t.id : false, pr = this.probe && this.probe[0] === g && this.probe[1] === t.id; let b;
-      if (g === 'muster') b = `<i class="bild" style="background-image:url(${musterBild(t)})"></i>`; else if (t.bunt || t.nr === 20 || t.nr === 21) b = '<i style="background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)"></i>'; else if (t.hex !== undefined) b = `<i style="background:${hex(t.hex)}"></i>`; else b = `<i class="emo">${(EMO[g] || {})[t.id] || '⭐'}</i>`;
+      if (g === 'muster') b = `<i class="bild" style="background-image:url(${musterBild(t)})"></i>`; else if (t.bunt || t.nr === 20 || t.nr === 21) b = '<i style="background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)"></i>'; else if (t.hex !== undefined) b = `<i style="background:${hex(t.hex)}"></i>`; else b = `<i class="emo">${t.emo || (EMO[g] || {})[t.id] || '⭐'}</i>`;
       return `<button class="wk-t${an ? ' an' : ''}${pr ? ' probe' : ''}" data-w="teil:${g}:${t.id}">${b}${esc(t.name)}${V ? (hat ? (t.preis ? '<u class="ok">✓</u>' : '') : `<u>🪙${t.preis}</u>`) : ''}</button>`;
     }
     feld() {
       const g = this.gruppe, V = this.modus === 'verdient', titel = (this.gruppen().find((q) => q[0] === g) || [])[2]; let k = '';
-      if (g === 'tuning') { const t = this.tuning(), s = ST(); return `<h2>Tuning</h2><div class="wk-tune">${Object.keys(T_ART).map((a) => `<div>${T_ART[a][0]} ${T_ART[a][1]}<small>${T_ART[a][2]}</small><div class="wk-st">${[1, 2, 3, 4, 5].map((n) => `<s class="${t[a] >= n ? 'an' : ''}" data-w="tune:${a}:${n}"></s>`).join('')}</div>${V && t[a] < 5 ? `<button data-w="tune:${a}:${t[a] + 1}" style="margin-top:.45em">Stufe ${t[a] + 1} kaufen 🪙 ${s.preis(t[a])}</button>` : ''}</div>`).join('')}</div>`; }
+      if (g === 'tuning') { const t = this.tuning(), s = ST(); return `<h2>${P.SERIOES ? 'Motor & PS' : 'Tuning'}</h2><div class="wk-tune">${P.ps ? `<div>🐎 <b style="font-size:1.5em">${P.ps(this.wagen().find((q) => q.id === this.id), t.motor)} PS</b><small>${t.motor ? 'Serie ' + P.ps(this.wagen().find((q) => q.id === this.id), 0) + ' PS' : 'Serie'}</small></div>` : ''}${Object.keys(T_ART).map((a) => `<div>${T_ART[a][0]} ${T_ART[a][1]}<small>${T_ART[a][2]}</small><div class="wk-st">${[1, 2, 3, 4, 5].map((n) => `<s class="${t[a] >= n ? 'an' : ''}" data-w="tune:${a}:${n}"></s>`).join('')}</div>${V && t[a] < 5 ? `<button data-w="tune:${a}:${t[a] + 1}" style="margin-top:.45em">Stufe ${t[a] + 1} kaufen 🪙 ${s.preis(t[a])}</button>` : ''}</div>`).join('')}</div>`; }
       if (g === 'mensch') { const G = G3(), s = G.stilHolen(this.name, this.id), reihe = (a, n) => `<h2>${n}</h2><div class="wk-raster" style="flex:0 1 auto">${G.FARBEN.map((f) => `<button class="wk-t${s[a] === f.hex ? ' an' : ''}" style="min-height:4em" data-w="mensch:${a}:${s[a] === f.hex ? '' : f.hex}"><i style="background:${hex(f.hex)}"></i></button>`).join('')}</div>`; return reihe('helm', 'Helm') + reihe('kombi', 'Anzug'); }
       k = P.TEILE[g].map((t) => this.kachel(g, t)).join('');
       const nr = g === 'schild' ? `<div class="wk-wer" style="justify-content:center"><button data-w="nr:-1">−</button><b>Nummer ${this.look.nr || 7}</b><button data-w="nr:1">+</button></div>` : '';
@@ -153,17 +164,18 @@ ${V && R.Garage ? `<div class="wk-gold">🪙 ${R.Garage.konto(this.name)}</div>`
   const leer = (l) => !l || !P.GRUPPEN.some(([g]) => l[g]);
   function anmalen(sp, f, name, auto) { const l = P.look(name, auto.id, P.modusFuer(sp)); if (leer(l) || !f.mesh) return; try { f.pimp = P.anbauen(f.mesh, auto, l, { renderer: sp.renderer, fahrer: name }); (sp._pimp || (sp._pimp = [])).push(f); } catch (e) { console.error('Werkstatt (Rennen):', e); } }
   if (R.SpassTuning) { const alt = R.SpassTuning.fuerTeilnehmer; R.SpassTuning.fuerTeilnehmer = function (sp, f, i, ist, opt, namen, auto) {
-    if (!ist) { if (!MONSTER) alt.apply(this, arguments); return; }
+    const ohne = () => { const t = P.SERIOES && f.mesh && f.mesh.getObjectByName('tuningTeile'); if (t) { t.parent.remove(t); t.geometry.dispose(); } };      // die angemalten Zusatzteile der alten Garage
+    if (!ist) { if (!MONSTER) { alt.apply(this, arguments); ohne(); } return; }
     try { const m = P.modusFuer(sp), S = R.SpassTuning, a = S.stufen(namen[i], auto.id), t = m === 'frei' ? P.look(namen[i], auto.id, 'frei').t : null;
-      if (MONSTER || t) { const s = {}; ['motor', 'reifen', 'bremsen'].forEach((k) => { s[k] = Math.max((MONSTER || S.an()) ? a[k] || 0 : 0, (t && t[k]) || 0); }); if (s.motor + s.reifen + s.bremsen > 0 && S.anwenden(f.vehicle, s)) { f.tuning = s; if (!MONSTER && f.mesh) S.teileAnbauen(f.mesh, auto, s); } } else alt.apply(this, arguments);
-      anmalen(sp, f, namen[i], auto); } catch (e) { console.error('Werkstatt (Tuning):', e); }
+      if (MONSTER || t) { const s = {}; ['motor', 'reifen', 'bremsen'].forEach((k) => { s[k] = Math.max((MONSTER || S.an()) ? a[k] || 0 : 0, (t && t[k]) || 0); }); if (s.motor + s.reifen + s.bremsen > 0 && S.anwenden(f.vehicle, s)) { f.tuning = s; if (!MONSTER && !P.SERIOES && f.mesh) S.teileAnbauen(f.mesh, auto, s); } } else alt.apply(this, arguments);
+      ohne(); anmalen(sp, f, namen[i], auto); } catch (e) { console.error('Werkstatt (Tuning):', e); }
   }; }
-  const abbauen = SP.szeneAbbauen; SP.szeneAbbauen = function () { (this._pimp || []).forEach((f) => { try { f.pimp.weg(); } catch (e) { /* schon weg */ } f.pimp = null; }); this._pimp = null; if (this._pSpur) { if (this._pSpur.o.parent) this._pSpur.o.parent.remove(this._pSpur.o); this._pSpur.o.geometry.dispose(); this._pSpur.o.material.dispose(); this._pSpur = null; } return abbauen.apply(this, arguments); };
+  const abbauen = SP.szeneAbbauen; SP.szeneAbbauen = function () { if (R.Audio && R.Audio._stimmen) R.Audio._stimmen.forEach((v) => { v.auspuff = null; }); (this._pimp || []).forEach((f) => { try { f.pimp.weg(); } catch (e) { /* schon weg */ } f.pimp = null; }); this._pimp = null; if (this._pSpur) { if (this._pSpur.o.parent) this._pSpur.o.parent.remove(this._pSpur.o); this._pSpur.o.geometry.dispose(); this._pSpur.o.material.dispose(); this._pSpur = null; } return abbauen.apply(this, arguments); };
   let letzt = 0; const _v = typeof THREE !== 'undefined' ? new THREE.Vector3() : null, zeichnen = SP.zeichnen;
   SP.zeichnen = function () {
     if (P.offen) return undefined; const l = this._pimp, j = performance.now(), dt = this.pausiert ? 0 : Math.min(0.05, Math.max(0, (j - letzt) / 1000)); letzt = j;
     if (l && l.length && this.szene) {
-      for (const f of l) { if (!f.pimp) continue; f.pimp.update(j / 1000); const v = f.vehicle, G = f.pimp;
+      for (const f of l) { if (!f.pimp) continue; f.pimp.update(j / 1000); if (f.pimp.auspuffKlang && R.Audio && R.Audio._stimmen) { const st = R.Audio._stimmen.get(this.fahrzeuge.indexOf(f)); if (st) st.auspuff = f.pimp.auspuffKlang; } const v = f.vehicle, G = f.pimp;
         if (G.spur && dt > 0 && this.zustand === 'rennen' && v && v.letzteSteuerung && v.letzteSteuerung.gas > 0 && v.vLaengs > 6) { if (!this._pSpur) { this._pSpur = new P.Spur(420); this._pSpur.o.layers.disable(0); this._pSpur.o.layers.enable(10); this._pSpur.o.layers.enable(11);      /* nur die Fahrkameras, nicht der Rückspiegel */ this.szene.add(this._pSpur.o); } f._sp = Math.min(3, (f._sp || 0) + dt * 60); f.mesh.updateMatrixWorld(true);
           while (f._sp >= 1) { f._sp -= 1; _v.set(G.auspuff[0] + (Math.random() - 0.5) * 0.7, G.auspuff[1] + (Math.random() - 0.5) * 0.2, G.auspuff[2]).applyMatrix4(f.mesh.matrixWorld); const q = v.weltGeschwindigkeit(); this._pSpur.los(G.spur, _v.x, _v.y, _v.z, q.x * 0.35 + (Math.random() - 0.5), 0.4 + Math.random() * 0.9, q.z * 0.35 + (Math.random() - 0.5), window.MONSTER ? 2.4 : 1.1); } } }
       if (this._pSpur) this._pSpur.schritt(dt, this.renderer.domElement.height);
