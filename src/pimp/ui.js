@@ -163,16 +163,16 @@ ${V && R.Garage ? `<div class="wk-gold">🪙 ${R.Garage.konto(this.name)}</div>`
 
   // ---------- Rennen ----------
   const leer = (l) => !l || !P.GRUPPEN.some(([g]) => l[g]);
-  function anmalen(sp, f, name, auto) { const l = P.look(name, auto.id, P.modusFuer(sp)); if (leer(l) || !f.mesh) return; try { f.pimp = P.anbauen(f.mesh, auto, l, { renderer: sp.renderer, fahrer: name }); (sp._pimp || (sp._pimp = [])).push(f); } catch (e) { console.error('Werkstatt (Rennen):', e); } }
+  function anmalen(sp, f, name, auto) { const l = MONSTER ? P.look(name, auto.id, P.modusFuer(sp)) : P.renn(name, auto.id).l; if (leer(l) || !f.mesh) return; try { f.pimp = P.anbauen(f.mesh, auto, l, { renderer: sp.renderer, fahrer: name }); (sp._pimp || (sp._pimp = [])).push(f); } catch (e) { console.error('Werkstatt (Rennen):', e); } }
   if (R.SpassTuning) { const alt = R.SpassTuning.fuerTeilnehmer; R.SpassTuning.fuerTeilnehmer = function (sp, f, i, ist, opt, namen, auto) {
     const ohne = () => { const t = P.SERIOES && f.mesh && f.mesh.getObjectByName('tuningTeile'); if (t) { t.parent.remove(t); t.geometry.dispose(); } };      // die angemalten Zusatzteile der alten Garage
     // Anbauteile wirken auch beim Fahren (pimp/wirkung.js): Menschen voll, Computer-Gegner mit einem Anteil des Mittels
-    const teile = () => { if (!P.W || opt.tuning === false) return; const m = P.modusFuer(sp), W = P.W, sum = (n, id) => W.summe(P.look(n, id, m), R.carCatalog.find((a) => a.id === id));
+    const teile = () => { if (!P.W || opt.tuning === false) return; const m = P.modusFuer(sp), W = P.W, sum = (n, id) => { const q = P.renn(n, id), l = Object.assign({}, q.l); if (m === 'verdient') Object.keys(l).forEach((g) => { if (g !== 't' && g !== 'nr' && !P.besitzt(q.name, g, l[g])) delete l[g]; }); return W.summe(l, R.carCatalog.find((a) => a.id === id)); };
       if (ist) { W.anwenden(f.vehicle, sum(namen[i], auto.id)); return; } const n = opt.spieler || 0; if (!n) return; if (!opt._teilePlan) { const s = { t: 0, z: 0, h: 0, b: 0, k: 0 }; for (let j = 0; j < n; j++) { const q = sum(namen[j], opt.autoIds && opt.autoIds[j]); Object.keys(s).forEach((k) => { s[k] += Math.max(0, q[k]) / n; }); } opt._teilePlan = s; }
       const an = ((R.config.spass.tuning || {}).kiAnteil || {})[opt.schwierigkeit]; W.anwenden(f.vehicle, opt._teilePlan, (an === undefined ? 0.6 : an) * 0.8); };
     try { teile(); } catch (e) { console.error('Werkstatt (Teile):', e); }
     if (!ist) { if (!MONSTER) { alt.apply(this, arguments); ohne(); } return; }
-    try { const m = P.modusFuer(sp), S = R.SpassTuning, a = S.stufen(namen[i], auto.id), t = m === 'frei' ? P.look(namen[i], auto.id, 'frei').t : null;
+    try { const m = P.modusFuer(sp), S = R.SpassTuning, a = S.stufen(namen[i], auto.id), t = m === 'frei' ? (MONSTER ? P.look(namen[i], auto.id, 'frei') : P.renn(namen[i], auto.id).l).t : null;
       if (MONSTER || t) { const s = {}; ['motor', 'reifen', 'bremsen'].forEach((k) => { s[k] = Math.max((MONSTER || S.an()) ? a[k] || 0 : 0, (t && t[k]) || 0); }); if (s.motor + s.reifen + s.bremsen > 0 && S.anwenden(f.vehicle, s)) { f.tuning = s; if (!MONSTER && !P.SERIOES && f.mesh) S.teileAnbauen(f.mesh, auto, s); } } else alt.apply(this, arguments);
       ohne(); anmalen(sp, f, namen[i], auto); } catch (e) { console.error('Werkstatt (Tuning):', e); }
   }; }

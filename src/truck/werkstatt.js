@@ -37,9 +37,7 @@
 
   L.werkstattStart = function () {
     const P = R.Spiel.prototype, KO = R.Kollisionen; if (P._werkstatt) return; P._werkstatt = true;
-    const inRep = (f) => { const k = f && f.vehicle && f.vehicle.lkw; return !!k && (k.rep >= 0 || k.geist > 0); };
-    // wer repariert wird, ist für die anderen LKW durchlässig (sonst gäbe es Auffahrunfälle mit dem Team)
-    const aa = KO.autoAuto; KO.autoAuto = function (l, o) { if (!l.some(inRep)) return aa.apply(this, arguments); const p = o && o.paarNur; return aa.call(this, l, Object.assign({}, o, { paarNur: (a, b) => !inRep(a) && !inRep(b) && (!p || p(a, b)) })); };
+    // 24.12.: Wer repariert wird, bleibt FEST (vorher fuhr man durch ihn hindurch). Er rollt an den rechten Rand, damit die anderen vorbeikommen; Schaden gibt es dabei und kurz danach nicht.
     const ich = (sp, i) => (L.ich ? L.ich(sp, i) : i < sp.kameras.length), TEXT = [[0.6, '🔧 LKW beschädigt! Werkstatt rufen?', 2000], [0.3, '🔧 Fast kaputt! Ruf die Werkstatt!', 2400]];
     /** Schaden an Wagen i (auch von ladung.js gerufen: Schlagloch, Steinschlag, Zug). */
     S.treffer = function (sp, i, n) { const f = sp.fahrzeuge[i], k = f && f.vehicle.lkw; if (!k || f.ausgeschieden) return; const t = sp.rennen && sp.rennen.teilnehmer && sp.rennen.teilnehmer[i]; if (t && t.imZiel) return; const a = k.heil; if (!S.schaden(k, n)) return; if (ich(sp, i)) TEXT.forEach((q) => { if (a > q[0] && k.heil <= q[0]) sp._meldung(i, q[1], q[2]); }); if (k.heil <= 0 && S.rufen(k) && ich(sp, i)) sp._meldung(i, '🚨 Die Werkstatt kommt!', 2000); };
@@ -50,9 +48,8 @@
       (this.stoesse || []).forEach((q) => { auf(q.a, q.staerke); auf(q.b, q.staerke); }); (this.pflanzenStoesse || []).concat(this.hindernisStoesse || []).forEach((q) => { if (q.typ !== 'busch' && q.typ !== 'pylone') auf(q.nr, q.staerke); });
       this.fahrzeuge.forEach((f, i) => { const v = f.vehicle, k = v.lkw; if (!k || k.heil === undefined || f.ausgeschieden) return; const t = this.rennen.teilnehmer && this.rennen.teilnehmer[i], ziel = t && t.imZiel; if (ziel && k.rep >= 0) S.absagen(k);
         k.pause = Math.max(0, (k.pause || 0) - dt);
-        // nach der Reparatur bleibt er durchlässig, bis kein anderer LKW mehr in ihm steckt (sonst Stoß → Schaden → nächste Reparatur → …)
-        if (k.rep >= 0) k.geist = 0.5; else if (k.geist > 0 && !this.fahrzeuge.some((g) => g !== f && !g.ausgeschieden && Math.hypot(g.vehicle.x - v.x, g.vehicle.z - v.z) < (v.daten.laenge + g.vehicle.daten.laenge) / 2 + 0.8)) k.geist -= dt;
-        if (!k.pause && !ziel && !(k.geist > 0)) { const b = (this._bandeSt && this._bandeSt[i]) || 0, n = Math.max(st[i] > W.stossAb ? Math.min(W.stossMax, (st[i] - W.stossAb + 1) * W.stoss) : 0, b > W.bandeAb ? Math.min(W.stossMax, (b - W.bandeAb + 1) * W.bande) : 0); if (n > 0) { k.pause = 0.6; S.treffer(this, i, n); } }
+        if (k.rep >= 0) { k.ruhe = 5; const n = f.nah; if (n && k.rep < 4.5 && Math.abs(v.vLaengs) < 16) { const p = this.strecke.spline.punktBei(n.s), ziel2 = Math.max(0, (this.strecke.breiteBei ? this.strecke.breiteBei(n.s) : this.strecke.breite) / 2 - 1.5), w = klemm(ziel2 - n.seitenabstand, -2.4 * dt, 2.4 * dt); if (n.seitenabstand < ziel2 && Math.abs(n.seitenabstand) < 12) { v.x += p.nx * w; v.z += p.nz * w; } } } else k.ruhe = Math.max(0, (k.ruhe || 0) - dt);
+        if (!k.pause && !ziel && !(k.ruhe > 0)) { const b = (this._bandeSt && this._bandeSt[i]) || 0, n = Math.max(st[i] > W.stossAb ? Math.min(W.stossMax, (st[i] - W.stossAb + 1) * W.stoss) : 0, b > W.bandeAb ? Math.min(W.stossMax, (b - W.bandeAb + 1) * W.bande) : 0); if (n > 0) { k.pause = 0.6; S.treffer(this, i, n); } }
         if (k.hitze > 0.92) S.treffer(this, i, W.glut * dt);
         // Computer-LKW rufen die Werkstatt selbst, auf gerader Strecke und nicht am Bahnübergang
         if ((!f.istSpieler || f.autopilot) && k.heil < W.ki && k.rep < 0 && !ziel && Math.abs(k.kipp) < 0.4) { const B = L.fracht && L.fracht.welt && L.fracht.welt() && L.fracht.welt().bahn; if (!B || !f.nah || Math.abs(this.strecke.spline.differenzS(B.s, f.nah.s)) > 70) S.rufen(k); }

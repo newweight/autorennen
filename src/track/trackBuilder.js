@@ -2265,6 +2265,19 @@
     }
 
     /**
+     * 24.12.2026: Zaunstücke in den Zwickeln einer Kreuzung als feste Pfostenreihe (alle ≤ 0,7 m ein Kreis). Vorher waren sie nur Bild: Die Bande gilt für den EIGENEN Abschnitt,
+     * durch den Zaun des querenden Abschnitts konnte man hindurchfahren. Benutzt von collisions.bande (Browser und Server gleich).
+     */
+    zwickelZaun() {
+      if (this._zwickel) return this._zwickel; const l = this._zwickel = [];
+      if (!this.kreuzungen || !this.kreuzungen.length) return l;
+      [-1, 1].forEach((seite) => { const zp = this.zaunPunkte(seite), N = zp.length;
+        for (let i = 0; i < N; i++) { const a = zp[i], b = zp[(i + 1) % N]; if (!a.ok || !b.ok || !(this.kreuzungen.some((k) => Math.abs(this.spline.differenzS(a.s, k.sA)) < 70 || Math.abs(this.spline.differenzS(a.s, k.sB)) < 70))) continue;
+          const w = Math.hypot(b.x - a.x, b.z - a.z); if (w > 8) continue; const n = Math.max(1, Math.ceil(w / 0.7)); for (let j = 0; j < n; j++) l.push({ x: a.x + (b.x - a.x) * j / n, z: a.z + (b.z - a.z) * j / n, r: 0.22 }); } });
+      return l;
+    }
+
+    /**
      * Zaunpunkte einer Seite (seite = +1 rechts, -1 links) bei seitenabstandMax.
      * Ein Punkt ist "gültig", wenn er wirklich zu seinem eigenen Streckenstück gehört:
      * Liegt ein anderes Streckenstück näher (Innenseite enger Kurven, nahe Geraden),

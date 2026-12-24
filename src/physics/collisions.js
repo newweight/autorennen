@@ -116,6 +116,7 @@
     // Säulen (Startbogen, Looping-Beine)
     const sa = strecke.saeulen;
     if (sa && sa.length) staerke = Math.max(staerke, saeulen(vehicle, sa));
+    if (strecke.zwickelZaun && strecke.kreuzungen && strecke.kreuzungen.length && !vehicle.imFlug) { const zz = strecke.zwickelZaun(); if (zz.length) staerke = Math.max(staerke, saeulen(vehicle, zz)); }      // 24.12.: Zaun an der Kreuzung ist fest
     return staerke;
   }
 

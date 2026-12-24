@@ -134,9 +134,9 @@
 
   // ------------------------------------------------------------------ Tiere und Ereignisse
   const RUF = { kuh: ['kuh', 0.6, 1], reh: ['reh', 0.42, 1], baer: ['baer', 0.75, 1], steinbock: ['schaf', 0.4, 0.85], dino: ['dino', 0.5, 1.35], kamel: ['kuh', 0.5, 0.78], einhorn: ['zauberpferd', 0.35, 1], schaf: ['schaf', 0.45, 1] };
-  K.tier = function (art, o) { const q = RUF[art]; if (!q) return false; o = o || {}; const n = q[0] === 'zauberpferd' ? 'katze' : q[0]; return K.spiel(n, { laut: q[1] * (o.laut === undefined ? 1 : o.laut), rate: (q[0] === 'zauberpferd' ? 0.62 : q[2]) * (0.92 + za() * 0.16), pan: o.pan, lp: o.lp, hall: 0.12 }); };
+  K.tier = function (art, o) { const q = RUF[art]; if (!q) return false; o = o || {}; const n = q[0] === 'zauberpferd' ? 'katze' : q[0]; return K.spiel(n, { laut: 0.5 * q[1] * (o.laut === undefined ? 1 : o.laut), rate: (q[0] === 'zauberpferd' ? 0.62 : q[2]) * (0.92 + za() * 0.16), pan: o.pan, lp: o.lp, hall: 0.12 }); };
   const ruf = (m, n, g, ra) => alt(m, function (l, a) { const q = typeof n === 'function' ? n(a) : n; if (this !== A || !K.spiel(q, { laut: g * kl(l === undefined ? 1 : +l, 0, 1), rate: (ra || 1) * (0.93 + za() * 0.14), hall: 0.3 })) A0[m].call(this, l, a); });
-  ruf('dinoBruellen', (a) => (a === 'langhals' ? 'langhals' : 'dino'), 0.85); ruf('flugsaurierSchrei', 'flug', 0.5); ruf('baerBrummen', 'baer', 0.75); ruf('rehRuf', 'reh', 0.42);
+  ruf('dinoBruellen', (a) => (a === 'langhals' ? 'langhals' : 'dino'), 0.42); ruf('flugsaurierSchrei', 'flug', 0.25); ruf('baerBrummen', 'baer', 0.37); ruf('rehRuf', 'reh', 0.21);      // 24.12.: alle Tierstimmen halb so laut
   ruf('einschlag', 'explosion0', 0.85); alt('grollen', function (d) { if (this !== A || !K.spiel('donner', { laut: 0.9, rate: 0.7, hall: 0.2 })) A0.grollen.call(this, d); });
 
   // ------------------------------------------------------------------ Signale und Musik

@@ -128,6 +128,24 @@
   }
 
   /**
+   * 24.12.2026: Die Einfahrt liegt links (dort ist das Band). Rechts steht ein Trichter aus rot-weißen Schranken – er schiebt jeden, auch Menschen, sanft in die Einfahrt.
+   * Vorher konnte man rechts neben dem Band einfahren und stieg erst einmal in der Luft neben dem Looping hoch. d = Abstand zur Einfahrt; liefert [qMin, qMax] für die Fahrzeugmitte.
+   */
+  const TRICHTER = 44;
+  function trichter(L, strecke, d) {
+    const bq = bandQ(L, 0), halb = strecke.breite / 2, c = Math.max(0.5, L.bandHalb - 1.15), m = glatt(4, TRICHTER, d);
+    return [Math.min(bq - c, bq - c + (-halb - (bq - c)) * m), bq + c + (halb - (bq + c)) * m];
+  }
+  function schranke(L, vehicle, strecke, s, d, q) {
+    if (d > TRICHTER || Math.abs(q) > strecke.breite / 2 + 0.5) return q;
+    const t = trichter(L, strecke, d), z = Math.max(t[0], Math.min(t[1], q)); if (z === q) return q;
+    const p = strecke.spline.punktBei(s), st = Math.max(-0.6, Math.min(0.6, z - q)); vehicle.x += p.nx * st; vehicle.z += p.nz * st;
+    // Wer gegen die Schranke lenkt, schrammt an ihr entlang: Die Nase dreht höchstens 0,2 rad hinein (sonst stand das Auto an der Einfahrt quer und verpasste sie).
+    let w = vehicle.heading - R.headingAus(p.tx, p.tz); w = Math.atan2(Math.sin(w), Math.cos(w)); const r = vehicle.richtung(), hinein = (r.x * p.nx + r.z * p.nz) * (q - z) > 0; if (hinein && Math.abs(w) > 0.2 && Math.abs(w) < 1.5) { vehicle.heading -= w - Math.sign(w) * 0.2; }
+    return q + st;
+  }
+
+  /**
    * Einfahrt prüfen – nach dem normalen Fahrzeugschritt. sAlt/sNeu = Bogenlänge vor/nach dem Schritt,
    * seitenabstand = aktueller Seitenabstand. Liefert 'start' (Looping übernimmt), 'zuLangsam'
    * (fährt unten durch) oder null.
@@ -140,6 +158,7 @@
       const L = strecke.loopings[i];
       const a = sp.differenzS(sAlt, L.s), b = sp.differenzS(sNeu, L.s);
       if (b < 0 && -b <= Math.max(wert(C().fangVor, 60), vehicle.vLaengs * wert(C().fangZeit, 1.3))) fuehren(L, lp, vehicle, strecke, sNeu, -b, seitenabstand);   // v31: Einstiegsfang schon auf der Geraden
+      if (b < 0 && -b <= TRICHTER && !vehicle.loopingFuehren && vehicle.vLaengs > 0) seitenabstand = schranke(L, vehicle, strecke, sNeu, -b, seitenabstand);
       // v31: von loopingAbstand knapp vor die Einfahrt zurückgesetzt und danach (Stoß) über die Linie geschoben, ohne dass einfahrt() sie
       // überquert sah → noch ≤ 2 m dahinter nachholen (nachholen = Restschritte, nur server-/hostseitig gesetzt)
       const nachholen = lp.nachholen > 0 && a >= 0 && a < 2 && b - a < 10;
@@ -425,6 +444,14 @@
       });
       // Schild "LOOPING" bleibt weg – das Band ist von weitem gut zu sehen.
     });
+    // 24.12.: Trichter-Schranken rechts (und kurz links) mit Pfeilen zur Einfahrt
+    strecke.loopings.forEach((L) => { const sp = strecke.spline;
+      [1, 0].forEach((k) => { for (let d = 2; d < TRICHTER - 2; d += 2) { const q = (x) => { const t = trichter(L, strecke, x); return (k ? t[1] + 1.25 : t[0] - 1.25); }, P = (x) => { const p = sp.punktBei(L.s - x), w = q(x); return [p.x + p.nx * w, p.z + p.nz * w]; }; if (Math.abs(q(d + 1)) > strecke.breite / 2 + 1.1) continue;
+        const a = P(d), b = P(d + 2), len = Math.hypot(b[0] - a[0], b[1] - a[1]), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, y = strecke.hoeheAn(x, z), w = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
+        [0.35, 0.8].forEach((h, j) => { const g = new THREE.BoxGeometry(len, 0.3, 0.14); g.rotateY(w); g.translate(x, y + h, z); teile.push({ geo: g, farbe: (d / 2 + j) % 2 < 1 ? 0xe0202a : 0xffffff }); });
+        const pf = new THREE.BoxGeometry(0.14, 1.0, 0.14); pf.translate(a[0], y + 0.5, a[1]); teile.push({ geo: pf, farbe: 0x3a3f4a }); } });
+      [12, 24, 36].forEach((d) => { const t = trichter(L, strecke, d), p = sp.punktBei(L.s - d), w = t[1] + 1.45, cx = p.x + p.nx * w, cz = p.z + p.nz * w, y = strecke.hoeheAn(cx, cz) + 1.75, ry = Math.atan2(-p.nz, p.nx), teil = (g, f, qx, qy, vor, rz) => { if (rz) g.rotateZ(rz); g.translate(qx, qy, vor); g.rotateY(ry); g.translate(cx, y, cz); teile.push({ geo: g, farbe: f }); };
+        const vz = Math.sign((-p.tx) * Math.sin(ry) + (-p.tz) * Math.cos(ry)) || 1; teil(new THREE.BoxGeometry(1.9, 1.1, 0.1), 0xffd21f, 0, 0, 0); teil(new THREE.BoxGeometry(1.0, 0.2, 0.05), 0x15171c, 0.12, 0, vz * 0.07); teil(new THREE.BoxGeometry(0.62, 0.2, 0.05), 0x15171c, -0.42, 0.17, vz * 0.07, 0.8); teil(new THREE.BoxGeometry(0.62, 0.2, 0.05), 0x15171c, -0.42, -0.17, vz * 0.07, -0.8); teil(new THREE.BoxGeometry(0.12, 1.3, 0.12), 0x3a3f4a, 0, -1.1, 0); }); });
     const band = new THREE.Mesh(vierecksGeo(vierecke), new THREE.MeshLambertMaterial({
       vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     band.name = 'LoopingBand';

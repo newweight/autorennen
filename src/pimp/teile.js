@@ -54,7 +54,15 @@
   function sauber(l) { const n = {}; if (l && typeof l === 'object') { GRUPPEN.forEach(([g]) => { if (teil(g, l[g])) n[g] = l[g]; }); if (Number.isInteger(l.nr) && l.nr > 0 && l.nr < 100) n.nr = l.nr; if (l.t && typeof l.t === 'object') { n.t = {}; ['motor', 'reifen', 'bremsen'].forEach((k) => { n.t[k] = Math.max(0, Math.min(5, Math.floor(l.t[k]) || 0)); }); } } return n; }
   const besitzt = (o, g, id) => { const t = teil(g, id); return !t || !t.preis || !!(o && o.b && o.b[g + ':' + id]); };
   P.look = (name, id, modus) => { const f = laden()[name], l = sauber(f && f.l && f.l[id] && f.l[id][modus]); if (modus === 'verdient') GRUPPEN.forEach(([g]) => { if (l[g] && !besitzt(f, g, l[g])) delete l[g]; }); return l; };
-  P.setzen = (name, id, modus, l) => { if (!name || !id) return; const o = laden(), f = eintrag(o, name); if (!f.l[id]) f.l[id] = {}; f.l[id][modus] = sauber(l); speichern(o); };
+  P.setzen = (name, id, modus, l) => { if (!name || !id) return; const o = laden(), f = eintrag(o, name); if (!f.l[id]) f.l[id] = {}; f.l[id][modus] = sauber(l); f.l[id].zuletzt = modus; f.l[id].wann = Date.now(); speichern(o); };
+  /**
+   * 24.12.2026: Womit wird gefahren? Immer mit dem Auto, das man in der Werkstatt zuletzt gebaut hat – egal unter welchem Reiter (Alles frei / Verdienen) und unter welchem Namen.
+   * Vorher las jedes Rennen nur seinen eigenen Reiter: unter „Verdienen“ gebaut, normales Rennen gefahren → das Auto kam ungetunt. Liefert { l, modus, name }.
+   */
+  P.renn = function (name, id) {
+    const o = laden(), hat = (q) => !!q && (GRUPPEN.some(([g]) => q[g]) || (q.t && (q.t.motor || q.t.reifen || q.t.bremsen))), von = (n) => { const e = o[n] && o[n].l && o[n].l[id]; if (!e) return null; const m = e.zuletzt || (hat(e.frei) ? 'frei' : 'verdient'), w = hat(e[m]) || e.zuletzt ? m : m === 'frei' ? 'verdient' : 'frei'; return e[w] ? { l: P.look(n, id, w), modus: w, name: n, wann: e.wann || 0, da: hat(e[w]), selbst: !!e.zuletzt } : null; };
+    const ich = von(name); if (ich && (ich.da || ich.selbst)) return ich; let best = null; Object.keys(o).forEach((n) => { if (n === name) return; const q = von(n); if (q && q.da && (!best || q.wann > best.wann)) best = q; }); return best || ich || { l: {}, modus: 'frei', name };
+  };
   P.besitzt = (name, g, id) => besitzt(laden()[name], g, id);
   P.kaufen = (name, g, id) => {
     const t = teil(g, id); if (!t || !name) return { ok: false, grund: 'teil' }; const o = laden(), f = eintrag(o, name); if (besitzt(f, g, id)) return { ok: true, kosten: 0 };

@@ -7,7 +7,7 @@
 // ============================================================
 (function () {
   const R = window.Rennspiel; if (!R || !R.Spiel || typeof THREE === 'undefined' || typeof document === 'undefined') return;
-  const Z = (R.Zeitlupe = {}), P = R.Spiel.prototype, MAXS = 300, GRUPPEN = ['kippe', 'lage', 'purzel', 'anhaenger', 'aufbau'], W = 10 + GRUPPEN.length * 4, KEY = 'spiel.wiederholung.v1';
+  const Z = (R.Zeitlupe = {}), P = R.Spiel.prototype, MAXS = 300, GRUPPEN = ['kippe', 'lage', 'purzel', 'anhaenger', 'aufbau'], W = 12 + GRUPPEN.length * 4, KEY = 'spiel.wiederholung.v1';
   let A = null, V = null; const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _p2 = new THREE.Vector3(), _z = new THREE.Vector3();
   const huelle = (name, fn) => { const alt = P[name]; P[name] = function (...a) { return fn.call(this, () => alt.apply(this, a), ...a); }; }, glatt = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   Z.auto = true; try { Z.auto = localStorage.getItem(KEY) !== '0'; } catch (e) { /* egal */ }
@@ -27,6 +27,7 @@
     for (let i = 0; i < A.n; i++) {
       const f = sp.fahrzeuge[i]; if (!f || !f.mesh) continue; const m = f.mesh, p = m.position, q = m.quaternion, U = m.userData; let o = (b * A.n + i) * W; d[o++] = p.x; d[o++] = p.y; d[o++] = p.z; d[o++] = q.x; d[o++] = q.y; d[o++] = q.z; d[o++] = q.w; d[o++] = f.radwinkel || 0; d[o++] = f.vehicle.lenkung || 0; d[o++] = m.visible ? 1 : 0;
       for (let g = 0; g < GRUPPEN.length; g++, o += 4) { const k = U[GRUPPEN[g]]; if (k && k.quaternion) { d[o] = k.quaternion.x; d[o + 1] = k.quaternion.y; d[o + 2] = k.quaternion.z; d[o + 3] = k.quaternion.w; } }
+      const fr = f.vehicle.lkw && f.vehicle.lkw.fr; d[o++] = fr ? fr.n / 10 : -1; d[o++] = f.looping && f.looping.aktiv ? 1 : 0;      // Ladung (0..1) und „im Looping“
       const ich = i < sp.kameras.length, tn = sp.rennen && sp.rennen.teilnehmer && sp.rennen.teilnehmer[i]; if (tn && tn.imZiel && ich && !(A.ziel || (A.ziel = {}))[i]) { A.ziel[i] = 1; moment(i, 6, '🏁 Im Ziel!', 'ziel'); }
       if (f.ausgeschieden || !sp.strecke) continue; const bo = R.Monster && R.Monster.show ? R.Monster.hoeheHuegel(f.vehicle.x, f.vehicle.z) : sp.strecke.hoeheAn(f.vehicle.x, f.vehicle.z, f.index), h = p.y - bo;
       if (h > 1.1) { A.luft[i] += dt; A.hoch[i] = Math.max(A.hoch[i], h); } else { if (A.luft[i] > 0.45 && A.hoch[i] < 40) moment(i, (A.luft[i] * 5 + A.hoch[i] * 1.5) * (ich ? 1.6 : 1), '✈️ Super Sprung!', 'sprung'); A.luft[i] = A.hoch[i] = 0; }
@@ -50,6 +51,7 @@
   function pose(sp, t) {
     const CB = R.carBuilder; for (let i = 0; i < A.n; i++) { const f = sp.fahrzeuge[i]; if (!f || !f.mesh) continue; const m = f.mesh, d = A.d; weich(i, t, m.position, 0.018); suche(t); const o = ((nach.a % A.max) * A.n + i) * W, q = ((nach.b % A.max) * A.n + i) * W, u = nach.u; m.quaternion.set(d[o + 3], d[o + 4], d[o + 5], d[o + 6]).slerp(_q2.set(d[q + 3], d[q + 4], d[q + 5], d[q + 6]), u); m.visible = d[o + 9] > 0.5;
       GRUPPEN.forEach((g, j) => { const k = m.userData[g], a = o + 10 + j * 4, b = q + 10 + j * 4; if (k && k.quaternion && (d[a] || d[a + 1] || d[a + 2] || d[a + 3])) k.quaternion.copy(_q.set(d[a], d[a + 1], d[a + 2], d[a + 3])).slerp(_q2.set(d[b], d[b + 1], d[b + 2], d[b + 3]), u); });
+      const fr = d[q + W - 2]; if (fr >= 0 && m.userData.frachtZeigen) m.userData.frachtZeigen(fr);
       try { CB.dreheRaeder(m, d[o + 7] + (d[q + 7] - d[o + 7]) * u); CB.lenkeRaeder(m, -(d[o + 8] + (d[q + 8] - d[o + 8]) * u) * 0.5); } catch (e) { /* Sonderbau ohne Räder */ } }
   }
 
@@ -64,11 +66,14 @@
     try { if (R.Audio) R.Audio.motorStumm(true); if (R.Klang) R.Klang.schweigen(); } catch (e) { /* nur Ton */ } return true;
   };
   const text = (sp) => { const m = V.l[V.i], t = sp.rennen && sp.rennen.teilnehmer && sp.rennen.teilnehmer[m.nr]; V.el.querySelector('b').textContent = '🎬 Zeitlupe ' + (V.i + 1) + ' von ' + V.l.length; V.el.querySelector('span').textContent = (R.Monster && R.Monster.show && R.Monster.fahrerName ? R.Monster.fahrerName(sp, m.nr) + ': ' : t ? t.name + ': ' : '') + m.text; };
-  function beenden(sp) { if (!V) return; V.war.forEach(([m, s, p, q, g]) => { m.visible = s; m.position.copy(p); m.quaternion.copy(q); g.forEach((k, j) => { if (k) m.userData[GRUPPEN[j]].quaternion.copy(k); }); }); V.el.remove(); document.body.classList.remove('zl-an'); V = null; if (sp) { sp._zlZiel = null; sp._tonStumm = undefined; if (sp.uhr) { sp.uhr.letzte = performance.now(); sp.uhr.rest = 0; } } }
+  function beenden(sp) { if (!V) return; if (sp) sp.fahrzeuge.forEach((f) => { const r = f.vehicle.lkw && f.vehicle.lkw.fr, U = f.mesh && f.mesh.userData; if (r && U && U.frachtZeigen) U.frachtZeigen(r.n / 10); }); V.war.forEach(([m, s, p, q, g]) => { m.visible = s; m.position.copy(p); m.quaternion.copy(q); g.forEach((k, j) => { if (k) m.userData[GRUPPEN[j]].quaternion.copy(k); }); }); V.el.remove(); document.body.classList.remove('zl-an'); V = null; if (sp) { sp._zlZiel = null; sp._tonStumm = undefined; if (sp.uhr) { sp.uhr.letzte = performance.now(); sp.uhr.rest = 0; } } }
   Z.beenden = beenden; Z.stand = () => ({ A, V });
   /** Kamera nur aus der Zeit berechnet (kein Nachziehen): kreist langsam um die geglättete Bahn des Fahrzeugs. */
   function kamera(sp, m) {
     weich(m.nr, V.t, _z, 0.12); if (m.rohr === undefined) { m.rohr = false; const S = sp.strecke, za = S && S.spass && S.spass.zauber; if (za && za.magnet.length) { const s = S.spline.naechster(_z.x, _z.z).s; m.rohr = za.magnet.some((q) => { const d = S.spline.differenzS(s, q.s0); return d > -14 && d < q.laenge + 14; }); } }      // 24.12.: in der Magnet-Röhre in der Röhre mitfahren (hinter dem Auto in der Mitte), sonst stehen die Ringe im Bild
+    // Im Looping fährt die Kamera hinter dem Auto auf dem Band mit (vorher stand sie außen und man sah nur das Gerüst)
+    suche(V.t); const io = ((nach.b % A.max) * A.n + m.nr) * W + W - 1, im = A.d[io] > 0.5 || A.d[((nach.a % A.max) * A.n + m.nr) * W + W - 1] > 0.5; m.lp = im ? 1 : Math.max(0, (m.lp || 0) - 0.05);
+    if (im) { const f = sp.fahrzeuge[m.nr].mesh, qv = f.quaternion; _p.set(0, 2.3, 7.2).applyQuaternion(qv).add(_z); V.k.position.copy(_p); V.k.up.set(0, 1, 0).applyQuaternion(qv); _p2.set(0, 0.9, -4).applyQuaternion(qv).add(_z); V.k.lookAt(_p2); V.k.updateMatrixWorld(true); return; } V.k.up.set(0, 1, 0);
     if (m.rohr) {
       const st = sp.strecke, S = st.spline, s = S.naechster(_z.x, _z.z).s, a = S.punktBei(S.wrapS(s - 14)), y = st.hoeheAn(a.x, a.z) + st.breite * 0.45, c = S.punktBei(s), cy = st.hoeheAn(c.x, c.z) + st.breite * 0.45;
       V.k.position.set(a.x, y, a.z); V.k.lookAt(_z.x + (c.x - _z.x) * 0.25, _z.y + (cy - _z.y) * 0.25, _z.z + (c.z - _z.z) * 0.25); V.k.updateMatrixWorld(true); return;

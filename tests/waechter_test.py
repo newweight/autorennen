@@ -1,0 +1,67 @@
+# 24.12.2026 WÄCHTER – Regeln, die immer gelten müssen (Plan: PRUEFPLAN.md). Jeder von den Kindern gemeldete Fehler wird hier zur Regel.
+#   zaun       kein Fahrzeug kommt durch einen Zaun, den man sieht (jede Strecke, drei Winkel, vorwärts und rückwärts)       fest     kein Fahrzeug fährt durch ein anderes – auch nicht durch eines in Reparatur
+#   looping    nur links hinein: wer rechts anfährt, wird vom Trichter hinübergeschoben und ist nie neben dem Band in der Luft
+#   werkstatt  das in der Werkstatt gebaute Auto ist das Auto im Rennen (jeder Reiter, jeder Fahrer, jeder Modus)                 film     Zeitlupe zeigt die Ladung von damals und fährt im Looping mit
+# Aufruf: python3 tests/waechter_test.py [regel,regel|alle] [Bilderordner]
+import os, sys
+from playwright.sync_api import sync_playwright
+W = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); R = None if len(sys.argv) < 2 or sys.argv[1] == 'alle' else sys.argv[1].split(','); B = sys.argv[2] if len(sys.argv) > 2 else '/tmp'; schlecht = 0
+HILFE = open(W + '/tests/stunttasten_test.py').read().split('HILFE = """')[1].split('"""')[0]
+def ok(b, t, i=''):
+    global schlecht
+    if not b: schlecht += 1
+    print(('ok   ' if b else 'FEHL ') + t, i, flush=True)
+def seite(b, n, w=1000, h=600):
+    q = b.new_page(viewport={'width': w, 'height': h}); q.set_default_timeout(500000); q.F = []; q.on('pageerror', lambda e: q.F.append(str(e)[:200])); q.on('console', lambda m: q.F.append(m.text[:200]) if m.type == 'error' else 0)
+    q.goto('file://' + W + '/' + n + '.html'); q.wait_for_function("()=>window.Rennspiel&&Rennspiel.spiel"); q.wait_for_timeout(1200); q.evaluate("()=>{Rennspiel.Grafik.waehlen('normal');if(Rennspiel.Heute)Rennspiel.Heute.pause=true}"); q.evaluate(HILFE); return q
+TASTE = "const d=(t,c)=>window.dispatchEvent(new KeyboardEvent(t,{code:c,key:c,bubbles:true}));"
+ZAUN = "(ort)=>{const R=Rennspiel,S=R.spiel;if(window.MONSTER)R.Monster.wahl=ort;S.rennenStarten(Object.assign({},S.einstellungen,{modus:'solo',gegner:0,streckeId:ort,runden:99,wetter:'klar',spass:true,zauber:true,schaden:false}));T.bild(260);const st=S.strecke,sp=st.spline,f=S.fahrzeuge[0],v=f.vehicle,aus=[];" + TASTE + """
+ const Z=[];S.szene.traverse(o=>{if(o.name==='Zaunlatten'&&o.geometry){const a=o.geometry.attributes.position,m=o.matrixWorld,w=new THREE.Vector3();for(let i=0;i<a.count;i+=6){w.fromBufferAttribute(a,i).applyMatrix4(m);const x=w.x,z=w.z;w.fromBufferAttribute(a,i+1).applyMatrix4(m);Z.push([x,z,w.x,w.z])}}});
+ const G=new Map();Z.forEach(s=>{const k=Math.floor((s[0]+s[2])/24)+','+Math.floor((s[1]+s[3])/24);(G.get(k)||G.set(k,[]).get(k)).push(s)});const D=(p,q,r,t,u,w)=>(r-p)*(w-q)-(t-q)*(u-p);
+ const kreuzt=(ax,az,bx,bz)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const l=G.get((Math.floor(bx/12)+i)+','+(Math.floor(bz/12)+j));if(l)for(const s of l)if(D(ax,az,bx,bz,s[0],s[1])*D(ax,az,bx,bz,s[2],s[3])<0&&D(s[0],s[1],s[2],s[3],ax,az)*D(s[0],s[1],s[2],s[3],bx,bz)<0)return true}return false};let n=0;
+ const kr=(st.kreuzungen||[]).length>0;for(let s=20;s<st.laenge-10;s+=kr?16:80)for(const sg of [-1,1])for(const [w,t,rw] of [[0.45,40,0],[1.35,24,0],[1.35,-7,1]]){const p=sp.punktBei(s);d('keyup','ArrowUp');d('keyup','ArrowDown');S.zuruecksetzen(0);T.bild(1);v.x=p.x;v.z=p.z;v.heading=R.headingAus(p.tx*Math.cos(w)+p.nx*sg*Math.sin(w),p.tz*Math.cos(w)+p.nz*sg*Math.sin(w));v.vLaengs=t;v.vQuer=0;if(S.rennen.verfolgungSetzen)S.rennen.verfolgungSetzen(0,p.x,p.z,s);d('keydown',rw?'ArrowDown':'ArrowUp');n++;T.bild(1);let ax=v.x,az=v.z;
+  for(let i=0;i<200;i++){if(i===110&&!rw)d('keydown',sg>0?'ArrowRight':'ArrowLeft');T.bild(1);if(Math.hypot(v.x-ax,v.z-az)<5&&kreuzt(ax,az,v.x,v.z)){const q=sp.naechster(v.x,v.z);aus.push([Math.round(s),w,sg,'bei '+Math.round(q.s)+' q '+q.seitenabstand.toFixed(1)]);break}ax=v.x;az=v.z}d('keyup','ArrowRight');d('keyup','ArrowLeft')}
+ d('keyup','ArrowUp');d('keyup','ArrowDown');return {latten:Z.length,n,zahl:aus.length,aus:aus.slice(0,6)}}"""
+FEST = "(art)=>{const R=Rennspiel,S=R.spiel;S.rennenStarten(Object.assign({},S.einstellungen,{modus:'zwei',gegner:3,streckeId:'wald',runden:9,wetter:'klar',spass:false,zauber:false}));T.bild(330);" + TASTE + """
+ const sp=S.strecke.spline,A=S.fahrzeuge[0],Z=S.fahrzeuge[1],v=A.vehicle,V=Z.vehicle,p=sp.punktBei(300);V.x=p.x;V.z=p.z;V.heading=R.headingAus(p.tx,p.tz);V.vLaengs=6;if(art==='reparatur'){V.lkw.heil=0.05;R.LKW.Werkstatt.rufen(V.lkw)}
+ const ueber=()=>{let t=-9;const box=(u)=>{const r=u.richtung(),q=u.rechts(),L=u.daten.laenge/2,B=u.daten.breite/2;return [[r,L],[q,B],u]};const a=box(v),b=box(V);let min=1e9;[[a[0][0],0],[a[1][0],0],[b[0][0],0],[b[1][0],0]].forEach(([n])=>{const pr=(k)=>Math.abs(k[0][0].x*n.x+k[0][0].z*n.z)*k[0][1]+Math.abs(k[1][0].x*n.x+k[1][0].z*n.z)*k[1][1];const ab=Math.abs((v.x-V.x)*n.x+(v.z-V.z)*n.z);min=Math.min(min,pr(a)+pr(b)-ab)});return min};
+ let max=-9;const tief=[];for(let r=0;r<3;r++){const s=sp.punktBei(sp.naechster(V.x,V.z).s-26),n=sp.naechster(V.x,V.z);v.x=s.x+s.nx*n.seitenabstand;v.z=s.z+s.nz*n.seitenabstand;v.heading=R.headingAus(V.x-v.x,V.z-v.z);v.vLaengs=22;d('keydown','ArrowUp');d('keydown','KeyW');for(let i=0;i<260;i++){T.bild(1);max=Math.max(max,ueber())}}
+ d('keyup','ArrowUp');d('keyup','KeyW');return {drin:+max.toFixed(2),q:+sp.naechster(V.x,V.z).seitenabstand.toFixed(1),rep:V.lkw&&V.lkw.rep}}"""
+LOOP = "([q0,taste])=>{const R=Rennspiel,S=R.spiel;S.rennenStarten(Object.assign({},S.einstellungen,{modus:'solo',gegner:0,streckeId:'fantasie',runden:9,wetter:'klar',spass:false,zauber:false,schaden:false,loopings:'klassisch'}));T.bild(260);" + TASTE + """
+ const st=S.strecke,sp=st.spline,f=S.fahrzeuge[0],v=f.vehicle,L=st.loopings[0],p=sp.punktBei(L.s-75);S.zuruecksetzen(0);T.bild(1);v.x=p.x+p.nx*q0;v.z=p.z+p.nz*q0;v.heading=R.headingAus(p.tx,p.tz);v.vLaengs=36;if(S.rennen.verfolgungSetzen)S.rennen.verfolgungSetzen(0,v.x,v.z,L.s-75);d('keydown','ArrowUp');let an=false;
+ let drin=false,neben=0,bild=null,raus=false;for(let i=0;i<60*9;i++){T.bild(1,i===95);if(taste&&!an&&sp.naechster(v.x,v.z).s>L.s-46){an=true;d('keydown',taste)}if(f.looping.aktiv){drin=true;const w=f.looping.winkel,q=f.mesh.position,b=R.Looping.bahn?R.Looping.bahn(st,L,w,0):null;if(w>0.15&&w<6.1){const m=R.Looping.bandQ?R.Looping.bandQ(L,w):-L.seitenVersatz/2+L.seitenVersatz*w/6.2832;const pt=sp.punktBei(L.s+L.radius*Math.sin(w)+L.versatz*w/6.2832);const qq=(q.x-pt.x)*pt.nx+(q.z-pt.z)*pt.nz;neben=Math.max(neben,Math.abs(qq-m)-L.bandHalb)}}else if(drin){raus=true;break}}
+ d('keyup','ArrowUp');if(taste)d('keyup',taste);T.bild(20);const n=sp.naechster(v.x,v.z);return {drin,raus,neben:+neben.toFixed(2),q:+n.seitenabstand.toFixed(1)}}"""
+LOOK = """()=>{const R=Rennspiel,S=R.spiel,P=R.Pimp,aus=[];const id=R.carCatalog.waehlbare()[2].id,g=window.MOTORRAD||window.LKW?'auspuff':'heck',t=P.TEILE[g][0].id;
+ const fall=(name,bau,start,wer,soll)=>{localStorage.removeItem(((R.config.garage||{}).speicherSchluessel||'rennspiel.garage.v1')+'.pimp');P._speichern({});bau();S.rennenStarten(Object.assign({},S.einstellungen,{modus:'solo',gegner:3,streckeId:'wald',runden:2,wetter:'klar',autoIds:[id,id],fahrer:[wer||'Jonas','Emmy'],spielart:'rennen'},start));T.bild(10);let k=0;S.fahrzeuge[0].mesh.traverse(o=>{if(o.name==='pimpTeil')k++});aus.push([name,k>0===(soll!==false),k]);S.pokal=null};
+ fall('Alles frei → Rennen',()=>P.setzen('Jonas',id,'frei',{lack:'rot',[g]:t}),{});fall('Verdienen (gekauft) → Rennen',()=>{const q={Jonas:{b:{[g+':'+t]:1},l:{}}};P._speichern(q);P.setzen('Jonas',id,'verdient',{lack:'rot',[g]:t})},{});fall('Verdienen (nur anprobiert, nicht gekauft)',()=>P.setzen('Jonas',id,'verdient',{lack:'rot',[g]:t}),{},'Jonas',false);fall('Alles frei → Letzter fliegt raus',()=>P.setzen('Jonas',id,'frei',{lack:'rot',[g]:t}),{spielart:'elimination'});
+ fall('Anderer Fahrer',()=>P.setzen('Jonas',id,'frei',{lack:'rot',[g]:t}),{},'Opa');fall('erst Verdienen, dann Alles frei',()=>{P.setzen('Jonas',id,'verdient',{lack:'blau'});P.setzen('Jonas',id,'frei',{lack:'rot',[g]:t})},{});fall('bewusst auf neu gestellt',()=>{P.setzen('Opa',id,'frei',{lack:'rot',[g]:t});P.setzen('Jonas',id,'frei',{})},{},'Jonas',false);return aus}"""
+FILM = "([spiel])=>{const R=Rennspiel,S=R.spiel,Z=R.Zeitlupe;S.rennenStarten(Object.assign({},S.einstellungen,{modus:'solo',gegner:0,streckeId:spiel==='LKW'?'wiese':'fantasie',runden:9,wetter:'klar',spass:false,zauber:false,schaden:false,autoIds:[spiel==='LKW'?'lkw-holz':S.einstellungen.autoIds[0],S.einstellungen.autoIds[1]]}));S.autopilot(0,true);" + """
+ const f=S.fahrzeuge[0];let t0=null;for(let i=0;i<60*70;i++){T.bild(1);if(spiel==='LKW'?i===900:(f.looping.aktiv&&f.looping.winkel>2.6)){t0=Z.stand().A.t;break}}if(t0===null)return 'kein Looping';T.bild(300);const A=Z.stand().A;if(spiel==='LKW'){f.vehicle.lkw.fr.n=0;f.mesh.userData.frachtZeigen(0);T.bild(5)}
+ A.mom.length=0;A.mom.push({t:t0,nr:0,p:50,text:'Test',art:'sprung'});Z.starten(S);const V=Z.stand().V;V.t=t0;V.uhr=performance.now();T.bild(1,true);let fr=null;f.mesh.traverse(o=>{if(o.name==='fracht')fr=o.visible&&o.geometry.drawRange.count>0});const r=new THREE.Vector3(0,0,1).applyQuaternion(f.mesh.quaternion),k=V.k.position.clone().sub(f.mesh.position),up=new THREE.Vector3(0,1,0).applyQuaternion(f.mesh.quaternion);return {fracht:fr,hinten:+k.dot(r).toFixed(1),oben:+k.dot(up).toFixed(1),abstand:+k.length().toFixed(1)}}"""
+STRECKEN = {'Autorennen': ['wiese', 'wald', 'alpen', 'fantasie', 'dino', 'formel1', 'mond', 'unterwasser', 'regenbogenland'], 'LKW': ['wiese', 'wald', 'alpen', 'dino'], 'Motorrad': ['wald', 'alpen'], 'Monster': ['wiese', 'fantasie']}
+with sync_playwright() as p:
+    b = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files']); will = lambda r: R is None or r in R
+    if will('looping'):
+        q = seite(b, 'Autorennen')
+        for q0, t in ((0, None), (5.5, None), (5.5, 'ArrowRight'), (-5.5, None), (-5.5, 'ArrowLeft'), (3, 'ArrowRight')):
+            r = q.evaluate(LOOP, [q0, t]); ok(r['drin'] and r['raus'] and r['neben'] < 0.1 and abs(r['q']) < 7.5, f'looping: Anfahrt {q0} m, Taste {t} → sauber auf dem Band und wieder heraus', r); q.wait_for_timeout(150); q.screenshot(path=B + f'/wa_loop_{q0}_{t}.png')
+        ok(not q.F, 'looping: keine Fehler', q.F[:3]); q.close()
+    if will('fest'):
+        q = seite(b, 'LKW'); r = q.evaluate(FEST, 'reparatur'); ok(r['drin'] < 0.35, 'fest: LKW in Reparatur ist fest und steht am Rand', r); r = q.evaluate(FEST, 'normal'); ok(r['drin'] < 0.35, 'fest: LKW gegen LKW', r); ok(not q.F, 'fest: keine Fehler', q.F[:3]); q.close()
+        for n in ('Autorennen', 'Motorrad', 'Monster'):
+            q = seite(b, n)
+            if n == 'Monster': q.evaluate("()=>{Rennspiel.Monster.wahl='wald'}")
+            r = q.evaluate(FEST, 'normal'); ok(r['drin'] < 0.35, 'fest: ' + n, r); q.close()
+    if will('werkstatt'):
+        for n in ('Autorennen', 'Motorrad', 'LKW'):
+            q = seite(b, n); r = q.evaluate(LOOK); ok(all(x[1] for x in r), f'werkstatt: {n} – gebautes Fahrzeug fährt im Rennen', r); ok(not q.F, 'werkstatt: keine Fehler', q.F[:3]); q.close()
+    if will('film'):
+        for n in ('LKW', 'Autorennen'):
+            q = seite(b, n); r = q.evaluate(FILM, [n]); q.wait_for_timeout(200); q.screenshot(path=B + f'/wa_film_{n}.png'); ok(isinstance(r, dict) and (r['fracht'] is True if n == 'LKW' else r['hinten'] > 5 and 1 < r['oben'] < 4), 'film: ' + ('Ladung liegt in der Wiederholung drauf' if n == 'LKW' else 'Kamera fährt im Looping mit'), r); ok(not q.F, 'film: keine Fehler', q.F[:3]); q.close()
+    if will('zaun'):
+        for n, l in STRECKEN.items():
+            q = seite(b, n, 500, 320)
+            for o in l: r = q.evaluate(ZAUN, o); ok(r['zahl'] == 0, f"zaun: {n} {o} – {r['n']} Versuche, {r['latten']} Zaunstücke", r['aus'])
+            q.close()
+    b.close()
+print('ALLES GUT' if not schlecht else f'{schlecht} FEHLER'); raise SystemExit(1 if schlecht else 0)
