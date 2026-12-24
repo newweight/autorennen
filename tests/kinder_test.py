@@ -14,7 +14,7 @@ AUTO = ['wiese', 'wald', 'wueste', 'alpen', 'fantasie', 'dino', 'formel1', 'mega
 KIND = """()=>{const S=Rennspiel.spiel,R=Rennspiel,UNFUG=['nichts','bremse','rueck','links','rechts','zickzack'];
  const drueck=(l)=>{const alt=T.an||[];alt.forEach(c=>l.indexOf(c)<0&&window.dispatchEvent(new KeyboardEvent('keyup',{code:c,key:c,bubbles:true})));l.forEach(c=>alt.indexOf(c)<0&&window.dispatchEvent(new KeyboardEvent('keydown',{code:c,key:c,bubbles:true})));T.an=l.slice()};
  const G='ArrowUp',B='ArrowDown',L='ArrowLeft',Re='ArrowRight';
- T.kindStart=(ort)=>{if(window.MONSTER)R.Monster.wahl=ort;S.rennenStarten(Object.assign({},S.einstellungen,{modus:'solo',gegner:0,streckeId:ort,stuntpark:ort==='stuntpark',runden:99,wetter:'klar',tageszeit:'tag',jahreszeit:'sommer',spass:true,zauber:true,schaden:false,loopings:'klassisch'}));T.bild(260);
+ T.kindStart=(ort)=>{if(window.MONSTER)R.Monster.wahl=ort;S._s4Modus=ort==='autoarena'?{art:'arena'}:null;S.rennenStarten(Object.assign({},S.einstellungen,{modus:'solo',gegner:0,streckeId:ort,stuntpark:ort==='stuntpark',runden:99,wetter:'klar',tageszeit:'tag',jahreszeit:'sommer',spass:true,zauber:true,schaden:false,loopings:'klassisch'}));if(S.strecke.id!==ort)throw new Error('falsche Strecke: '+S.strecke.id+' statt '+ort);T.bild(260);
   const st=S.strecke,sp=st.spline,E=[],an=(n,s)=>{if(typeof s==='number'&&isFinite(s))E.push([n,s])};const za=st.spass&&st.spass.zauber;
   (st.loopings||[]).forEach(l=>an('Looping',l.s));(st.schanzen||[]).forEach(l=>an('Schanze',l.s!==undefined?l.s:l.s0));if(za){za.magnet.forEach(m=>an('Röhre',m.s0));za.schluchten.forEach(m=>an('Schlucht',m.sT));za.schienen.forEach(m=>an(m.art,m.s0));if(za.pipe)an('Halfpipe',za.pipe.s0)}
   (st.spass&&st.spass.liste||[]).forEach(m=>an(m.art,m.s0));(st.kreuzungen||[]).forEach(m=>an('Kreuzung',m.s!==undefined?m.s:m.s0));
@@ -49,7 +49,7 @@ with sync_playwright() as p:
     for n in spiele:
         q = b.new_page(viewport={'width': 640, 'height': 400}); q.set_default_timeout(900000); F = []; q.on('pageerror', lambda e: F.append(str(e)[:200])); q.goto('file://' + W + '/' + n + '.html'); q.wait_for_function("()=>window.Rennspiel&&Rennspiel.spiel"); q.wait_for_timeout(1200)
         q.evaluate("()=>Rennspiel.Grafik.waehlen('normal')"); q.evaluate(HILFE); q.evaluate(KIND)
-        orte = wahl or {'Autorennen': AUTO, 'Motorrad': [o for o in AUTO if o != 'fantasie'] + ['stuntpark'], 'LKW': ['wiese', 'wald', 'wueste', 'alpen', 'dino'], 'Monster': ['monsterarena'] + AUTO}[n]
+        orte = wahl or {'Autorennen': AUTO + ['autoarena'], 'Motorrad': [o for o in AUTO if o != 'fantasie'] + ['stuntpark'], 'LKW': ['wiese', 'wald', 'wueste', 'alpen', 'dino'], 'Monster': ['monsterarena'] + AUTO}[n]
         for ort in orte:
             t = time.time(); F.clear(); a = q.evaluate("(o)=>T.kindStart(o)", ort); q.evaluate("()=>T.richtung()"); erg = []
             for v in range(0, a[0], 12): erg += q.evaluate("([a,b])=>T.kind(a,b)", [v, v + 12])

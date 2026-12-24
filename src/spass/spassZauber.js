@@ -393,7 +393,8 @@
     if (pe) {
       const a = sp.differenzS(sNeu, pe.s0);
       let erg = null;
-      if (a > 3 && a < pe.s1 - pe.s0 - 3 && Math.abs(q) > pe.qF + pipeC(pe).abstandStart && v.vLaengs >= pipeC(pe).vMin) erg = pipeStart(fz, v, st, nah, pe, q, sAlt, xAlt, zAlt, dt);
+      // 24.12.: nur wer wirklich auf der Rundung ist – wer weit daneben auf der Wiese fuhr, wurde bis 25 m seitwärts in die Pipe gezogen
+      if (a > 3 && a < pe.s1 - pe.s0 - 3 && Math.abs(q) > pe.qF + pipeC(pe).abstandStart && Math.abs(q) < pe.qF + pe.r * pipeW(pe, a) + 1 && v.vLaengs >= pipeC(pe).vMin) erg = pipeStart(fz, v, st, nah, pe, q, sAlt, xAlt, zAlt, dt);
       if (pe.auto && z.pipeLand) z.pipeLand = false;      // PRUEF-FIX 4: das Landungs-Merkmal gilt nur für diesen einen Schritt (nur Auto-Arena; Motorrad unverändert)
       return erg;
     }
