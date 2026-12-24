@@ -18,3 +18,6 @@ Grund: Pflanzen der Gabel-Mittelinsel liegen in einem eigenen Mesh (GabeldekoPfl
 
 ## 24.12.2026 – Referenz neu (tests/golden)
 Nur `bauen` der Fantasie-Strecken weicht ab: Trichter-Schranken vor dem Looping sind neue Ecken im Mesh LoopingGeruest. physik.json unverändert.
+
+## 24.12.2026 – Referenz neu (Unterwasser)
+Glastunnel hat jetzt eine feste Bande bei 12,2 m, der Zaun steht dort innen. Nur unterwasser|klassisch (bauen.hash).

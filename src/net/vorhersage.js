@@ -138,6 +138,7 @@
       } else if (fz && fz.aktiv) {
         // Flug (Schanze): track/schanze.js ersetzt vehicle.schritt
         R.Schanzen.flugSchritt(fz, v, st, s, dt);
+        if (fz.aktiv && R.SpassZauber && R.SpassZauber.flugFangen && st.spass && st.spass.zauber) R.SpassZauber.flugFangen(fz, v, st);      // 24.12.: Schirm öffnet auch im Sprung (wie im Server)
         const n = st.abfrage(v.x, v.z, this.idx);
         this.idx = n.index; this.bremst = false;
       } else this._fahren(s, dt);

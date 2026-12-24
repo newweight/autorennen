@@ -81,6 +81,7 @@
   const KERB_KRUEMMUNG = 1 / 150;  // ab hier rot-weiße Randsteine
   // Brücken und Tunnel: Bande direkt hinter dem Randstreifen (Geländer / Tunnelwand)
   const ENG_ZUGABE = 0.4;   // m hinter dem Randstreifen
+  const GLAS_BANDE = 12.2;  // m: Bande im Glastunnel (Glasröhre Radius 13 m, world/welten3D.js)
   const TRICHTER = 25;      // m Übergang von der normalen zur engen Bande (davor und danach)
   // Senke unter einer Brücke (lokal um die Brückenmitte: l längs, q quer)
   const SENKE_Q0 = 34, SENKE_Q1 = 58;    // volle Tiefe bis q0, flach bei q1
@@ -1315,6 +1316,8 @@
         const t = aussen <= SPUR_UEBERGANG ? 0 : glatt(0, 1, (aussen - SPUR_UEBERGANG) / TRICHTER);
         g = Math.min(g, gRand + (this.seitenabstandMax - gRand) * t);
       }
+      // 24.12.2026: Glastunnel (Unterwasser, Glas bei 13 m) ist fest – vorher lag die Bande weit dahinter und man fuhr durch das Glas ins Meer
+      for (const e of (this.katalog && this.katalog.glasTunnel) || []) { const aussen = this._aussen(e, s); if (aussen < TRICHTER) g = Math.min(g, GLAS_BANDE + (this.seitenabstandMax - GLAS_BANDE) * glatt(0, 1, aussen / TRICHTER)); }
       // 14.10. (v18): Gabelung – im Abschnitt Leitplanke direkt am Ast (Seitenabstand relativ zur Astmitte, siehe _gabelAnpassen),
       // davor/danach Trichter von der normalen Bande auf den Straßenrand (die Bande an der Y-Spitze liegt bei Mittellinie ± (breite/2 + Rand + 0,4))
       for (const gb of this.gabelungen) {

@@ -352,6 +352,21 @@
    * Nach dem normalen Fahrschritt (nah = Abfrage VOR dem Schritt, xAlt/zAlt = Position davor – wie R.SpassWelten.nachSchritt): Magnet, Schlucht, Schiene/Wand, Halfpipe.
    * Liefert 'gleit' | 'schiene' | 'wand' | 'pipe' | null (Magnet erzeugt keinen eigenen Flug).
    */
+  /**
+   * 24.12.2026: Wer SPRINGEND über den Schluchtrand kommt (Hüpfer auf dem Mond, Schanze, Trampolin, Sprung-Taste), bekommt Schirm/Flügel genauso.
+   * Vorher öffnete er nur, wenn man rollend über die Kante fuhr. Je Schritt im Flug aufrufen; die Höhe schließt ohne Ruck an den Sprung an.
+   */
+  function flugFangen(fz, v, st) {
+    const za = zauberVon(st); if (!za || !za.schluchten.length || !fz || !fz.aktiv || fz.gleit || fz.schiene || fz.pipe || v.imLooping || v.verkehr) return null; const sp = st.spline;
+    for (let i = 0; i < za.schluchten.length; i++) {
+      const e = za.schluchten[i], pT = sp.punktBei(e.sT), L = e.sL - e.sT; if (Math.hypot(v.x - pT.x, v.z - pT.z) > L + 40) continue;
+      const n = sp.naechster(v.x, v.z), a = sp.differenzS(n.s, e.sT); if (!(a >= 0 && a < L - 8) || Math.abs(n.seitenabstand) > e.halb + 6) continue;
+      const y = fz.y, c = C().schlucht, r = gleitStart(fz, v, st, n, e, n.seitenabstand), Gl = fz.gleit, u = Math.min(0.95, Gl.t / Gl.T), U = c.scheitelU, h = u < U ? c.scheitel * Math.sin(Math.PI / 2 * u / U) : c.scheitel * (1 + Math.cos(Math.PI * (u - U) / (1 - U))) / 2;
+      Gl.y0 = (y - h - Gl.yL * u) / (1 - u); fz.y = fz.yVorher = y; return r;
+    }
+    return null;
+  }
+
   function nachSchritt(fz, v, st, nah, xAlt, zAlt, dt, kontext) {
     const za = zauberVon(st);
     if (!za || !fz || !nah || !st) return null;
@@ -628,6 +643,7 @@
         if (fz.z) zeitAblauf(f, dt);
         if (!e.aus && !f.ausgeschieden && f.nah) nachSchritt(fz, v, st, f.nah, e.x, e.z, dt, { mensch: !!f.istSpieler });
         else if (fz.z && fz.z.mag && fz.aktiv) magnetAus(fz, fz.z, v);
+        if (fz.aktiv && !f.ausgeschieden) flugFangen(fz, v, st);
         // Extras einsammeln
         if (za.extras.length && !f.ausgeschieden && !v.verkehr && !(fz.aktiv && !(fz.gleit || fz.schiene || fz.pipe))) {
           for (let k = 0; k < za.extras.length; k++) {
@@ -677,5 +693,5 @@
     };
   }
 
-  R.SpassZauber = { an, anSetzen, erzwingen, zauberFuer, loopText, loopMag, loopMagRoh, loopMagSetzen, plan, nachSchritt, magnetTheta, pipeProfil, pipeW, zustand, zz, wirkungSetzen, zeitAblauf, magnetAus, glatt, weltPose, zauberVon };
+  R.SpassZauber = { flugFangen, an, anSetzen, erzwingen, zauberFuer, loopText, loopMag, loopMagRoh, loopMagSetzen, plan, nachSchritt, magnetTheta, pipeProfil, pipeW, zustand, zz, wirkungSetzen, zeitAblauf, magnetAus, glatt, weltPose, zauberVon };
 })();

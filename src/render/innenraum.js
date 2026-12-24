@@ -62,6 +62,21 @@
   function fehler(e) { if (!I.fehler) { I.fehler = String((e && e.stack) || e); console.error('Innenraum:', e); } }
 
   // ------------------------------------------------------------------ Bewegen: Lenkrad, Anzeigen, Wischer, Anhänger
+  /** 24.12.: Über der Schlucht sieht man auch vom Sitz aus, dass man segelt: Motorrad – Gleitschirm mit Leinen über sich, Auto – Flügel links und rechts. Vorher war das eigene Fahrzeug samt Schirm im Cockpit unsichtbar, nur die anderen hatten einen. */
+  function gleiterBauen(moto) {
+    const g = new THREE.Group(), B = new R.Bau(), M = (o) => new THREE.MeshLambertMaterial(Object.assign({ vertexColors: true, side: THREE.DoubleSide }, o)); g.name = 'innenGleiter';
+    if (moto) {
+      const n = 16, pos = [], col = [], c = new THREE.Color(), F = [0xe0262b, 0xffffff, 0x2f6fe0, 0xffffff], P = (u, v) => { const w = (u - 0.5) * 1.9; return [Math.sin(w) * 2.6, -0.16 + Math.cos(w) * 0.98 + v * 0.3, -2.55 - v * 0.85]; };
+      for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const a = P(i / n, k / 3), b = P((i + 1) / n, k / 3), d = P(i / n, (k + 1) / 3), e = P((i + 1) / n, (k + 1) / 3); c.setHex(F[i % 4]); [a, b, d, b, e, d].forEach((q) => { pos.push(...q); col.push(c.r, c.g, c.b); }); }
+      const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); q.computeVertexNormals(); g.add(new THREE.Mesh(q, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+      [-1, 1].forEach((s) => [0.03, 0.17, 0.32].forEach((u) => { const e = P(s < 0 ? u : 1 - u, 0.1); B.bieg(0xe8ecf2, 0.006, [[s * 0.3, -0.42, -0.3], [(s * 0.3 + e[0]) / 2, (e[1] - 0.42) / 2, (e[2] - 0.3) / 2], e], { seg: 5 }); }));
+    } else [-1, 1].forEach((s) => { B.box(0xffc21a, 2.0, 0.07, 0.62, s * 2.15, -0.3, -1.75, 0, s * 0.12, s * 0.07); B.box(0xe0262b, 2.0, 0.074, 0.16, s * 2.15, -0.295, -1.98, 0, s * 0.12, s * 0.07); B.box(0xf4f6f8, 0.3, 0.42, 0.5, s * 3.1, -0.1, -1.85, 0, s * 0.12, 0); });
+    if (B.p.length) g.add(new THREE.Mesh(B.geo(), M({ emissive: 0x222222 }))); return g;
+  }
+  function gleiter(s, f, dt) {
+    const an = !!((f.flug && f.flug.gleit) || (f._zInf && f._zInf.gleit)); if (!an && !s.gl) return; if (!s.gl) { s.gl = gleiterBauen(s.D.art === 'moto'); s.W.gruppe.add(s.gl); s.glA = 0; }
+    s.glA = kl(s.glA + (an ? dt / 0.12 : -dt / 0.35), an ? 0.6 : 0, 1); s.gl.visible = s.glA > 0.01; s.gl.scale.setScalar(Math.max(0.01, s.glA)); s.gl.rotation.z = -s.lenk * 0.14; s.gl.rotation.x = Math.sin(performance.now() * 0.0021) * 0.012;
+  }
   /** 24.12.: Motorrad – rechte Hand dreht den Gasgriff, Bremsen zieht den Bremshebel (Hand greift nach vorn), beim Schalten zuckt links der Kupplungshebel (Roller/Quad: links ist auch Bremse). */
   function haende(s, v, dt) {
     const c = v.letzteSteuerung || {}, G = s.W.griffe, w = (a, b, k) => a + (b - a) * (1 - Math.exp(-k * dt)), gas = kl(c.gas || 0, 0, 1), br = kl(c.bremse || 0, 0, 1); s.hg = w(s.hg || 0, gas, gas > (s.hg || 0) ? 14 : 10); s.hb = w(s.hb || 0, br, br > (s.hb || 0) ? 18 : 11);
@@ -69,7 +84,7 @@
     R1.dreh.rotation.x = 0.72 * s.hg - 0.3 * s.hb; R1.dreh.position.z = -0.014 * s.hb; R1.hebel.rotation.y = -0.36 * s.hb; L1.dreh.rotation.x = -0.26 * lb; L1.dreh.position.z = -0.012 * lb; L1.hebel.rotation.y = 0.36 * lb;
   }
   function bewegen(sp, i, s) {
-    const f = s.fz, v = f.vehicle, W = s.W, dt = s.dt || 0; s.dt = 0; const hud = sp.huds && sp.huds[i], jetzt = performance.now(); s.lenk += (kl(v.lenkung || 0, -1, 1) - s.lenk) * (1 - Math.exp(-13 * dt)); if (W.rad) W.rad.rotation.z = -s.lenk * W.radDreh; if (W.lenker) W.lenker.rotation.y = -s.lenk * 0.34; if (W.arme) W.arme.forEach((q) => { q.an.updateWorldMatrix(true, false); _v.copy(q.p).applyMatrix4(q.an.matrixWorld); q.mesh.position.copy(_v); q.mesh.lookAt(q.schulter); }); if (W.griffe) haende(s, v, dt); W.raeder.forEach((q) => { q.g.rotation.y = -s.lenk * 0.4; q.d.rotation.x -= (v.vLaengs || 0) * dt / 0.34; });
+    const f = s.fz, v = f.vehicle, W = s.W, dt = s.dt || 0; s.dt = 0; const hud = sp.huds && sp.huds[i], jetzt = performance.now(); s.lenk += (kl(v.lenkung || 0, -1, 1) - s.lenk) * (1 - Math.exp(-13 * dt)); if (W.rad) W.rad.rotation.z = -s.lenk * W.radDreh; if (W.lenker) W.lenker.rotation.y = -s.lenk * 0.34; if (W.arme) W.arme.forEach((q) => { q.an.updateWorldMatrix(true, false); _v.copy(q.p).applyMatrix4(q.an.matrixWorld); q.mesh.position.copy(_v); q.mesh.lookAt(q.schulter); }); gleiter(s, f, dt); if (W.griffe) haende(s, v, dt); W.raeder.forEach((q) => { q.g.rotation.y = -s.lenk * 0.4; q.d.rotation.x -= (v.vLaengs || 0) * dt / 0.34; });
     if (W.baumel) { const ax = kl((v.vLaengs || 0) * s.lenk * 0.5, -12, 12), az = kl((s.kopf.z || 0) * 420, -12, 12); s.bpv += (-s.bp * 60 - s.bpv * 2.2 + ax * 3.4 + (Math.random() - 0.5) * Math.min(30, Math.abs(v.vLaengs || 0)) * 1.3) * dt; s.bqv += (-s.bq * 60 - s.bqv * 2.2 + az * 2.4) * dt; s.bp = kl(s.bp + s.bpv * dt, -0.9, 0.9); s.bq = kl(s.bq + s.bqv * dt, -0.7, 0.7); W.baumel.rotation.set(s.bq, 0, -s.bp); }
     if (jetzt - s.takt > 40) {
       s.takt = jetzt; const gt = R.cockpit.getriebe(f.auto, v.vLaengs, v.daten && v.daten.vMax), t = hud && hud.t, r = hud && hud.rennen, L = v.lkw; s.rpm += (gt.rpm - s.rpm) * 0.42; s.gangNr = gt.gang; const d = { kmh: Math.abs(Math.round((v.vLaengs || 0) * 3.6)), maxKmh: Math.ceil(((v.daten && v.daten.vMax) || 70) * 3.6 / 40) * 40, rpm: s.rpm, rot: gt.rot, skala: gt.skala, gang: gt.gang < 0 ? 'R' : Math.abs(v.vLaengs) < 0.3 ? 'N' : (gt.hand ? 'M' : 'D') + gt.gang, runde: r && t ? Math.min(r.runden, t.runde + 1) : 1, runden: r ? r.runden : 1, platz: t ? (t.imZiel && t.zielPlatz ? t.zielPlatz : t.platz) : 1, von: r ? r.teilnehmer.length : 1, oel: 78 + 28 * Math.min(1, s.rpm / gt.rot), hitze: L ? L.hitze || 0 : 0, wasser: L ? (L.wasser === undefined ? 1 : L.wasser) : 1 }; if (MOTO && v._motoU) { d.zm = Math.round(v._motoU.zustand); d.zf = Math.round(v._motoU.gesundheit); }
