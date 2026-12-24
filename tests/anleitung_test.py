@@ -16,7 +16,7 @@ with sync_playwright() as p:
         if BILD: q.screenshot(path=f'{BILD}/an_{n}_menue.png')
         q.evaluate("()=>document.querySelector('#menue [data-anleitung]').click()"); ok(q.evaluate("()=>Rennspiel.Anleitung.offen"), f'{n}: öffnet')
         vor = q.evaluate("()=>JSON.stringify([Rennspiel.spiel.menue.schritt,Rennspiel.spiel.einstellungen])")
-        KR = ('krass',) if n in ('Motorrad', 'Monster') else (); ok(q.locator('[data-an="blatt:krass"]').count() == len(KR), f'{n}: Kapitel „Krasse Tasten“ ' + ('da' if KR else 'fehlt zu Recht'))
+        KR = ('krass',) if n in ('Motorrad', 'Monster') else (); ok(q.locator('[data-an="blatt:krass"]').count() == len(KR), f'{n}: Kapitel „Krasse Tasten“ / „Stunt-Tasten“ ' + ('da' if KR else 'fehlt zu Recht'))
         for bl in ('ziel', 'tasten') + KR + ('sicht', 'strasse', 'strecken', 'einst', 'quiz'):
             q.click(f'[data-an="blatt:{bl}"]'); q.wait_for_timeout(120)
             if bl in ('strasse', 'einst', 'strecken', 'krass'):
@@ -25,7 +25,7 @@ with sync_playwright() as p:
                     q.keyboard.press('ArrowDown'); q.wait_for_timeout(10); t = q.evaluate("()=>document.querySelector('.an-blatt').innerText"); leer += len(t) < 30 or 'undefined' in t
                 q.wait_for_function("()=>[...document.querySelectorAll('.an-bild')].every(x=>x.complete&&x.naturalWidth>100)", timeout=9000); ok(m > 4 and not leer and q.locator('.an-liste button.gesehen').count() == m, f'{n}/{bl}: {m} Einträge, alle mit Text')
             if bl == 'krass':
-                q.keyboard.press('4'); t = q.inner_text('.an-blatt'); ok('Riese' in t and 'kostet 35' in t and 'links 4, rechts 9' in t, f'{n}: Taste 4 zeigt den Riesen mit Preis und Tasten zu zweit')
+                q.keyboard.press('4'); t = q.inner_text('.an-blatt'); ok(('Riese' in t and 'kostet 35' in t if n == 'Monster' else 'Superman' in t and 'kostet' not in t) and 'links 4, rechts 9' in t, f'{n}: Taste 4 zeigt die richtige Funktion und die Tasten zu zweit')
             if bl == 'tasten':
                 for code in q.evaluate("()=>window.ANLEITUNG_TEXTE[window.MONSTER?'monster':window.LKW?'lkw':window.MOTORRAD?'motorrad':'autorennen'].tasten.eins.map(k=>k[0][0])"): q.keyboard.press(code)
                 ok('kennst alle Tasten' in q.inner_text('.an-inhalt'), f'{n}: jede Taste leuchtet auf (auch Esc schließt dabei nicht)')

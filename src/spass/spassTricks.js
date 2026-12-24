@@ -85,7 +85,7 @@
 
   // ---------------------------------------------------------------- reine Logik
   /** Restflugzeit eines Fluges (s): Ballistik wie stunts.restFlugzeit, Kanone: Rest bis zur Landung. null = keine Tricks möglich (Kanone: noch im Rohr). */
-  function restFlug(fl, boden) {
+  function restFlug(fl, boden, gStrecke) {
     if (!fl) return null;
     if (fl.kanone) {
       const k = R.config.spass && R.config.spass.kanone, K = fl.kanone;
@@ -93,7 +93,7 @@
       const tC = k.einziehen + k.countdown;
       return K.t < tC ? null : tC + k.flugZeit - K.t;
     }
-    const g = (R.config.stunt && R.config.stunt.schanze && R.config.stunt.schanze.g) || 9.81, h = Math.max(0, fl.y - boden);
+    const g = gStrecke || (R.config.stunt && R.config.stunt.schanze && R.config.stunt.schanze.g) || 9.81, h = Math.max(0, fl.y - boden);
     return (fl.vy + Math.sqrt(Math.max(0, fl.vy * fl.vy + 2 * g * h))) / g;
   }
   /** Zeitplan: { dauer, abgekuerzt } oder null (zu kurz → gar nicht erst beginnen). Der Trick ist spätestens `reserve` s vor der Landung fertig. */
@@ -230,7 +230,7 @@
     if (kette <= 1) z3.arten = {};
     z3.arten[t.art] = true;
     const verschieden = Object.keys(z3.arten).length, bonus = 1 + k.vielfalt * Math.min(k.vielfaltMax, verschieden - 1);
-    const basis = k.punkte[t.art], punkte = Math.round(basis * mult * bonus);
+    const basis = k.punkte[t.art], punkte = Math.round(basis * mult * bonus * (e.wieder ? e.wieder(t.art) : 1));
     z3.tricksImFlug++;
     z3.ereignisse.push({ art: t.art, name: NAMEN[t.art], basis, mult, punkte, combo: kette, vielfalt: verschieden - 1, abgekuerzt: t.abgekuerzt });
   }
@@ -396,7 +396,7 @@
       // --- Flug ---
       if (abflug) { z3.fluegeGesehen = fl.fluege; z3.rest0 = 0; z3.t0 = 0; z3.zlGetan = false; z3.gross = false; }
       const boden = strecke.hoeheAn(v.x, v.z, f.index);
-      const rest = luft ? restFlug(fl, boden) : null;
+      const rest = luft ? restFlug(fl, boden, istMoto && z.tasten ? z.tasten.g : 0) : null;
       const landung = !luft && z3.luft;
       // große Sprünge (Zeitlupe/Kamera-Schwenk): einmal je Flug, wenn die Flugzeit ab dem ersten Moment mit Tricks (Kanone: ab dem Schuss) lang genug ist
       if (luft && rest !== null && !z3.rest0) { z3.rest0 = rest; z3.t0 = 0; }
@@ -416,6 +416,7 @@
         dt, jetzt, luft, abflug, landung, flugT: fl.t, rest, ki, art: istMoto ? 'moto' : 'auto', taste, halten, dir,
         comboStunt: istMoto ? (j) => R.Moto.stunts.comboStunt(z.combo, j) : null,
         comboZaehler: istMoto ? () => z.combo.zaehler : null,
+        wieder: istMoto && z.wieder ? (a) => z.wieder(a) : null,
       };
       // Motorrad: während eines Richtungs-Tricks keine Drehung/Salto der alten Stunts; frisch begonnene Drehung wird sanft zurückgenommen
       if (istMoto && z3.trick) { z.trick = null; z.wartend = null; z.folge = null; z.gierRest = 0; }

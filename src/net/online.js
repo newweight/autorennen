@@ -1183,6 +1183,7 @@
             s = { gas: Math.max(a.gas || 0, b.gas || 0), bremse: Math.max(a.bremse || 0, b.bremse || 0),
               lenkung: Math.max(-1, Math.min(1, (a.lenkung || 0) + (b.lenkung || 0))) };
           }
+          if (R.LenkGefuehl && mein && mein.vehicle) s = R.LenkGefuehl.schritt(spiel, mein, s, DT);      // 24.12.: Motorrad lenkt mit Tasten weich ein
           const kod = N.eingabeKodieren(s);
           sd = N.eingabeDekodieren(kod);
           this._letzteS = sd;

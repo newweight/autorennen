@@ -61,8 +61,8 @@
     const s = document.createElement('style');
     s.id = 'spass-stil';
     s.textContent = '.spass-toast{position:fixed;left:50%;top:14%;transform:translateX(-50%) scale(.6);z-index:300;pointer-events:none;opacity:0;background:linear-gradient(#fff6c8,#ffd23a);color:#2a2f6b;' +
-      'border:.18em solid #fff;border-radius:1.2em;padding:.5em 1.1em;text-align:center;font:900 clamp(18px,3.2vh,32px)/1.15 Arial,sans-serif;box-shadow:0 .3em 1em rgba(0,0,0,.45);transition:all .35s cubic-bezier(.2,1.6,.4,1)}' +
-      '.spass-toast.an{opacity:1;transform:translateX(-50%) scale(1)}.spass-toast.unten{top:auto;bottom:2.5%;font-size:clamp(12px,2vh,20px)}.spass-toast.unten b{font-size:1.5em}.spass-toast b{display:block;font-size:2.4em;line-height:1.1}.spass-toast small{display:block;font-weight:800;opacity:.8}';
+      'border:.14em solid #fff;border-radius:1.2em;padding:.22em .8em;text-align:center;white-space:nowrap;font:900 clamp(11px,1.9vh,17px)/1.2 Arial,sans-serif;box-shadow:0 .15em .5em rgba(0,0,0,.35);transition:all .35s cubic-bezier(.2,1.6,.4,1)}' +
+      '.spass-toast.an{opacity:1;transform:translateX(-50%) scale(1)}.spass-toast.unten{top:auto;bottom:2.5%;font-size:clamp(12px,2vh,20px)}.spass-toast b{font-size:1.25em;margin:0 .3em;vertical-align:-.06em}.spass-toast small{font-size:.85em;font-weight:800;opacity:.75}';
     document.head.appendChild(s);
   }
   function toastZeigen(st) {
@@ -74,7 +74,7 @@
       if (!n) { toastLaeuft = false; return; }
       const d = document.createElement('div');
       d.className = 'spass-toast';
-      d.innerHTML = `<small>Neuer Sticker! 🎉</small><b>${n.emoji}</b>${n.name}`;
+      d.innerHTML = `<small>Neuer Sticker</small><b>${n.emoji}</b>${n.name}`;
       document.body.appendChild(d);
       setTimeout(() => {
         // BILDFIX R6b: Ort erst jetzt bestimmen (die Ergebnis-Karte öffnet oft im selben Atemzug wie der Sticker):

@@ -1,7 +1,7 @@
 // ============================================================
-// Krasse Tasten (23.12.2026) – gemeinsamer Kern für Motorrad (krassMoto.js) und Monster Show (monster/krassMonster.js); Anzeige und Menü: krassUI.js. Nur offline.
-//   allein       Tasten 1–8          zu zweit   links 1–5, rechts 6–0 (Hüpfer, Trick, Rakete, Riese, Überraschung)
-//   Kraft 0–100  jede Funktion kostet; lädt von selbst, schneller durch Fliegen, Tricks und Sammeln/Plattfahren. Einstellung „Aus / An / Unendlich“.
+// Sondertasten 1–8 – gemeinsamer Kern: Monster Show „Krasse Tasten“ (monster/krassMonster.js) und Motorrad „Stunt-Tasten“ (moto/stuntTasten.js); Anzeige und Menü: krassUI.js. Nur offline.
+//   allein       Tasten 1–8          zu zweit   links 1–5, rechts 6–0 (X.ZWEI)
+//   Kraft 0–100  nur Monster: jede Funktion kostet; lädt von selbst, schneller durch Fliegen, Tricks und Sammeln/Plattfahren. Einstellung „Aus / An / Unendlich“.
 //   Aufteilung   dieses Modul: Tabelle, Einstellung, Kraft, Tasten, Platzprüfung. Das Spiel-Modul meldet sich mit X.anmelden({ tun, darf, melden, … }) an und wirkt auf seine Physik.
 //   Zustand      sp._krass = { mond, fz: [je Fahrzeug { kraft, sperre, … }] }, Wirkungen am Vehicle: v._kRakete, _kSchub, _kPups, _kFluegel (Restzeiten s), _kRiese, _kMond.
 //   „Aus“ = sp._krass bleibt null, kein Eingriff.
@@ -11,33 +11,45 @@
   if (!R || !R.Spiel || !(window.MOTORRAD === true || window.MONSTER === true)) return;
   const MONSTER = window.MONSTER === true, KEY = 'rennspiel.krass.' + (MONSTER ? 'monster' : 'motorrad'), P = R.Spiel.prototype;
 
-  const ARTEN = [
+  const ARTEN = MONSTER ? [
     { id: 'hupf', em: '🦘', name: 'Super-Hüpfer', preis: 15 },
     { id: 'trick', em: '🤸', name: 'Super-Trick', preis: 20 },
     { id: 'rakete', em: '🚀', name: 'Rakete', preis: 30 },
     { id: 'riese', em: '🦍', name: 'Riese', preis: 35 },
     { id: 'fluegel', em: '🪽', name: 'Flügel', preis: 25 },
-    { id: 'magnet', em: '🧲', name: MONSTER ? 'Schrott-Magnet' : 'Gold-Magnet', preis: 25 },
+    { id: 'magnet', em: '🧲', name: 'Schrott-Magnet', preis: 25 },
     { id: 'beben', em: '🌋', name: 'Erdbeben', preis: 40 },
     { id: 'zufall', em: '🎁', name: 'Überraschung', preis: 30 },
+  ] : [
+    { id: 'sprung', em: '⤴️', name: 'Sprung', preis: 0 },
+    { id: 'drehung', em: '🌀', name: 'Drehung', preis: 0 },
+    { id: 'backflip', em: '🤸', name: 'Backflip', preis: 0 },
+    { id: 'superman', em: '🦸', name: 'Superman', preis: 0 },
+    { id: 'handstand', em: '🙃', name: 'Handstand', preis: 0 },
+    { id: 'wheelie', em: '🏍️', name: 'Wheelie', preis: 0 },
+    { id: 'stoppie', em: '🛑', name: 'Stoppie', preis: 0 },
+    { id: 'burnout', em: '💨', name: 'Burnout', preis: 0 },
   ];
+  // Springen braucht Platz bis zur Landung; diese Tasten werden vorgemerkt, wenn gerade keiner ist
+  const SPRUNG = MONSTER ? ['hupf', 'trick', 'fluegel'] : ['sprung', 'drehung', 'backflip', 'superman', 'handstand'];
   const W = {
     start: 60, laden: 5, luft: 9,          // Kraft: am Start, je Sekunde, zusätzlich je Flugsekunde
     luftTrick: 8,                           // Preis eines weiteren Tricks in der Luft
-    pause: 0.35,                            // s zwischen zwei Auslösungen
-    vormerken: 12,                          // s: gedrückt, aber gerade kein Platz → springt von selbst, sobald es geht (Knopf leuchtet so lange)
+    pause: MONSTER ? 0.35 : 0.12,                            // s zwischen zwei Auslösungen
+    vormerken: MONSTER ? 12 : 4,                          // s: gedrückt, aber gerade kein Platz → springt von selbst, sobald es geht (Knopf leuchtet so lange)
     ausklingen: 0.9,                        // s: so lange lässt der Raketenschub am Ende sanft nach
     rakete: 2.5, raketeV: 1.45, raketeB: 2.6,   // Dauer s, Faktor Höchsttempo, Faktor Beschleunigung
     fluegel: 4, fluegelG: 0.3,              // Dauer s, Schwerkraft beim Segeln
     beben: 55,                              // Reichweite m
     mond: 10, mondG: 0.4, party: 8,
   };
-  const X = (R.Krass = { ARTEN, W, MONSTER, ZWEI: ['hupf', 'trick', 'rakete', 'riese', 'zufall'], spiel: null, effekt: null, anzeigeStart: null });
+  const X = (R.Krass = { ARTEN, W, MONSTER, KRAFT: MONSTER, WAHL: MONSTER ? ['aus', 'an', 'unendlich'] : ['aus', 'an'],
+    ZWEI: MONSTER ? ['hupf', 'trick', 'rakete', 'riese', 'zufall'] : ['sprung', 'drehung', 'backflip', 'superman', 'wheelie'], spiel: null, effekt: null, anzeigeStart: null });
   X.art = (id) => ARTEN.find((a) => a.id === id);
 
   // ---------- Einstellung ----------
   X.wahl = 'an';
-  try { const w = localStorage.getItem(KEY); if (['aus', 'an', 'unendlich'].includes(w)) X.wahl = w; } catch (e) { /* ohne Speicher: An */ }
+  try { const w = localStorage.getItem(KEY); if (X.WAHL.includes(w)) X.wahl = w; } catch (e) { /* ohne Speicher: An */ }
   X.setzen = (w) => { X.wahl = w; try { localStorage.setItem(KEY, w); } catch (e) { /* gilt bis zum Schließen */ } };
   X.aktiv = (sp) => !!(sp && sp._krass && sp.zustand === 'rennen');
 
@@ -65,7 +77,7 @@
   };
 
   // ---------- Kraft und Auslösen ----------
-  const neu = () => ({ kraft: W.start, sperre: 0, folge: 0, vormerk: null, trickIn: 0, halten: false, magnet: 0, party: 0, kaenguru: 0, kWarte: 0, letzte: '', benutzt: false, ki: 14 + Math.random() * 22 });
+  const neu = () => ({ kraft: W.start, sperre: 0, folge: 0, vormerk: null, trickIn: 0, halten: false, taste: {}, magnet: 0, party: 0, kaenguru: 0, kWarte: 0, letzte: '', benutzt: false, ki: 14 + Math.random() * 22 });
   X.laden = (k, n) => { k.kraft = Math.min(100, k.kraft + n); };
   X.rakete = (v, s, q) => { v._kRakete = Math.max(v._kRakete || 0, s); v._kSchub = q || 1; };
   /** Schub jetzt, 0…1: am Ende sanft weniger, sonst würde das Tempo ruckartig gekappt. */
@@ -78,10 +90,10 @@
     const f = sp.fahrzeuge[i], k = sp._krass.fz[i], a = X.art(id); if (!f || !k || !a || k.sperre > 0 || !S.darf(sp, i)) return false;
     if (!nochmal) k.vormerk = null;
     const inLuft = S.inLuft(sp, i), luftTrick = id === 'trick' && inLuft, preis = X.wahl === 'unendlich' ? 0 : luftTrick ? W.luftTrick : a.preis;
-    if (k.kraft < preis) { if (nochmal) { k.vormerk = null; return false; } S.melden(sp, i, '🔋 Kraft lädt noch …', 700); effekt(sp, 'leer', i); k.sperre = 0.2; return false; }
+    if (X.KRAFT && k.kraft < preis) { if (nochmal) { k.vormerk = null; return false; } S.melden(sp, i, '🔋 Kraft lädt noch …', 700); effekt(sp, 'leer', i); k.sperre = 0.2; return false; }
     if (!S.tun[id](sp, i, k)) {
       if (nochmal) return false;
-      if (inLuft || (id !== 'hupf' && id !== 'trick' && id !== 'fluegel')) { effekt(sp, 'nein', i, id); return false; }
+      if (inLuft || !SPRUNG.includes(id) || (S.keinPlatz && !S.keinPlatz(sp, i))) { effekt(sp, 'nein', i, id); return false; }
       if (S.zuLangsam(sp, i)) S.melden(sp, i, '▶️ Erst losfahren!', 800); else { k.vormerk = { id, t: W.vormerken }; S.melden(sp, i, '⏳ Gleich!', 700); }
       return false;
     }
@@ -99,6 +111,7 @@
         this._krass = { mond: 0, fz: this.fahrzeuge.map(neu) };
         this.fahrzeuge.forEach((f) => { const v = f.vehicle; v._kRakete = v._kPups = v._kFluegel = 0; v._kMond = v._kRiese = false; });
       }
+      if (this._krass && X.spiel.bereit) X.spiel.bereit(this);
       if (X.anzeigeStart) X.anzeigeStart(this);
     } catch (e) { this._krass = null; console.error('Krasse Tasten (Start):', e); }
     return r;
@@ -124,9 +137,9 @@
       k.sperre = Math.max(0, k.sperre - dt);
       if (k.vormerk) {      // hebt das Fahrzeug anders ab (Schanze), wird aus Trick oder Flügel gleich einer in der Luft; ein Hüpfer hat sich dann erledigt
         const m = k.vormerk, luft = X.spiel.inLuft(sp, i); m.t -= dt;
-        if (m.t <= 0) { k.vormerk = null; X.spiel.melden(sp, i, '✋ Hier geht es gerade nicht', 900); } else if (luft ? m.id === 'hupf' : m.luft) k.vormerk = null; else { m.luft = luft; X.tu(sp, i, m.id, true); }
+        if (m.t <= 0) { k.vormerk = null; X.spiel.melden(sp, i, '✋ Hier geht es gerade nicht', 900); } else if (luft ? m.id === 'hupf' || m.id === 'sprung' : m.luft) k.vormerk = null; else { m.luft = luft; X.tu(sp, i, m.id, true); }
       }
-      if (f.istSpieler) X.laden(k, (W.laden + (X.spiel.inLuft(sp, i) ? W.luft : 0)) * dt);
+      if (f.istSpieler && X.KRAFT) X.laden(k, (W.laden + (X.spiel.inLuft(sp, i) ? W.luft : 0)) * dt);
     });
   }
 
@@ -142,13 +155,13 @@
     if (sp.kameras.length < 2) return n < ARTEN.length ? [wer(0), ARTEN[n].id] : null;
     return n < 5 ? [wer(links()), X.ZWEI[n]] : [wer(1 - links()), X.ZWEI[n - 5]];
   };
-  /** Trick-Taste gehalten: in der Luft ein Trick nach dem anderen. */
-  X.halten = (sp, i, an) => { const k = sp && sp._krass && sp._krass.fz[i]; if (k) k.halten = an; };
+  /** Taste gedrückt oder losgelassen merken: Monster hält den Super-Trick, Motorrad Wheelie, Stoppie und Burnout. */
+  X.halten = (sp, i, id, an) => { const k = sp && sp._krass && sp._krass.fz[i]; if (!k) return; k.taste[id] = an; if (id === 'trick') k.halten = an; };
   window.addEventListener('keydown', (e) => {
     const sp = R.spiel; if (!X.aktiv(sp) || sp.pausiert || e.ctrlKey || e.metaKey || e.altKey) return;
     const t = X.taste(sp, e.code); if (!t || t[0] < 0) return; e.preventDefault(); if (e.repeat) return;
-    if (t[1] === 'trick') X.halten(sp, t[0], true); X.tu(sp, t[0], t[1]);
+    X.halten(sp, t[0], t[1], true); X.tu(sp, t[0], t[1]);
   });
-  window.addEventListener('keyup', (e) => { const sp = R.spiel; if (!sp || !sp._krass) return; const t = X.taste(sp, e.code); if (t && t[0] >= 0 && t[1] === 'trick') X.halten(sp, t[0], false); });
-  window.addEventListener('blur', () => { const sp = R.spiel; if (sp && sp._krass) sp._krass.fz.forEach((k) => { k.halten = false; }); });
+  window.addEventListener('keyup', (e) => { const sp = R.spiel; if (!sp || !sp._krass) return; const t = X.taste(sp, e.code); if (t && t[0] >= 0) X.halten(sp, t[0], t[1], false); });
+  window.addEventListener('blur', () => { const sp = R.spiel; if (sp && sp._krass) sp._krass.fz.forEach((k) => { k.halten = false; k.taste = {}; }); });
 })();

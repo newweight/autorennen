@@ -1467,7 +1467,7 @@
         else if (f.verkehr) { s = verkehr ? verkehr.steuerung(i, dt) : s; }   // 15.10. (v25): Geisterfahrer/Krankenwagen/Abschleppwagen
         else if (f.polizei) { if (polizei) s = polizei.steuerung(i, dt, rennen); }   // Runde 5b: Streifenwagen
         else if (f.istSpieler && tn[i] && tn[i].imZiel) s = { gas: 0, bremse: v.vLaengs > 0.3 ? 0.6 : 0, lenkung: 0 };   // im Ziel: ausrollen (v23: nur bremsen, solange es vorwärts rollt – sonst fuhr es nach dem Stand rückwärts)
-        else if (f.istSpieler && f.spielerNr >= 0 && !f.autopilot) s = this.input.steuerung(f.spielerNr);
+        else if (f.istSpieler && f.spielerNr >= 0 && !f.autopilot) { s = this.input.steuerung(f.spielerNr); if (R.LenkGefuehl) s = R.LenkGefuehl.schritt(this, f, s, dt); }      // 24.12.: Motorrad lenkt mit Tasten weich ein
         else if (dachPlan && dachPlan.art === 'halten') s = R.DachRegel.halt(v);   // v24: KI-Cabrio steht, Dach schließt (Fahrer nicht fragen: kein „festgefahren“)
         else if (fahrer && rennen && werkstatt && (s = werkstatt.kiSteuerung(i, f, dt, rennen, schaden))) { /* 14.10. (v18): Computer-Auto fährt zur Werkstatt / steht dort */ }
         else if (fahrer && rennen) {

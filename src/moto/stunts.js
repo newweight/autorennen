@@ -231,7 +231,7 @@ window.Rennspiel = window.Rennspiel || {};
   /** Stunt gutschreiben. basis = Punkte laut Tabelle, name = Anzeigetext. Liefert das Ereignis. */
   function vergeben(z, art, name, basis, jetzt, extra) {
     const mult = comboStunt(z.combo, jetzt);
-    const punkte = basis * mult;
+    const punkte = z.wieder ? Math.round(basis * mult * z.wieder(art)) : basis * mult;      // wieder: Stunt-Tasten (moto/stuntTasten.js), derselbe Stunt zählt immer weniger
     z.punkte += punkte; z.stat.ereignisse++;
     const e = Object.assign({ art, name, basis, mult, punkte, gesamt: z.punkte, combo: z.combo.zaehler }, extra || {});
     z.ereignisse.push(e);
@@ -289,7 +289,7 @@ window.Rennspiel = window.Rennspiel || {};
     // --- Trick-Taste ---
     if (e.tippen) {
       if (e.luft || e.rampe) {
-        const rest = e.luft ? restFlugzeit(e.y, e.vy, e.boden) : 9;
+        const rest = e.luft ? restFlugzeit(e.y, e.vy, e.boden, e.g) : 9;
         if (z.trick) {
           if (z.trick.art === 'drehung' && z.trick.t <= k.trick.upgradeFenster) {
             const p = trickPlan(rest, 'salto', k);                   // Salto von jetzt an; der schon gedrehte Winkel wird sanft abgebaut
@@ -306,7 +306,7 @@ window.Rennspiel = window.Rennspiel || {};
       }
     }
     if (z.wartend && e.luft && z.flugT >= k.trick.frueh && !z.trick) {
-      const rest = restFlugzeit(e.y, e.vy, e.boden);
+      const rest = restFlugzeit(e.y, e.vy, e.boden, e.g);
       trickBeginnen(z, z.wartend.art, rest, k);
       z.wartend = null;
     }
@@ -318,7 +318,7 @@ window.Rennspiel = window.Rennspiel || {};
         z.trick = null;
         if (z.folge) {
           const art = z.folge; z.folge = null;
-          if (e.luft) trickBeginnen(z, art, restFlugzeit(e.y, e.vy, e.boden), k);
+          if (e.luft) trickBeginnen(z, art, restFlugzeit(e.y, e.vy, e.boden, e.g), k);
         }
       }
     }

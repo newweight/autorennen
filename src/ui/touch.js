@@ -222,8 +222,8 @@ html.t-rennen #s4-hud small { display: inline !important; margin-left: .4em; }
    Rechts: Trick am äußersten Rand direkt über Gas; links davon Kamera, Zurücksetzen, darüber Extra – alle ≥ 64 px (Trick 0,78·tb), Abstand 8 px.
    Querformat: eine Reihe über Gas/Bremse (+ Extra darüber); Hochformat: senkrechte Spalte am rechten Rand über Gas.   --rb = Unterkante über Gas */
 html.t-rennen { --ks: 64px; --kg: 8px; --ts: max(58px, calc(var(--tb) * .78)); --rb: calc(var(--rand) + var(--tb) * 1.15 + 10px); }
-html.t-rennen #touch .t-pause { left: var(--rand); margin-left: 0; top: 126px; width: 64px; height: 64px; font-size: 26px; }
-html.t-rennen #touch .t-neigen { left: calc(var(--rand) + 72px); margin-left: 0; top: 126px; width: 64px; height: 64px; font-size: 28px; }
+html.t-rennen #touch .t-pause { left: var(--rand); margin-left: 0; top: max(126px, var(--hu, 0px)); width: 64px; height: 64px; font-size: 26px; }
+html.t-rennen #touch .t-neigen { left: calc(var(--rand) + 72px); margin-left: 0; top: max(126px, var(--hu, 0px)); width: 64px; height: 64px; font-size: 28px; }
 html.t-rennen #s4-foto-knopf { top: calc(var(--mm) + 12px) !important; right: 8px !important; width: 40px !important; height: 40px !important; line-height: 34px !important; font-size: 20px !important; }
 html.t-rennen #touch .moto-touch, html.t-rennen #touch .tricks-touch { left: auto !important; margin: 0 !important; right: var(--rand) !important; bottom: var(--rb) !important; width: var(--ts) !important; height: var(--ts) !important; }
 html.t-rennen #touch .t-kamera, html.t-rennen #touch .t-reset, html.t-rennen #touch .t-item { left: auto; margin-left: 0; width: var(--ks); height: var(--ks); min-width: 0; min-height: 0; }
@@ -237,8 +237,8 @@ html.t-rennen #touch .spass-touch { width: 64px; height: 64px; font-size: 26px; 
 html.t-rennen { --ex-links: 142px; }
 html.t-rennen #touch .t-item { text-align: center; justify-content: center; }
 @media (orientation: portrait) {
-  html.t-rennen #touch .t-pause { top: 120px; }
-  html.t-rennen #touch .t-neigen { left: var(--rand); top: 192px; }
+  html.t-rennen #touch .t-pause { top: max(120px, var(--hu, 0px)); }
+  html.t-rennen #touch .t-neigen { left: var(--rand); top: max(192px, calc(var(--hu, 0px) + 72px)); }
   html.t-rennen #touch .t-kamera { right: var(--rand); bottom: calc(var(--rb) + var(--ts) + var(--kg)); }
   html.t-rennen #touch .t-reset { right: var(--rand); bottom: calc(var(--rb) + var(--ts) + var(--kg) * 2 + var(--ks)); }
   html.t-rennen #touch .t-item { top: 50px; width: 60px; height: 60px; }
@@ -448,7 +448,16 @@ html.t-rennen #touch .t-item { text-align: center; justify-content: center; }
   }
   T.modusSetzen = modusSetzen;
 
+  /** 24.12.: Große Bildschirme haben eine höhere Anzeige links oben – die Knöpfe rücken dann darunter (--hu) bzw. rechts daneben (--ex-links). */
+  let huAlt = '';
+  function platzMachen() {
+    if (!imRennen || T.modus !== 'touch') return; let u = 0, re = 0; const zwei = document.querySelectorAll('.hud-links').length > 1;
+    document.querySelectorAll('.hud-links').forEach((e) => { const b = e.getBoundingClientRect(); if (b.width > 2 && b.left < innerWidth / 3) u = Math.max(u, b.bottom); });
+    document.querySelectorAll('.hud-links,.hud-platz').forEach((e) => { const b = e.getBoundingClientRect(); if (b.width > 2 && b.left < innerWidth / 3 && b.bottom > 54) re = Math.max(re, b.right); });
+    const k = Math.ceil(u) + '|' + Math.ceil(re) + zwei; if (k === huAlt) return; huAlt = k; const st = document.documentElement.style; st.setProperty('--hu', Math.ceil(u + 8) + 'px'); if (u > 100 && innerWidth > innerHeight && !zwei) st.setProperty('--ex-links', Math.ceil(re + 8) + 'px'); else st.removeProperty('--ex-links');
+  }
   function beobachten() {
+    platzMachen();
     if (!menueGebunden) menueBinden();
     if (!beobachtet.pause || !beobachtet.menue) eingabeKnoepfe();
     const u = umgebung(), de = document.documentElement;

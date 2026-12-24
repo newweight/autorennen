@@ -1,4 +1,4 @@
-# Krasse Tasten (23.12.2026): Motorrad und Monster Show (Stadion und Strecke). Echte Tastendrücke, jede Funktion mit messbarer Wirkung, Kraft und Sperre, zu zweit, Aus = kein Eingriff, Schutzregeln, Anzeige.
+# Krasse Tasten (23.12.2026) der Monster Show (Stadion und Strecke); Motorrad: stunttasten_test.py. Echte Tastendrücke, jede Funktion mit messbarer Wirkung, Kraft und Sperre, zu zweit, Aus = kein Eingriff, Schutzregeln, Anzeige.
 # Aufruf: python3 tests/krass_test.py
 import os
 from playwright.sync_api import sync_playwright
@@ -22,7 +22,7 @@ with sync_playwright() as p:
     def druck(q, code): q.evaluate("c=>{const e=(t)=>window.dispatchEvent(new KeyboardEvent(t,{code:c,key:c.slice(-1),bubbles:true,cancelable:true}));e('keydown');window._auf=()=>e('keyup')}", code)
     def auf(q): q.evaluate("()=>window._auf()")
 
-    for name, orte in (('Monster', ('monsterarena', 'formel1')), ('Motorrad', ('regenbogenland',))):
+    for name, orte in (('Monster', ('monsterarena', 'formel1')),):
         for ort in orte:
             q = seite(name); E = q.evaluate; mo = name == 'Monster'; N = name + '/' + ort; stadion = ort == 'monsterarena'
             E("o=>T.start('solo',o)", ort); ok(E("()=>Rennspiel.Krass.aktiv(Rennspiel.spiel)&&document.querySelectorAll('.kr-leiste button').length===8"), N + ': aktiv, acht Knöpfe')
@@ -43,7 +43,6 @@ with sync_playwright() as p:
             r = E("()=>{const X=Rennspiel.Krass,S=Rennspiel.spiel,m=(a)=>{T.frei();T.voll();if(!X.tu(S,0,a))return -1;let n=0;while(T.luft()&&n<600){T.bild(1);n++}return n/60};return [m('hupf'),m('fluegel')]}"); ok(r[1] > r[0] * 1.35 and r[1] < 6, N + ' 5: segelt länger', [round(x, 2) for x in r]); ok(E("()=>(T.bild(3),T.v()._kFluegel===0)&&(T.bild(40),!Rennspiel.spiel.fahrzeuge[0].mesh.userData.krFluegel.visible)"), N + ' 5: Flügel nach der Landung weg')
             # 6 Magnet
             if mo: r = E("()=>{T.frei();const w=T.w(),v=T.v(),a=w.autos.find(q=>q.typ==='auto'&&!q.weg&&!(q.fall>0)),tr=w.autos.find(q=>q.typ==='transport');Object.assign(a,{x:v.x-Math.sin(v.heading)*26+6,z:v.z-Math.cos(v.heading)*26,p:0,platt:false});const d0=Math.hypot(a.x-v.x,a.z-v.z),t0=tr&&[tr.x,tr.z,tr.weg];T.voll();Rennspiel.Krass.tu(Rennspiel.spiel,0,'magnet');let d=99;for(let i=0;i<70&&!a.platt;i++){T.bild(1);d=Math.min(d,Math.hypot(a.x-v.x,a.z-v.z))}return [d0,d,a.platt]}"); ok(r[1] < 5, N + ' 6: Auto kommt heran', r)
-            else: r = E("()=>{T.frei();const S=Rennspiel.spiel,v=T.v(),m=S.muenzen.liste[0];const g=S.muenzen.anzahlVon(0);Object.assign(m,{da:true,x:v.x+9,z:v.z,y:v.y+0.5});T.bild(2);const vor=S.muenzen.anzahlVon(0)-g;Object.assign(m,{da:true,x:v.x+9,z:v.z,y:v.y+0.5});T.voll();Rennspiel.Krass.tu(S,0,'magnet');T.bild(2);return [vor,S.muenzen.anzahlVon(0)-g,S.muenzen.radius]}"); ok(r[0] == 0 and r[1] >= 1 and r[2] < 3, N + ' 6: Goldstück aus 9 m eingesammelt, Fangkreis danach normal', r)
             # 7 Erdbeben
             r = E("()=>{const S=Rennspiel.spiel,v=T.v(),o=S.fahrzeuge[1].vehicle,f=S.fahrzeuge[1];for(let i=0;i<200;i++){T.frei();if(!T.luft(1))break;T.bild(5)}o.x=v.x+5;o.z=v.z+3;o.heading=v.heading;o.vLaengs=15;f.index=S.fahrzeuge[0].index;T.bild(2);const w=window.MONSTER&&T.w(),pl=w&&T.t().platt,tr=w&&w.autos.filter(a=>a.typ==='transport').map(a=>a.platt);T.voll();Rennspiel.Krass.tu(S,0,'beben');const l=T.luft(1),t=o.vLaengs;return [l,+t.toFixed(1),w?T.t().platt-pl:0,JSON.stringify(tr)===JSON.stringify(w&&w.autos.filter(a=>a.typ==='transport').map(a=>a.platt))]}"); ok(r[0] and r[1] < 12 and r[2] <= 6 and r[3], N + ' 7: Nachbar hüpft und wird langsamer, höchstens 6 Autos, kein Transporter', r)
             # 8 Überraschungen: jede einzeln
@@ -67,24 +66,17 @@ with sync_playwright() as p:
                     ok(E("()=>{Rennspiel.Krass.wahl='an';const a=Rennspiel.Monster.rekordArt(Rennspiel.spiel);Rennspiel.Krass.wahl='unendlich';const b=Rennspiel.Monster.rekordArt(Rennspiel.spiel);return a+b+Rennspiel.Monster.rekordArt({_krass:null})}") == '.krass.unendlich', N + ': eigene Rekorde')
                     r = E("()=>{T.start('solo','monsterarena');const S=Rennspiel.spiel,w=T.w(),v=T.v(),A=Rennspiel.Monster.arena,tr=w.autos.find(a=>a.typ==='transport');T.frei();Object.assign(tr,{x:v.x+4.8,z:v.z,weg:false,platt:false,p:0,fall:0});const p=T.t().punkte;T.voll();Rennspiel.Krass.tu(S,0,'riese');Rennspiel.Krass.spiel.nach(S,S._krass,1/60);return !tr.platt}"); ok(r, N + ': Riese macht den Transporter nicht von selbst platt')
                     r = E("()=>{T.start('solo','monsterarena');T.voll();const k=T.t();k.sturz={t:0,g:Rennspiel.Monster.gefahr.gruben[0],y0:0,seite:1};const a=Rennspiel.Krass.tu(Rennspiel.spiel,0,'hupf');k.sturz=null;return a}"); ok(not r, N + ': im Graben gehen keine Tasten')
-            else:
-                r = E("()=>{T.start('solo','wiese',0);const S=Rennspiel.spiel,X=Rennspiel.Krass,f=S.fahrzeuge[0],l=[];for(const st of S.strecke.schanzen){for(let i=0;i<9000;i++){T.bild(1);if(f.flug.rampe&&!f.flug.aktiv)break}if(!f.flug.rampe)continue;T.voll();const vor=T.k().kraft;X.tu(S,0,'trick');let t=false;for(let i=0;i<90&&!T.luft();i++)T.bild(1);while(T.luft()){T.bild(1);if((S._t3.fz[0]||{}).trick)t=true}T.bild(12);l.push([t,T.luft()])}return l}"); ok(r and all(x[0] and not x[1] for x in r), N + ' 2: auf der Rampe gedrückt = Trick im Flug, kein Zusatzsprung danach', r)
-                r = E("()=>{T.start('solo','regenbogenland',0);const S=Rennspiel.spiel,v=T.v();T.frei();T.voll();const p=()=>{v.untergrund='oel';v.schritt(1/60,{gas:1,bremse:0,lenkung:0});return v.untergrund};const a=p();Rennspiel.Krass.tu(S,0,'riese');T.bild(5);const b=p();return [a,b]}"); ok(r == ['oel', 'strasse'], N + ' 4: Öl wirkt nicht auf den Riesen', r)
-                r = E("()=>{const S=Rennspiel.spiel;T.landen();for(let i=0;i<600&&T.v()._kRiese;i++)T.bild(1);T.frei();T.voll();let z=0;const g=S._meldung;S._meldung=function(i,t){if(/Zeitlupe/.test(t))z++;return g.apply(this,arguments)};Rennspiel.Krass.tu(S,0,'hupf');T.landen();S._meldung=g;return z}"); ok(r == 0, N + ' 1: eigener Hüpfer ohne Zeitlupe')
-                r = E("()=>{const S=Rennspiel.spiel,G=Rennspiel.SpassGeist;T.start('solo','regenbogenland',3,'an',{geist:true});const g=S.spass.geist;if(!g)return 'kein Geist';const a=G.besser(null,60);T.voll();Rennspiel.Krass.tu(S,0,'rakete');const b=G.besser(null,60);return [a,b]}"); ok(r == [True, False], N + ': Runde mit krasser Taste wird kein Geist', r)
-                r = E("()=>{const S=Rennspiel.spiel;S._s4Modus={art:'kurz',level:1};const z=Rennspiel.Krass.spiel.moeglich(S);S._s4Modus=null;return z}"); ok(r is False, N + ': in Kurz-Leveln aus')
             ok(not q.F, N + ': keine Fehler', q.F[:3]); q.close()
     # Einstellung im Menü
     q = seite('Monster'); q.evaluate("()=>{Rennspiel.spiel.menue.taste('KeyJ')}"); ok(q.evaluate("()=>Rennspiel.Krass.wahl") == 'unendlich' and q.inner_text('.mm-krass .an') == '♾️ Unendlich', 'Monster-Menü: Taste J schaltet weiter'); q.evaluate("()=>document.querySelector('[data-krass=\"an\"]').click()"); ok(q.evaluate("()=>Rennspiel.Krass.wahl") == 'an', 'Monster-Menü: Klick'); ok(q.evaluate("()=>{Rennspiel.spiel.menue.taste('KeyK');return Rennspiel.Krass.wahl}") == 'an', 'Monster-Menü: K gehört weiter der Schaltung'); q.close()
-    q = seite('Motorrad'); q.evaluate("()=>{const m=Rennspiel.spiel.menue;for(let i=0;i<4;i++)m.aktion('weiter');m.aktion('wert:krass:aus')}"); ok(q.evaluate("()=>Rennspiel.Krass.wahl") == 'aus' and q.locator('.m-krass').count() == 1, 'Motorrad-Menü: Aus wählen'); q.evaluate("()=>{const m=Rennspiel.spiel.menue;m.fokus=m.zeilen().indexOf('krass');m.zeilenWert('krass',1)}"); ok(q.evaluate("()=>Rennspiel.Krass.wahl") == 'an', 'Motorrad-Menü: Pfeiltaste'); q.close()
     # Touch: Leiste waagrecht, überdeckt keine Knöpfe; Antippen wirkt
-    for n, ort in (('Monster', 'monsterarena'), ('Motorrad', 'regenbogenland')):
+    for n, ort in (('Monster', 'monsterarena'),):
         for w, h in ((844, 390), (1024, 768)):
             q = seite(n, w, h, has_touch=True, is_mobile=True); q.evaluate("o=>{T.start('solo',o);T.voll();T.bild(2)}", ort)
             z = q.evaluate("()=>{const l=document.querySelector('.kr-leiste').getBoundingClientRect(),s=[...document.querySelectorAll('#touch .t-knopf,.mo-auf')].filter(e=>getComputedStyle(e).display!=='none'&&e.getClientRects().length).filter(e=>{const r=e.getBoundingClientRect();return r.left<l.right-1&&r.right>l.left+1&&r.top<l.bottom-1&&r.bottom>l.top+1});return [document.querySelector('.kr-leiste').classList.contains('quer'),l.left>=0&&l.right<=innerWidth,s.map(e=>e.className+' '+e.textContent.slice(0,20))]}"); ok(z[0] and z[1] and not z[2], f'{n} Touch {w}×{h}: Leiste frei', z)
             q.tap('.kr-leiste [data-id="rakete"]'); ok(q.evaluate("()=>T.v()._kRakete>0"), f'{n} Touch {w}×{h}: Antippen zündet'); ok(not q.F, f'{n} Touch: keine Fehler', q.F[:2]); q.close()
     # zwei Spieler auf einem Touch-Gerät: Leisten überdecken keine Bedienknöpfe
-    for n, ort in (('Monster', 'monsterarena'), ('Monster', 'wiese'), ('Motorrad', 'regenbogenland')):
+    for n, ort in (('Monster', 'monsterarena'), ('Monster', 'wiese')):
         for w, h in ((844, 390), (1024, 768)):
             q = seite(n, w, h, has_touch=True, is_mobile=True); q.evaluate("o=>{T.start('zwei',o,1);T.voll();T.bild(2)}", ort)
             z = q.evaluate("()=>[...document.querySelectorAll('.kr-leiste')].map(L=>{const l=L.getBoundingClientRect(),m=innerWidth/2;return [l.left>=0&&l.right<=innerWidth&&(l.right<=m||l.left>=m),[...document.querySelectorAll('#touch .t-knopf')].filter(e=>getComputedStyle(e).display!=='none'&&e.getClientRects().length).filter(e=>{const r=e.getBoundingClientRect();return r.left<l.right-1&&r.right>l.left+1&&r.top<l.bottom-1&&r.bottom>l.top+1}).map(e=>e.className)]})"); ok(len(z) == 2 and all(x[0] and not x[1] for x in z), f'{n}/{ort} Touch zu zweit {w}×{h}: Leisten frei', z); q.screenshot(path=f'/tmp/kr2t_{n}_{ort}_{w}.png'); q.close()

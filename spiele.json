@@ -150,6 +150,7 @@
     "src/render/innenraum.js",
     "src/ui/anleitung/strecken.js",
     "src/ui/anleitung/texte.js",
+    "src/ui/hinweise.js",
     "src/ui/anleitung/anleitung.js"
    ]
   },
@@ -324,10 +325,12 @@
     "src/render/innenAnzeige.js",
     "src/render/innenraum.js",
     "src/spass/krassKern.js",
-    "src/spass/krassMoto.js",
+    "src/moto/stuntTasten.js",
+    "src/moto/lenkgefuehl.js",
     "src/spass/krassUI.js",
     "src/ui/anleitung/strecken.js",
     "src/ui/anleitung/texte.js",
+    "src/ui/hinweise.js",
     "src/ui/anleitung/anleitung.js"
    ]
   },
@@ -454,6 +457,7 @@
     "src/spass/krassUI.js",
     "src/ui/anleitung/strecken.js",
     "src/ui/anleitung/texte.js",
+    "src/ui/hinweise.js",
     "src/ui/anleitung/anleitung.js"
    ]
   },
@@ -561,6 +565,7 @@
     "src/render/innenraum.js",
     "src/ui/anleitung/strecken.js",
     "src/ui/anleitung/texte.js",
+    "src/ui/hinweise.js",
     "src/ui/anleitung/anleitung.js"
    ],
    "tests": {"node": ["test_lkw.js", "test_lkw_netz.js", "test_lkw_frei.js", "test_modi.js"]}

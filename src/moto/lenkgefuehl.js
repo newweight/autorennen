@@ -1,0 +1,39 @@
+// ============================================================
+// Lenkgefühl für das Motorrad (24.12.2026). Tasten kennen nur „an“ oder „aus“: Bisher riss jeder Tipp den Lenker sofort voll herum, und nach dem Loslassen fuhr das Motorrad schräg weiter.
+// Jetzt sagt die Taste, wie schräg zur Straße man fahren will – das Motorrad legt sich weich dorthin und fährt nach dem Loslassen von selbst wieder parallel zur Straße.
+//   Tipp        kleiner Versatz zur Seite; Halten: der Winkel wächst weich bis winkelMax (schnell gefahren kleiner, damit der Seitenversatz je Sekunde ähnlich bleibt)
+//   lange       gehalten (ab LANG s) wächst der Winkel weiter: abbiegen, umdrehen, in die Werkstatt fahren
+//   Kurven      einen Teil lenkt das Motorrad selbst mit (KURVE je Fahrhilfe), den Rest macht der Fahrer: ohne Taste wird man nach außen getragen
+//   langsam     unter AB m/s, quer zur Straße oder weit neben ihr: einfache weiche Rampe ohne Straße
+//   Analoge Eingaben (Neigen am Tablet, 0 < |Lenkung| < 1) bleiben unverändert. Computerfahrer benutzen das Modul nicht.
+// Aufruf: main.js (je Physikschritt) und net/online.js (vor dem Kodieren der Eingabe): R.LenkGefuehl.schritt(spiel, fahrzeug, eingabe, dt) → neue Eingabe
+// ============================================================
+(function () {
+  const R = window.Rennspiel; if (!R || window.MOTORRAD !== true) return;
+  const K = { quer: 5.5, winkelMin: 0.14, winkelMax: 0.5, folgen: 2.7, rein: 4.5, raus: 5.5, lang: 0.5, langRate: 2.4, ab: 4, voll: 9, kippWinkel: 0.95, voraus: 0.12, rampe: 5, zurueck: 8 };
+  const KURVE = { aus: 0.8, wenig: 0.9, viel: 1 };
+  const klemme = (x, a, b) => Math.max(a, Math.min(b, x));
+  const neu = () => ({ w: 0, a: 0, halt: 0, ziel: 0 });
+  /** Einfache Rampe (langsam, neben der Straße): Taste → Ausschlag. */
+  const rampe = (alt, ziel, dt) => { const r = (ziel === 0 ? K.zurueck : alt * ziel < 0 ? 2 * K.zurueck : K.rampe) * dt; return Math.abs(ziel - alt) <= r ? ziel : alt + Math.sign(ziel - alt) * r; };
+  /** Lenkausschlag relativ zur Straße, oder null (Straße nicht brauchbar). a = gewünschter Winkel zur Straße (rad, + = rechts), weich nachgeführt. */
+  function strasse(sp, f, z, taste, dt) {
+    const v = f.vehicle, st = sp.strecke; if (!st || !st.spline || v.vLaengs < K.ab || v.drehImpuls) return null;
+    const n = st.abfrage(v.x, v.z, f.index); if (Math.abs(n.seitenabstand) > st.breite / 2 + (st.randBreite || 0) + 2) return null;
+    const s = n.s + v.vLaengs * K.voraus, p = st.spline.punktBei(s), q = st.spline.punktBei(s + 5), h = R.headingAus(p.tx, p.tz), ist = R.Vehicle.winkelDiff(h, v.heading);      // ist > 0: Motorrad zeigt rechts an der Straße vorbei
+    if (Math.abs(ist) > K.kippWinkel) return null;
+    const voll = klemme(K.quer / v.vLaengs, K.winkelMin, K.winkelMax) + Math.max(0, z.halt - K.lang) * K.langRate, ziel = taste * voll;
+    z.a += (ziel - z.a) * (1 - Math.exp(-(taste ? K.rein : K.raus) * dt));
+    const kurve = R.Vehicle.winkelDiff(h, R.headingAus(q.tx, q.tz)) / 5 * v.vLaengs * (KURVE[f.fahrhilfe] || KURVE.aus);      // > 0 = Rechtskurve
+    return klemme((kurve + (z.a - ist) * K.folgen) / Math.max(0.25, v.drehrateMax()), -1, 1);
+  }
+  function schritt(sp, f, s, dt) {
+    const roh = (s && s.lenkung) || 0; if (roh !== 0 && Math.abs(roh) < 0.999) { f._lenk = null; return s; }
+    const z = f._lenk || (f._lenk = neu()), t = Math.sign(roh), v = f.vehicle.vLaengs; if (t !== z.ziel) { z.ziel = t; z.halt = 0; } z.halt += t ? dt : 0;
+    if (f.flug && f.flug.aktiv) { z.a = 0; z.w = rampe(z.w, t, dt); return Object.assign({}, s, { lenkung: z.w }); }
+    z.w = rampe(z.w, t, dt); const l = strasse(sp, f, z, t, dt); if (l === null) z.a = 0;
+    const g = l === null ? 0 : klemme((v - K.ab) / (K.voll - K.ab), 0, 1); z.g = (z.g || 0) + klemme(g - (z.g || 0), -4 * dt, 4 * dt);      // Übergang zwischen beiden Arten weich
+    return Object.assign({}, s, { lenkung: klemme(z.w * (1 - z.g) + (l || 0) * z.g, -1, 1) });
+  }
+  R.LenkGefuehl = { K, KURVE, neu, rampe, strasse, schritt };
+})();

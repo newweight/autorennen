@@ -1,8 +1,9 @@
 // ============================================================
-// Krasse Tasten – Anzeige für Motorrad und Monster Show. Rechnet nichts, liest nur sp._krass und die Wirkungen am Vehicle (krassKern.js).
+// Sondertasten – Anzeige für „Krasse Tasten“ (Monster Show) und „Stunt-Tasten“ (Motorrad). Rechnet nichts, liest nur sp._krass und die Wirkungen am Vehicle (krassKern.js).
 //   Leiste    je Spieler Knöpfe mit Taste und Kraft-Balken, rechts am Rand; bei Touch-Bedienung waagrecht oben. Klick und Finger lösen aus.
-//   Effekte   Flammen/Pups-Wolke, Flügel, Magnet, Beben (Ring + Brocken), Party-Licht, Funken; hängen an der Trick-Gruppe des Fahrzeugs und drehen sich mit.
-//   Größe     Mega-Truck der Monster Show (Motorrad: spassZauberUI.js) · Menü  „🤪 Krasse Tasten: Aus / An / Unendlich“
+//             Kraft-Balken nur in der Monster Show; Motorrad: Sprung-Knöpfe sind grau, solange die Pause zwischen zwei eigenen Sprüngen läuft.
+//   Effekte   Motorrad: Turbo-Flammen, Reifenrauch und Bremsspuren. Monster: Flammen/Pups-Wolke, Flügel, Magnet, Beben (Ring + Brocken), Party-Licht, Funken; hängen an der Trick-Gruppe des Fahrzeugs und drehen sich mit.
+//   Größe     Mega-Truck der Monster Show · Menü  Aus / An (Monster auch Unendlich)
 // ============================================================
 (function () {
   const R = window.Rennspiel, X = R && R.Krass;
@@ -21,6 +22,8 @@
   // ---------- Töne ----------
   const ton = (art) => { const A = R.Audio, f = TON[art]; try { if (f && A && A._bereit && A._bereit()) f((...q) => A._ton(...q)); } catch (e) { /* nur Ton */ } };
   const TON = {
+    turbo: (t) => { t(110, 460, 0.5, 'sawtooth', 0.16, 0); t(523, 784, 0.18, 'triangle', 0.25, 0); },
+    sprung: (t) => t(200, 520, 0.2, 'triangle', 0.25, 0),
     hupf: (t) => t(220, 760, 0.28, 'triangle', 0.4, 0),
     trick: (t) => { t(330, 990, 0.2, 'triangle', 0.35, 0); t(990, 1320, 0.16, 'triangle', 0.25, 0.16); },
     rakete: (t) => { t(90, 420, 0.9, 'sawtooth', 0.22, 0); t(180, 840, 0.7, 'square', 0.07, 0); },
@@ -42,11 +45,11 @@
     for (let nr = 0; nr < sp.kameras.length; nr++) {
       const i = sp.fahrzeuge.findIndex((f) => f.istSpieler && f.spielerNr === nr); if (i < 0) continue;
       const el = document.createElement('div'), ids = zwei ? X.ZWEI : X.ARTEN.map((a) => a.id); el.className = 'kr-leiste' + (MO && R.Monster.show ? '' : ' tacho'); if (zwei && sp.halbe(nr) === 0) el.style.right = 'calc(50% + .8vw)';
-      el.innerHTML = '<div class="kr-kraft" title="Kraft"><i></i></div>' + ids.map((id, n) => { const a = X.art(id), t = X.beschriftung(zwei, nr, n); return `<button data-id="${id}" title="${a.name} (Taste ${t})" aria-label="${a.name}, Taste ${t}"><span>${a.em}</span><b>${t}</b></button>`; }).join('');
+      el.innerHTML = (X.KRAFT ? '<div class="kr-kraft" title="Kraft"><i></i></div>' : '') + ids.map((id, n) => { const a = X.art(id), t = X.beschriftung(zwei, nr, n); return `<button data-id="${id}" title="${a.name} (Taste ${t})" aria-label="${a.name}, Taste ${t}"><span>${a.em}</span><b>${t}</b></button>`; }).join('');
       const knoepfe = [...el.querySelectorAll('button')];
       knoepfe.forEach((b) => {
-        const id = b.dataset.id, los = () => { if (id === 'trick') X.halten(sp, i, false); };
-        b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (id === 'trick') X.halten(sp, i, true); X.tu(sp, i, id); });
+        const id = b.dataset.id, los = () => X.halten(sp, i, id, false);
+        b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); X.halten(sp, i, id, true); X.tu(sp, i, id); });
         ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => b.addEventListener(n, los));
         ['touchstart', 'touchmove', 'touchend', 'click'].forEach((n) => b.addEventListener(n, (e) => e.stopPropagation(), { passive: true }));      // nicht zusätzlich lenken
       });
@@ -59,9 +62,9 @@
       const k = sp._krass && sp._krass.fz[l.i], f = sp.fahrzeuge && sp.fahrzeuge[l.i], t = sp.rennen && sp.rennen.teilnehmer[l.i], da = !!(an && k && f && !f.ausgeschieden && !(t && t.imZiel) && !document.getElementById('mo-karte'));
       if (l.da !== da) { l.da = da; l.el.style.display = da ? '' : 'none'; } if (!da) return;
       if (l.quer !== quer) { l.quer = quer; l.el.classList.toggle('quer', quer); querLegen(l, quer); }
-      const kraft = X.wahl === 'unendlich' ? 100 : Math.round(k.kraft); if (kraft !== l.kraft) { l.kraft = kraft; l.balken.style.transform = `scaleX(${kraft / 100})`; }
-      const v = f.vehicle, laeuft = { rakete: v._kRakete > 0, fluegel: v._kFluegel > 0, magnet: k.magnet > 0, riese: !!v._kRiese };
-      l.knoepfe.forEach((b) => { const id = b.dataset.id, z = (kraft < X.art(id).preis ? 1 : 0) + (laeuft[id] ? 2 : 0) + (k.vormerk && k.vormerk.id === id ? 4 : 0); if (b._z !== z) { b._z = z; b.classList.toggle('zu', !!(z & 1)); b.classList.toggle('an', !!(z & 2)); b.classList.toggle('warte', !!(z & 4)); } });
+      const kraft = X.wahl === 'unendlich' ? 100 : Math.round(k.kraft); if (l.balken && kraft !== l.kraft) { l.kraft = kraft; l.balken.style.transform = `scaleX(${kraft / 100})`; }
+      const v = f.vehicle, st = !MO && sp.stunt && sp.stunt.fz[l.i], laeuft = st ? { wheelie: st.wheelie.aktiv, stoppie: st.stoppie.aktiv, burnout: v._kBurnout } : { rakete: v._kRakete > 0, fluegel: v._kFluegel > 0, magnet: k.magnet > 0, riese: !!v._kRiese };
+      l.knoepfe.forEach((b) => { const id = b.dataset.id, z = ((X.KRAFT ? kraft < X.art(id).preis : X.spiel.gesperrt(sp, k, id, f)) ? 1 : 0) + (laeuft[id] ? 2 : 0) + (k.vormerk && k.vormerk.id === id ? 4 : 0); if (b._z !== z) { b._z = z; b.classList.toggle('zu', !!(z & 1)); b.classList.toggle('an', !!(z & 2)); b.classList.toggle('warte', !!(z & 4)); } });
     });
   }
   /** Touch: waagrecht oben, etwas rechts der Mitte (links stehen Pause und Knöpfe), unter Uhr und Aufgabe (Monster) bzw. Platz und Zeit (Motorrad). */
@@ -99,22 +102,41 @@
     const m = new THREE.PointsMaterial({ size: MO ? 0.6 : 0.34, vertexColors: true, map: punktBild(), transparent: true, depthWrite: false });
     m.onBeforeCompile = (s) => { s.uniforms.krMax = { value: 22 * (R.spiel.renderer.getPixelRatio() || 1) }; s.vertexShader = 'uniform float krMax;\n' + s.vertexShader.replace(/}\s*$/, 'gl_PointSize = min(gl_PointSize, krMax); }'); }; return m;
   }
-  let feld = null; const ringe = [], N = 260, ANZ = 46, PUFFS = 26;
+  /** Weiche Rauchwolken: je Punkt eigene Größe (aG, m) und Deckkraft (aO); nah an der Kamera begrenzt. Pups grün, Reifenrauch hell. */
+  function rauchMaterial() {
+    const m = new THREE.PointsMaterial({ size: 1, map: einmal('rauchbild', () => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); [[64, 64, 40, 0.5], [44, 54, 30, 0.45], [84, 58, 32, 0.45], [58, 84, 30, 0.45], [82, 84, 26, 0.4]].forEach(([x, y, q, o]) => { const v = g.createRadialGradient(x, y, 0, x, y, q); v.addColorStop(0, `rgba(255,255,255,${o})`); v.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = v; g.fillRect(0, 0, 128, 128); }); return new THREE.CanvasTexture(c); }), color: MO ? 0x9be25a : 0xf1f3f5, transparent: true, depthWrite: false });
+    m.onBeforeCompile = (q) => { q.uniforms.krMax = { value: 170 * (R.spiel.renderer.getPixelRatio() || 1) }; q.vertexShader = 'uniform float krMax; attribute float aG; attribute float aO; varying float vO;\n' + q.vertexShader.replace(/}\s*$/, 'gl_PointSize = min(gl_PointSize * aG, krMax); vO = aO; }'); q.fragmentShader = 'varying float vO;\n' + q.fragmentShader.replace('#include <map_particle_fragment>', '#include <map_particle_fragment>\n diffuseColor.a *= vO;'); }; return m;
+  }
+  let feld = null; const ringe = [], N = 260, ANZ = 46, PUFFS = MO ? 26 : 120, SPUREN = 260;
   function aufraeumen() { ringe.length = 0; feld = null; }      // die Szene räumt ihre Netze selbst weg
   function feldHolen(sp) {
     if (feld && feld.szene === sp.szene) return feld;
     const geo = new THREE.BufferGeometry(), pos = new Float32Array(N * 3).fill(-1000), col = new Float32Array(N * 3); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const punkte = new THREE.Points(geo, punktMaterial()); punkte.frustumCulled = false; punkte.name = 'KrassFunken';
     const brocken = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.5, 0), new THREE.MeshLambertMaterial({ color: 0x8a6a48 }), ANZ); brocken.frustumCulled = false; brocken.name = 'KrassBrocken'; brocken.visible = false;
-    const wolke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshLambertMaterial({ color: 0x9be25a, emissive: 0x2c5a10, transparent: true, opacity: 0.55, depthWrite: false }), PUFFS); wolke.frustumCulled = false; wolke.name = 'KrassWolke'; wolke.visible = false; sp.szene.add(punkte, brocken, wolke);
+    const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PUFFS * 3).fill(-1000), 3)); wg.setAttribute('aG', new THREE.BufferAttribute(new Float32Array(PUFFS), 1)); wg.setAttribute('aO', new THREE.BufferAttribute(new Float32Array(PUFFS), 1));
+    const wolke = new THREE.Points(wg, rauchMaterial()); wolke.frustumCulled = false; wolke.name = 'KrassWolke'; wolke.visible = false; sp.szene.add(punkte, brocken, wolke);
     return (feld = { szene: sp.szene, geo, pos, col, vel: new Float32Array(N * 3), leben: new Float32Array(N), kopf: 0, punkte, brocken, b: [], wolke, w: [] });
   }
-  const BUNT = [0xff3b6b, 0xffc21a, 0x2ed3c6, 0x7ed321, 0x7a5cff, 0xff8a1a], ROTGELB = [0xffd23a, 0xff8a1a, 0xff4a1a], _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
+  const BUNT = [0xff3b6b, 0xffc21a, 0x2ed3c6, 0x7ed321, 0x7a5cff, 0xff8a1a], ROTGELB = [0xffd23a, 0xff8a1a, 0xff4a1a], _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _o = new THREE.Vector3();
   function funken(sp, ort, n, farben, kraft) {
     const F = feldHolen(sp); for (let j = 0; j < n; j++) { const i = F.kopf; F.kopf = (i + 1) % N; const w = Math.random() * 6.283, r = Math.random() * kraft; F.pos.set([ort.x, ort.y, ort.z], i * 3); F.vel.set([Math.cos(w) * r, kraft * (0.4 + Math.random()), Math.sin(w) * r], i * 3); _c.set(farben[Math.floor(Math.random() * farben.length)]); F.col.set([_c.r, _c.g, _c.b], i * 3); F.leben[i] = 1.1 + Math.random() * 0.9; } F.geo.attributes.color.needsUpdate = true; F.lebt = true;
   }
-  /** Grünes Wölkchen: steigt auf, wird größer, verblasst durch Schrumpfen. */
-  function pupsen(sp, p) { const F = feldHolen(sp); if (F.w.length >= PUFFS) F.w.shift(); F.w.push({ x: p.x, y: p.y, z: p.z, t: 0, g: (MO ? 0.95 : 0.42) * (0.7 + Math.random() * 0.6), d: Math.random() * 6 }); F.wolke.visible = true; }
+  /** Reifenspur: dunkle Streifen auf der Straße, die ältesten werden überschrieben. */
+  function spurZeichnen(sp, x, y, z, kopf, l) {
+    const F = feldHolen(sp); if (!F.spur) { F.spur = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.17, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x111113, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), SPUREN); F.spur.frustumCulled = false; F.spur.name = 'KrassSpur'; F.spur.count = 0; F.spurN = 0; sp.szene.add(F.spur); }
+    const i = F.spurN % SPUREN; F.spurN++; F.spur.setMatrixAt(i, _m.compose(_p.set(x, y + 0.085, z), _q.setFromEuler(_e.set(0, kopf, 0)), _s.set(1, 1, l))); F.spur.count = Math.min(SPUREN, F.spurN); F.spur.instanceMatrix.needsUpdate = true;
+  }
+  /** Burnout und Drift: Hinterrad dreht durch, Rauch, Spur, Quietschen. */
+  function burnoutZeigen(sp, f, k, dt, t) {
+    const v = f.vehicle, m = f.mesh, an = sp.zustand === 'rennen' && v._kBurnout && dt > 0; if (!an) { k.spurOrt = null; return; }
+    const rad = m.userData.raeder && m.userData.raeder[0]; if (!rad) return; rad.rotation.x -= t * 41 % 6.28; rad.getWorldPosition(_o); const y = sp.strecke.hoeheAn(_o.x, _o.z, f.index);
+    if ((k.puff = (k.puff || 0) - dt) <= 0) { const steht = v.vLaengs < 5; k.puff = steht ? 0.04 : 0.016; pupsen(sp, { x: _o.x + (Math.random() - 0.5) * 0.3, y: y + 0.15, z: _o.z + (Math.random() - 0.5) * 0.3 }, steht ? 0.62 : 1); }
+    if ((k.quietsch = (k.quietsch || 0) - dt) <= 0) { k.quietsch = 0.32; const A = R.Audio; try { if (f.istSpieler && A && A._bereit && A._bereit()) A._stoss(0.42, 0.16, 'bandpass', 950 + Math.random() * 250, 760, 5); } catch (e) { /* nur Ton */ } }
+    const a = k.spurOrt; if (!a) { k.spurOrt = [_o.x, _o.z]; return; } const dx = _o.x - a[0], dz = _o.z - a[1], l = Math.hypot(dx, dz); if (l > 3) k.spurOrt = [_o.x, _o.z]; else if (l > 0.28) { spurZeichnen(sp, (_o.x + a[0]) / 2, y, (_o.z + a[1]) / 2, Math.atan2(dx, dz), l * 1.08); k.spurOrt = [_o.x, _o.z]; }
+  }
+  /** Wölkchen (Monster grün, Motorrad Reifenrauch): steigt auf, wird größer, verblasst durch Schrumpfen. */
+  function pupsen(sp, p, gr) { const F = feldHolen(sp); if (F.w.length >= PUFFS) F.w.shift(); F.w.push({ x: p.x, y: p.y, z: p.z, t: 0, g: (MO ? 2.2 : 1.5) * (gr || 1) * (0.7 + Math.random() * 0.6) }); F.wolke.visible = true; }
   function bebenZeigen(sp, ort) {
     const F = feldHolen(sp), m = new THREE.Mesh(einmal('ringG', () => new THREE.RingGeometry(0.84, 1, 56).rotateX(-Math.PI / 2)), leucht(0xffa02a, 0.9)); m.position.set(ort.x, ort.y + 0.55, ort.z); sp.szene.add(m); ringe.push({ m, t: 0 });
     F.b = Array.from({ length: ANZ }, (_, i) => { const w = i / ANZ * 6.283 * 3, r = 5 + 26 * i / ANZ; return { x: ort.x + Math.cos(w) * r, y: ort.y, z: ort.z + Math.sin(w) * r, v: 7 + Math.random() * 7, h: 0, t: -r * 0.018, d: 2 + Math.random() * 7, g: 0.5 + Math.random() }; }); F.brocken.visible = true;
@@ -123,7 +145,10 @@
     for (let n = ringe.length - 1; n >= 0; n--) { const r = ringe[n], s = 2 + (r.t += dt) * 60; r.m.scale.set(s, 1, s); r.m.material.opacity = Math.max(0, 0.9 - r.t); if (r.t > 0.9) { sp.szene.remove(r.m); r.m.material.dispose(); ringe.splice(n, 1); } }
     const F = feld; if (!F || F.szene !== sp.szene) return;
     if (F.lebt) { F.lebt = false; for (let i = 0; i < N; i++) { if (F.leben[i] <= 0) continue; F.leben[i] -= dt; const o = i * 3; if (F.leben[i] <= 0) { F.pos[o + 1] = -1000; continue; } F.lebt = true; F.vel[o + 1] -= 12 * dt; for (let a = 0; a < 3; a++) F.pos[o + a] += F.vel[o + a] * dt; } F.geo.attributes.position.needsUpdate = true; }
-    if (F.wolke.visible) { for (let i = 0; i < PUFFS; i++) { const w = F.w[i]; let g = 0; if (w) { w.t += dt; w.y += dt * 1.1; const q = w.t / 1.3; g = q < 1 ? w.g * Math.min(1, 0.35 + q * 2.2) * Math.min(1, (1 - q) * 2.5) : 0; _p.set(w.x, w.y, w.z); _e.set(w.d, w.d * 2 + w.t, 0); } F.wolke.setMatrixAt(i, _m.compose(_p, _q.setFromEuler(_e), _s.setScalar(g))); } F.wolke.instanceMatrix.needsUpdate = true; while (F.w.length && F.w[0].t > 1.3) F.w.shift(); if (!F.w.length) F.wolke.visible = false; }
+    if (F.wolke.visible) {
+      const a = F.wolke.geometry.attributes; for (let i = 0; i < PUFFS; i++) { const w = F.w[i]; let g = 0, o = 0; if (w) { w.t += dt; w.y += dt * 1.1; const q = w.t / 1.3; if (q < 1) { g = w.g * (0.5 + q * 2.4); o = Math.min(1, q * 8) * (1 - q); } a.position.setXYZ(i, w.x, w.y, w.z); } a.aG.setX(i, g); a.aO.setX(i, o); }
+      a.position.needsUpdate = a.aG.needsUpdate = a.aO.needsUpdate = true; while (F.w.length && F.w[0].t > 1.3) F.w.shift(); if (!F.w.length) F.wolke.visible = false;
+    }
     if (F.brocken.visible) { let an = false; F.b.forEach((b, i) => { b.t += dt; if (b.t > 0) { b.v -= 20 * dt; b.h += b.v * dt; } const da = b.t > 0 && b.h > -0.6; if (b.t <= 0 || da) an = true; _s.setScalar(da ? b.g : 0); F.brocken.setMatrixAt(i, _m.compose(_p.set(b.x, b.y + b.h, b.z), _q.setFromEuler(_e.set(b.t * b.d, b.t * b.d * 0.6, 0)), _s)); }); F.brocken.instanceMatrix.needsUpdate = true; if (!an) F.brocken.visible = false; }
   }
   /** Zu zweit: Steht ein fremder Riese zwischen Kamera und eigenem Fahrzeug, wird er (mit Schutzblase) nur in dieser Bildhälfte nicht gezeichnet. */
@@ -148,7 +173,7 @@
     ton(art === 'zufall' && x === 'pups' ? 'pups' : art); if (!sp.fahrzeuge[i].istSpieler) return;
     if (art === 'leer') { const l = leisten.find((q) => q.i === i); if (l) { l.el.classList.remove('leer'); void l.el.offsetWidth; l.el.classList.add('leer'); } return; }
     if (art === 'beben') { bebenZeigen(sp, ortVon(sp, i)); sp.kameras.forEach((k) => k.wackeln(k.ziel === sp.fahrzeuge[i].vehicle ? 9 : 6)); }
-    else if (art === 'zufall') funken(sp, ortVon(sp, i, 1.5), 70, BUNT, 9); else if (art === 'riese') funken(sp, ortVon(sp, i, 1), 50, ROTGELB, 9); else if (art === 'hupf' || art === 'fluegel') funken(sp, ortVon(sp, i, 0.3), 16, ROTGELB, 5);
+    else if (art === 'zufall') funken(sp, ortVon(sp, i, 1.5), 70, BUNT, 9); else if (art === 'riese') funken(sp, ortVon(sp, i, 1), 50, ROTGELB, 9); else if (art === 'hupf' || art === 'fluegel' || art === 'turbo') funken(sp, ortVon(sp, i, 0.3), 16, ROTGELB, 5);
   };
 
   // ---------- Je Bild ----------
@@ -161,6 +186,7 @@
           const pu = v._kPups > 0, s = MASS.flamme * Math.max(0.25, Math.min(1, v._kRakete / W.ausklingen)); u.krFlamme.children.forEach((p, j) => { p.visible = !pu; p.scale.set(s, s, s * (0.9 + 0.3 * Math.sin(t * 47 + j * 2) + 0.15 * Math.sin(t * 91))); });
           if (pu && dt > 0 && (k.puff = (k.puff || 0) - dt) <= 0) { k.puff = 0.07; pupsen(sp, _p.set((Math.random() - 0.5) * MASS.flammeX * 2, MASS.flammeY, MASS.flammeZ + 0.3).applyMatrix4(halter(m).matrixWorld)); }
         } }
+      if (!MO) { burnoutZeigen(sp, f, k, dt, t); return; }
       const segelt = fahrt && v._kFluegel > 0; if (segelt && !u.krFluegel) u.krFluegel = fluegelBauen(m);
       if (u.krFluegel) { const a = (u.krAuf = Math.max(0, Math.min(1, (u.krAuf || 0) + (segelt ? dt * 6 : -dt * 4)))); u.krFluegel.visible = a > 0.02; if (a > 0.02) u.krFluegel.children.forEach((c) => { const g = MASS.fluegel * a; c.scale.set(c.userData.q * g, g, g); c.rotation.z = c.userData.q * (0.16 + 0.36 * Math.sin(t * 8)); }); }
       const zieht = fahrt && k.magnet > 0; if (zieht && !u.krMagnet) u.krMagnet = magnetBauen(m); if (u.krMagnet) { u.krMagnet.visible = zieht; u.krMagnet.rotation.y = t * 3; u.krMagnet.position.y = MASS.magnetY + 0.15 * Math.sin(t * 5); }
@@ -172,7 +198,8 @@
   R.dach.frame = function (sp, dt) { const r = frame.apply(this, arguments); try { leisteZeigen(sp); teileZeigen(sp, dt || 0); weltBewegen(sp, dt || 0); } catch (e) { if (!gemeldet) { gemeldet = true; console.error('Krasse Tasten (Bild):', e); } } return r; };
 
   // ---------- Menü ----------
-  const MP = R.Menue.prototype, WAHL = ['aus', 'an', 'unendlich'], TEXT = { aus: 'Aus', an: 'An', unendlich: '♾️ Unendlich' }, HILFE = 'Sondertasten im Rennen: Hüpfer, Trick, Rakete, Riese, Flügel, Magnet, Erdbeben, Überraschung. Nicht online.' + (MO ? '' : ' Nicht in Kurz-Leveln.');
+  const MP = R.Menue.prototype, WAHL = X.WAHL, TEXT = { aus: 'Aus', an: 'An', unendlich: '♾️ Unendlich' };
+  const HILFE = MO ? 'Sondertasten im Rennen: Hüpfer, Trick, Rakete, Riese, Flügel, Magnet, Erdbeben, Überraschung. Nicht online.' : 'Stunts auf den Tasten 1 bis 8: Sprung, Drehung, Backflip, Superman, Handstand, Wheelie, Stoppie, Burnout. Nicht online, nicht in Kurz-Leveln.';
   if (MO) {
     const zeichnen = MP.zeichnen;
     MP.zeichnen = function () {
@@ -184,11 +211,11 @@
   } else {
     const zeilen = MP.zeilen, wert = MP.zeilenWert, setzen = MP.wertSetzen, html = MP.htmlStart;
     MP.zeilen = function () { const z = zeilen.apply(this, arguments), i = z.indexOf('start'); z.splice(i < 0 ? z.length : i, 0, 'krass'); return z; };
-    MP.zeilenWert = function (z, dx) { if (z !== 'krass') return wert.apply(this, arguments); if (dx) X.setzen(WAHL[Math.max(0, Math.min(2, WAHL.indexOf(X.wahl) + (dx > 0 ? 1 : -1)))]); return undefined; };
+    MP.zeilenWert = function (z, dx) { if (z !== 'krass') return wert.apply(this, arguments); if (dx) X.setzen(WAHL[Math.max(0, Math.min(WAHL.length - 1, WAHL.indexOf(X.wahl) + (dx > 0 ? 1 : -1)))]); return undefined; };
     MP.wertSetzen = function (z, k) { if (z !== 'krass') return setzen.apply(this, arguments); if (WAHL.includes(k)) X.setzen(k); return undefined; };
     MP.htmlStart = function () {
-      const h = html.apply(this, arguments), z = this.zeilen(), vor = '<div class="m-aktionen">', i = h.indexOf(vor); if (i < 0) return h; const e = h.indexOf('</div></div>', i) + 6, w = WAHL[(WAHL.indexOf(X.wahl) + 1) % 3];
-      return h.slice(0, e) + `<div class="knopf klein ton m-krass${z[this.fokus] === 'krass' ? ' fokus' : ''}" data-a="wert:krass:${w}" title="${HILFE}">🤪 Krasse Tasten: ${TEXT[X.wahl]}</div>` + h.slice(e);      // sichtbar neben „LOS GEHT'S!“
+      const h = html.apply(this, arguments), z = this.zeilen(), vor = '<div class="m-aktionen">', i = h.indexOf(vor); if (i < 0) return h; const e = h.indexOf('</div></div>', i) + 6, w = WAHL[(WAHL.indexOf(X.wahl) + 1) % WAHL.length];
+      return h.slice(0, e) + `<div class="knopf klein ton m-krass${z[this.fokus] === 'krass' ? ' fokus' : ''}" data-a="wert:krass:${w}" title="${HILFE}">🤸 Stunt-Tasten: ${TEXT[X.wahl]}</div>` + h.slice(e);      // sichtbar neben „LOS GEHT'S!“
     };
   }
 })();
