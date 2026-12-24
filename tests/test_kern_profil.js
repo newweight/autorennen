@@ -171,6 +171,8 @@ pruefeSpiel('autorennen', { MOTORRAD: true }, true);
     'src/spass/spassUI.js': 'Oberfläche Spaß-Elemente/Geist/Sticker-Album: Schalter laufen über einstellungenPruefen/standardEinstellungen (getestet in B)',
     'src/spass/jagd.js': 'Räuber und Polizei / Trick-Duell: Modul steht nur in den Listen autorennen + motorrad (spiele.json), die Radwelt lädt es nie',
     'src/spass/zeitlupe.js': 'Wiederholung: nur Anzeige nach dem Rennen; nur in autorennen/motorrad/monster/lkw geladen, die Radwelt lädt es nie',
+    'src/spass/defekte.js': 'Defekte beim Auto: nur mit Schaden und nur im Autorennen geladen (prüft MOTORRAD/LKW/MONSTER), die Radwelt lädt es nie',
+    'src/spass/heute.js': 'Heute auf der Strecke: nur in autorennen/motorrad/lkw geladen, offline; die Radwelt lädt es nie',
     'src/spass/spassWelt.js': 'rein optisch: baut Trampolin/Kanone nur aus strecke.spass (bei Radwelt-Profil leer)',
   };
   const ziele = fs.readdirSync(path.join(WURZEL, 'src', 'spass')).filter((f) => f.endsWith('.js')).map((f) => 'src/spass/' + f).concat(['src/track/zufallSpiel.js']);

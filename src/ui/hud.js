@@ -269,6 +269,7 @@
       m.style.opacity = '1'; m.style.transform = 'translateX(-50%) scale(1)';
       // 24.12.: breiter als die (halbe) Bildfläche? Dann umbrechen und kleiner – zu zweit ragten Wetterhinweise in die andere Hälfte
       const platz = m.parentElement ? m.parentElement.clientWidth : 0;
+      if (!lang && platz && m.offsetWidth > platz * 0.5) m.style.fontSize = '1.45em';      // 24.12.: lange Sprüche kleiner, damit sie links und rechts nicht an die Anzeigen stoßen
       if (!lang && platz && m.offsetWidth > platz * 0.94) Object.assign(m.style, { whiteSpace: 'normal', width: '86%', boxSizing: 'border-box', textAlign: 'center', fontSize: '1.45em', lineHeight: '1.2' });
       this.meldungText = text;
       let dauer = ms || 1800;

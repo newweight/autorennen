@@ -302,7 +302,7 @@
     const c = C().schlucht, sp = st.spline, z = zz(fz);
     const vF = klemme(Math.max(v.vLaengs, c.vGleitMin), c.vGleitMin, c.vGleitMax);
     const pL = sp.punktBei(e.sL), gap = e.sL - e.sT;
-    const sAkt = nah.s, u0 = klemme(sp.differenzS(sAkt, e.sT) / gap, 0, 0.9);
+    const sAkt = nah.s, u0 = klemme(sp.differenzS(sAkt, e.sT) / gap, 0, 0.99);
     const y0 = st.hoeheAn(v.x, v.z, nah.index);
     fz.index = nah.index;
     fz.gleit = { nr: e.nr, t: u0 * gap / vF, T: gap / vF, sT: e.sT, sL: e.sL, q: klemme(q, -(e.halb + 6), e.halb + 6), halb: e.halb, vF, y0, yL: st.hoeheAn(pL.x, pL.z, nah.index) };
