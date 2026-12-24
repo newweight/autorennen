@@ -267,6 +267,9 @@
         : { whiteSpace: 'nowrap', width: '', textAlign: '', fontSize: '2.3em', lineHeight: '' });
       m.textContent = text;
       m.style.opacity = '1'; m.style.transform = 'translateX(-50%) scale(1)';
+      // 24.12.: breiter als die (halbe) Bildfläche? Dann umbrechen und kleiner – zu zweit ragten Wetterhinweise in die andere Hälfte
+      const platz = m.parentElement ? m.parentElement.clientWidth : 0;
+      if (!lang && platz && m.offsetWidth > platz * 0.94) Object.assign(m.style, { whiteSpace: 'normal', width: '86%', boxSizing: 'border-box', textAlign: 'center', fontSize: '1.45em', lineHeight: '1.2' });
       this.meldungText = text;
       let dauer = ms || 1800;
       if (dauer < 20000 && handyKurz()) dauer = Math.max(900, Math.round(dauer * 0.7));    // HANDY-HUD: kürzer sichtbar (Fehlermeldungen mit langer Dauer bleiben)

@@ -24,7 +24,10 @@
     ['.kr-kraft', 'Kraft', 'Ist sie voll genug, gehen die krassen Tasten. Sie lädt sich von allein wieder auf.'],
     // Motorrad
     ['.mz-m', '🏍️ Motorrad', 'So heil ist dein Motorrad.'], ['.mz-f', '😀 Fahrer', 'So gut geht es dem Fahrer nach Stürzen.'], ['.moto-stunt', '⭐ Stuntpunkte', 'Punkte für Tricks. Verschiedene Tricks hintereinander zählen mehr.'],
+    // Tasten-Leiste (krasse Tasten, Stunt-Tasten): Name und Beschreibung aus der Anleitung
+    ['.kr-leiste button', (e) => { const a = R.Krass && R.Krass.art(e.dataset.id), t = e.querySelector('b'); return (a ? a.em + ' ' + a.name : 'Taste') + (t && t.textContent ? ' – Taste ' + t.textContent : ''); }, (e) => { const q = R.Anleitung && R.Anleitung.T, l = q && q.krass && q.krass.liste.find((x) => x[0] === e.dataset.id); return l ? l[1] : 'Drück die Taste oder tippe drauf.'; }],
     // alle
+    ['.hud-gesundheit', '❤️ Zustand', 'So heil ist dein Auto. Ist es kaputt, fahr in die Werkstatt.'], ['.w-wind', '💨 Wind', 'Der Pfeil zeigt, wohin der Wind weht. Die Zahl sagt, wie stark: 5 ist Sturm.'], ['.hud-wetter', 'Wetter', 'So ist gerade das Wetter. Bei Regen, Schnee und Hagel rutschst du leichter.'], ['.hud-polizei', '🚨 Polizei', 'Die Polizei ist hinter dir her. Anhalten kostet Zeit.'], ['.hud-item', 'Extra', 'Dein eingesammeltes Extra. Mit der angezeigten Taste benutzt du es.'],
     ['.hud-muenzen', '🪙 Goldstücke', 'Die hast du in diesem Rennen gesammelt. Damit kaufst du Teile in der Werkstatt.'], ['.hud-runde', 'Runde', 'In dieser Runde bist du gerade, dahinter steht, wie viele es sind.'], ['.hud-name', 'Fahrer', 'Wer hier fährt.'],
     ['.hud-platz', 'Platz', 'Auf diesem Platz fährst du gerade.'], ['.z-aktuell', '⏱ Rundenzeit', 'So lange fährst du schon in dieser Runde.'], ['.z-letzte', 'Letzte Runde', 'So schnell war deine letzte Runde.'], ['.z-beste', 'Beste Runde', 'Deine schnellste Runde in diesem Rennen.'],
     ['.hud-minimap', 'Karte', 'Die Strecke von oben. Die Punkte sind die Fahrer.'], ['.hud-spiegel', 'Rückspiegel', 'Hier siehst du, wer hinter dir fährt.'],
@@ -43,7 +46,7 @@
   }
   function weg() { gezeigt = null; if (el) el.classList.remove('an'); }
   function zeig(t) {
-    if (!el) bauen(); if (gezeigt !== t.e) { gezeigt = t.e; el.innerHTML = ''; const b = document.createElement('b'); b.textContent = typeof t.z[1] === 'function' ? t.z[1](t.e) : t.z[1]; el.append(b, t.z[2]); }
+    if (!el) bauen(); if (gezeigt !== t.e) { gezeigt = t.e; el.innerHTML = ''; const b = document.createElement('b'); b.textContent = typeof t.z[1] === 'function' ? t.z[1](t.e) : t.z[1]; el.append(b, typeof t.z[2] === 'function' ? t.z[2](t.e) : t.z[2]); }
     const w = el.offsetWidth, h = el.offsetHeight, b = t.b, links = b.left > innerWidth / 2; let x = links ? b.left - w - 10 : b.right + 10, y = b.top + b.height / 2 - h / 2;
     if (x < 6 || x + w > innerWidth - 6) { x = b.left + b.width / 2 - w / 2; y = b.top > innerHeight / 2 ? b.top - h - 10 : b.bottom + 10; }
     el.style.left = Math.max(6, Math.min(innerWidth - w - 6, x)) + 'px'; el.style.top = Math.max(6, Math.min(innerHeight - h - 6, y)) + 'px'; el.classList.add('an');

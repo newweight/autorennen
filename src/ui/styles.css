@@ -273,7 +273,16 @@ html.touch-an .garage-knopf { right: 64px; }   /* Platz für die Vollbild-Taste 
 .pause-karte { display: flex; flex-direction: column; gap: .7em; min-width: 14em; }
 /* Niedrige Fenster (z. B. Handy quer): Pause-Karte immer ganz im Bild – Schrift kleiner, sonst scrollt die Karte */
 .pause-karte { max-height: 96%; overflow-y: auto; box-sizing: border-box; }
+/* 24.12.: Ergebnis-Karte nie höher als das Fenster; auf niedrigen Bildschirmen (Handy quer) kleinere Schrift, Knöpfe bleiben unten sichtbar */
+.ergebnis-karte { max-height: 98%; overflow-y: auto; box-sizing: border-box; }
+.ergebnis .knoepfe { position: sticky; bottom: -.4em; padding: .3em 0; background: rgba(14, 24, 58, .92); }
 @media (max-height: 520px) {
+  .ergebnis { font-size: clamp(9px, 3.1vh, 16px); }
+  .ergebnis-karte { padding: .3em 1.2em .4em; }
+  .ergebnis-karte h1 { font-size: 1.5em; margin-bottom: .1em; }
+  .ergebnis table { border-spacing: 0 .15em; }
+  .ergebnis td { padding: .18em .8em; }
+  .ergebnis .knoepfe { margin-top: .3em; }
   .pause { font-size: clamp(9px, 3.6vh, 20px); }
   .pause-karte { gap: .4em; padding: .5em 1.2em .7em; }
   .pause-karte h1 { font-size: 1.5em; margin-bottom: .2em; }

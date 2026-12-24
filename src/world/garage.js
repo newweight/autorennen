@@ -142,8 +142,18 @@
           const qB = qA + breite, gebQ0 = qB + 0.5, tiefe = Math.min(wert(C.gebaeudeTiefe, 5.5), aussenMax - gebQ0);
           if (tiefe < 2.4 || qB > grenze - 1.8) continue;
           const aussen = gebQ0 + tiefe;
-          // Feste Säulen im Weg (Fläche, Keil, Gebäude)? Nie räumbar.
           let frei = true;
+          // 24.12.: Ein anderes Straßenstück (Brücke, Kreuzung, Nachbarkurve) darf nicht durch Gebäude oder Parkfläche laufen – die Gebäude-Säulen
+          // wirken in jeder Höhe und standen sonst als unsichtbare Wand auf der oberen Straße (Alpen, Motorrad).
+          for (let t = 0; t < Ls && frei; t += 5) {
+            if (Math.abs(sp.differenzS(t, s)) < vorn + 45) continue;
+            const o = sp.punktBei(t);
+            for (let k = -gebB / 2; k <= gebB / 2 + 0.01 && frei; k += gebB / 4) {
+              const g0 = sp.punktBei(s + k), q = seite * (gebQ0 + 1.2), dx = g0.x + g0.nx * q - o.x, dz = g0.z + g0.nz * q - o.z;
+              if (dx * dx + dz * dz < (b + 5.5) * (b + 5.5)) frei = false;
+            }
+          }
+          // Feste Säulen im Weg (Fläche, Keil, Gebäude)? Nie räumbar.
           for (let k = 0; k < saeulenNah.length && frei; k++) {
             const c = saeulenNah[k], ds = sp.differenzS(c.s, s), q = c.q * seite;
             if (ds < -(vorn + c.r) || ds > hinten + c.r) continue;

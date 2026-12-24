@@ -180,7 +180,7 @@ function autopilot(st, v, idx, anteil) {
   }
   pruefe('T4 Tiere nie in Sperrzonen während des ganzen Rennens', inSperre === 0, inSperre);
   pruefe('T4 Kontakt: mindestens ein Stoß, Tempo danach ≈ 0,7× (−30 %), kein Aufprall-Abbruch', getroffenTempo.length > 0 && getroffenTempo.every(([a, b]) => b < a * 0.85 && b > a * 0.45), JSON.stringify(getroffenTempo.slice(0, 3).map(x => x.map(y => +y.toFixed(1)))));
-  pruefe('T4 Meldung mit Tier-Icon (🐄)', meld.includes('🐄'), JSON.stringify([...new Set(meld)].slice(0, 4)));
+  pruefe('T4 Meldung mit Tier-Icon (🐄)', meld.some((t) => String(t).includes('🐄')), JSON.stringify([...new Set(meld)].slice(0, 4)));
   pruefe('T4 getroffenes Tier flüchtet (Zustand flieht oder schon weg) – kein Hängenbleiben', T.tiere.every(t => t.zustand !== 'steht' || t.stehtNoch < 10), T.tiere.map(t => t.zustand).join());
 }
 {

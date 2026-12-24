@@ -452,7 +452,7 @@ html.t-rennen #touch .t-item { text-align: center; justify-content: center; }
   let huAlt = '';
   function platzMachen() {
     if (!imRennen || T.modus !== 'touch') return; let u = 0, re = 0; const zwei = document.querySelectorAll('.hud-links').length > 1;
-    document.querySelectorAll('.hud-links').forEach((e) => { const b = e.getBoundingClientRect(); if (b.width > 2 && b.left < innerWidth / 3) u = Math.max(u, b.bottom); });
+    document.querySelectorAll('.hud-links,.mo-feld.bahn .mo-punkte').forEach((e) => { const b = e.getBoundingClientRect(); if (b.width > 2 && b.left < innerWidth / 3) u = Math.max(u, b.bottom); });
     document.querySelectorAll('.hud-links,.hud-platz').forEach((e) => { const b = e.getBoundingClientRect(); if (b.width > 2 && b.left < innerWidth / 3 && b.bottom > 54) re = Math.max(re, b.right); });
     const k = Math.ceil(u) + '|' + Math.ceil(re) + zwei; if (k === huAlt) return; huAlt = k; const st = document.documentElement.style; st.setProperty('--hu', Math.ceil(u + 8) + 'px'); if (u > 100 && innerWidth > innerHeight && !zwei) st.setProperty('--ex-links', Math.ceil(re + 8) + 'px'); else st.removeProperty('--ex-links');
   }

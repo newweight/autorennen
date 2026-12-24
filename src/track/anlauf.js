@@ -168,7 +168,8 @@
     // Nach menschWarten s beschleunigt er jetzt auf Mindesttempo + 6 % und kommt sicher über Schanze/Looping. Computerfahrer (az.mensch falsch) wie bisher.
     const gas = (steuerung && steuerung.gas) || 0, warten = wert(c.menschWarten, 0.8);
     if (az.hilfe && (!(gas > 0) || !vorwaerts || v < -0.3 || !az.stelle || az.stelle.art !== st.art || az.stelle.nr !== st.nr)) az.hilfe = false;
-    if (az.mensch && warten > 0 && !az.hilfe && gas > 0 && vorwaerts && az.stehZeit >= warten && Math.abs(v) < 0.3) {
+    // 24.12.: Computerfahrer, die dreimal an derselben Stelle scheitern (Roller bergauf vor der Bus-Schanze), bekommen ihn auch – sonst hingen sie dort für immer.
+    if ((az.mensch || az.wieder >= 3) && warten > 0 && !az.hilfe && gas > 0 && vorwaerts && az.stehZeit >= warten && Math.abs(v) < 0.3) {
       az.hilfe = true; az.bremst = false; az.schub = false; az.stelle = st; az.stehZeit = 0; ereignis = 'hilfe';
     }
     if (az.hilfe) {
@@ -187,6 +188,7 @@
         if (schubZiel) {
           if (!az.schub) { az.schub = true; az.stelle = st; ereignis = 'schub'; }
         } else {
+          az.wieder = az.wiederArt === st.art + st.nr ? (az.wieder || 0) + 1 : 1; az.wiederArt = st.art + st.nr;      // wie oft hintereinander an derselben Stelle gescheitert
           az.bremst = true; az.stelle = st; az.eingriffe++; az.gemeldet = false;
           ereignis = 'zuLangsam';
         }

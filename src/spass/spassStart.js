@@ -102,6 +102,7 @@
           let unten = 0;
           Array.prototype.forEach.call(document.querySelectorAll('.hud-platz'), (x) => { const r = x.getBoundingClientRect(); if (r.height > 2 && r.bottom > unten) unten = r.bottom; });
           if (unten > 0) d.style.top = Math.ceil(unten + 8) + 'px';
+          if (document.querySelectorAll('.hud-platz').length > 1 && window.innerWidth > window.innerHeight) d.style.left = '25%';      // 24.12.: zu zweit in die linke Hälfte, sonst liegt er auf dem Namen des rechten Spielers
         }
         d.classList.add('an');
         const handy = document.documentElement.classList.contains('t-rennen');     // HANDY-HUD: kleine Leiste oben, kürzer sichtbar

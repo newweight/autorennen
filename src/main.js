@@ -1675,7 +1675,7 @@
           if (!f || !f.istSpieler) continue;
           if (R.Audio) { R.Audio.kollision(Math.min(6, ts[k].staerke), 'weich'); if (R.Klang && ts[k].art !== 'reh' && ts[k].art !== 'baer') R.Klang.tier(ts[k].art); };
           this.kameras.forEach((kam) => { if (kam.ziel === f.vehicle) kam.wackeln(Math.min(4, Math.max(2, ts[k].staerke))); });
-          this._meldung(ts[k].nr, ts[k].emoji, 1000);
+          this._meldung(ts[k].nr, ({ kuh: 'Kuh! ', reh: 'Reh! ', baer: 'Bär! ', steinbock: 'Steinbock! ', dino: 'Dino! ', kamel: 'Kamel! ', einhorn: 'Einhorn! ' }[ts[k].art] || '') + ts[k].emoji, 1000);
           if (ts[k].art === 'reh' && R.Audio && R.Audio.rehRuf) R.Audio.rehRuf(1);
           if (ts[k].art === 'baer' && R.Audio && R.Audio.baerBrummen) R.Audio.baerBrummen(1);
         }

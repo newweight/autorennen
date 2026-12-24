@@ -7,7 +7,7 @@
 (function () {
   const R = window.Rennspiel, TX = window.ANLEITUNG_TEXTE; if (!R || !TX || !R.Menue || typeof document === 'undefined') return;
   const SPIEL = window.MONSTER ? 'monster' : window.LKW ? 'lkw' : window.MOTORRAD ? 'motorrad' : 'autorennen', T = TX[SPIEL], KEY = 'spiel.anleitung.' + SPIEL, PFAD = 'src/ui/anleitung/bilder/', FORM = window.ANLEITUNG_STRECKEN || {};
-  const A = (R.Anleitung = { offen: false }), BLATT = [['ziel', '🎯', 'Ziel'], ['tasten', '🎮', 'Steuerung'], ...(T.krass && R.Krass ? [SPIEL === 'monster' ? ['krass', '🤪', 'Krasse Tasten'] : ['krass', '🤸', 'Stunt-Tasten']] : []), ['sicht', '👁️', 'Ansichten'], ['strasse', '🚧', 'Unterwegs'], ['strecken', '🗺️', 'Strecken'], ['einst', '⚙️', 'Einstellungen'], ['quiz', '🏅', 'Quiz']], SICHT = ['verfolger', 'cockpit', 'weit', 'oben'];
+  const A = (R.Anleitung = { offen: false, T }), BLATT = [['ziel', '🎯', 'Ziel'], ['tasten', '🎮', 'Steuerung'], ...(T.krass && R.Krass ? [SPIEL === 'monster' ? ['krass', '🤪', 'Krasse Tasten'] : ['krass', '🤸', 'Stunt-Tasten']] : []), ['sicht', '👁️', 'Ansichten'], ['strasse', '🚧', 'Unterwegs'], ['strecken', '🗺️', 'Strecken'], ['einst', '⚙️', 'Einstellungen'], ['quiz', '🏅', 'Quiz']], SICHT = ['verfolger', 'cockpit', 'weit', 'oben'];
   const EMO = { wiese: '🌼', wald: '🌲', wueste: '🌵', fantasie: '🎁', dino: '🦕', alpen: '⛰️', formel1: '🏁', mond: '🌙', unterwasser: '🐋', regenbogenland: '🌈' };
   let el = null, st = null, vorher = null;
   const h = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), touch = () => 'ontouchstart' in window || navigator.maxTouchPoints > 0;

@@ -37,7 +37,10 @@
     strecken(groesse) {
       const g = Pokal.groesse(groesse), r = C().reihenfolge || STD_REIHENFOLGE;
       const liste = (r[g] || STD_REIHENFOLGE[g] || STD_REIHENFOLGE[3]).slice();
-      return R.trackCatalog ? liste.filter((id) => R.trackCatalog.some((t) => t.id === id)) : liste;
+      if (!R.trackCatalog) return liste;
+      const da = R.trackCatalog.map((t) => t.id), erg = liste.filter((id) => da.includes(id));
+      for (let i = 0; i < da.length && erg.length < liste.length; i++) if (!erg.includes(da[i]) && !(R.trackCatalog[i].nurFrei)) erg.push(da[i]);      // 24.12.: fehlt eine Strecke (LKW kennt „fantasie“ nicht), rückt die nächste nach
+      return erg;
     },
 
     /** Punkte für einen Platz (1-basiert); 0 für ungültige Plätze. */

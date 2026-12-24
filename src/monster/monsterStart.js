@@ -175,7 +175,7 @@
 #mo-karte{position:fixed;inset:0;z-index:240;display:flex;align-items:center;justify-content:center;background:rgba(14,16,30,.62);color:#fff;font:800 clamp(15px,2.7vh,28px)/1.3 Arial,sans-serif;text-align:center}#mo-karte>div{background:#1b2036;border:.14em solid #ffc21a;border-radius:1em;padding:1em 1.6em;max-width:92vw}#mo-karte h1{margin:0 0 .5em;font-size:1.8em;color:#ffd23a}
 .mo-tab{margin:0 auto;border-collapse:separate;border-spacing:0 .3em;text-align:right}.mo-tab th{font-size:.7em;color:#aab4dc;padding:0 .8em}.mo-tab td{padding:.28em .8em;background:#2a3152}.mo-tab td:nth-child(2){text-align:left}.mo-tab .ich td{background:#a0441a}.mo-tab b{color:#ffd23a;font-size:1.2em}`;
   function stil() { if (document.getElementById('mo-stil')) return; const s = document.createElement('style'); s.id = 'mo-stil'; s.textContent = css + obenCss; document.head.appendChild(s); }
-  const obenCss = '.mo-feld.bahn .mo-punkte{top:14.5vh}.mo-feld.bahn .mo-blase{top:26%}';
+  const obenCss = '#mo-uhr:empty{display:none}body:has(.ergebnis-karte) .mo-feld{visibility:hidden}.mo-feld.bahn .mo-punkte{top:14.5vh}.mo-feld.bahn .mo-blase{top:26%}';
   function anzeigeWeg() { if (el) { el.alle.forEach((x) => x.remove()); el = null; } const k = document.getElementById('mo-karte'); if (k) k.remove(); }
   function anzeigeBauen(sp) {
     stil(); anzeigeWeg();
