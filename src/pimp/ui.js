@@ -164,6 +164,8 @@ ${V && R.Garage ? `<div class="wk-gold">🪙 ${R.Garage.konto(this.name)}</div>`
   // ---------- Rennen ----------
   const leer = (l) => !l || !P.GRUPPEN.some(([g]) => l[g]);
   function anmalen(sp, f, name, auto) { const l = MONSTER ? P.look(name, auto.id, P.modusFuer(sp)) : P.renn(name, auto.id).l; if (leer(l) || !f.mesh) return; try { f.pimp = P.anbauen(f.mesh, auto, l, { renderer: sp.renderer, fahrer: name }); (sp._pimp || (sp._pimp = [])).push(f); } catch (e) { console.error('Werkstatt (Rennen):', e); } }
+  /** Online: Aussehen, das der Server für einen Teilnehmer geschickt hat, anbauen (anbauen() säubert die Angaben selbst). */
+  P.onlineAnbauen = function (sp, f, look, name, auto) { if (!look || typeof look !== 'object' || leer(look)) return; try { f.pimp = P.anbauen(f.mesh, auto, look, { renderer: sp.renderer, fahrer: String(name || '').slice(0, 16) }); (sp._pimp || (sp._pimp = [])).push(f); } catch (e) { console.error('Werkstatt (online):', e); } };
   if (R.SpassTuning) { const alt = R.SpassTuning.fuerTeilnehmer; R.SpassTuning.fuerTeilnehmer = function (sp, f, i, ist, opt, namen, auto) {
     const ohne = () => { const t = P.SERIOES && f.mesh && f.mesh.getObjectByName('tuningTeile'); if (t) { t.parent.remove(t); t.geometry.dispose(); } };      // die angemalten Zusatzteile der alten Garage
     // Anbauteile wirken auch beim Fahren (pimp/wirkung.js): Menschen voll, Computer-Gegner mit einem Anteil des Mittels

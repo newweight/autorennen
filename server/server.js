@@ -296,6 +296,8 @@ function starten(opt) {
   const hilfen = Object.keys(R.config.fahrhilfen);
   /** S2: Tuning-Stufen aus der Nachricht (Liste von 3 ganzen Zahlen 0..5) – alles andere → null (kein Tuning). */
   const tuningAus = (t) => (R.SpassTuning && Array.isArray(t) && t.length === 3 ? R.SpassTuning.alsListe(R.SpassTuning.saeubern(t)) : null);
+  /** 24.12.: Aussehen aus der Werkstatt { gruppe: 'teil', nr: 1..99 } – nur kurze, einfache Wörter, höchstens 24 Einträge; der Browser prüft die Namen noch einmal gegen seine Tabelle. */
+  const lookAus = (l) => { if (!l || typeof l !== 'object' || Array.isArray(l)) return null; const n = {}; let z = 0; for (const k of Object.keys(l)) { if (++z > 24) break; const w = l[k]; if (k === 'nr') { if (Number.isInteger(w) && w > 0 && w < 100) n.nr = w; } else if (/^[a-z][a-z0-9]{1,13}$/.test(k) && k !== 'constructor' && typeof w === 'string' && /^[a-zA-Z0-9_-]{1,20}$/.test(w)) n[k] = w; } return Object.keys(n).length ? n : null; };
   let verbindungen = 0;
   const MAX_PRO_IP = 8, MAX_RAEUME_PRO_IP = 5, TEUER_MS = 3000, BEITRITT_FENSTER_MS = 10000, BEITRITT_FEHLER = 5;   // v27 F4
   const proIp = new Map();
@@ -394,6 +396,7 @@ function starten(opt) {
     raum.ladenSeit = Date.now();
     raum.acc = 0;
     raum.letzteZeit = null;
+    spieler.forEach((c, i) => { if (c.look && sim.teilnehmerInfo && sim.teilnehmerInfo[i]) sim.teilnehmerInfo[i].look = c.look; });      // Aussehen aus der Werkstatt an alle
     const info = sim.startInfo();
     spieler.forEach((c, i) => {
       c.simNr = i; c.geladen = false; c.eingaben = []; c.ack = -1; c.letzteN = -1; c.trickTipp = false; c.letzteEingabe = Date.now();
@@ -493,7 +496,7 @@ function starten(opt) {
         c.fahrer = fahrerNamen.includes(m.fahrer) ? m.fahrer : fahrerNamen[0];
         c.auto = idsFuer(neu).includes(m.auto) ? m.auto : idsFuer(neu)[0];
         c.hilfe = hilfen.includes(m.hilfe) ? m.hilfe : R.config.fahrhilfeStandard;
-        c.tuning = tuningAus(m.tuning);      // S2: Tuning-Stufen [Motor, Reifen, Bremsen] (wirkt nur in Räumen mit Tuning-Schalter)
+        c.tuning = tuningAus(m.tuning); c.look = lookAus(m.look);      // S2: Tuning-Stufen [Motor, Reifen, Bremsen] (wirkt nur in Räumen mit Tuning-Schalter); look = Aussehen (immer)
         senden(c.ws, { t: 'raum', code, du: c.id, host: true });
         lobbySenden(neu);
         log('Raum ' + code + (art === 'auto' ? '' : ' (' + art + ')') + ' erstellt, offen: ' + raeume.size);
@@ -516,7 +519,7 @@ function starten(opt) {
         c.fahrer = freierFahrer(ziel, m.fahrer);
         c.auto = idsFuer(ziel).includes(m.auto) ? m.auto : idsFuer(ziel)[0];
         c.hilfe = hilfen.includes(m.hilfe) ? m.hilfe : R.config.fahrhilfeStandard;
-        c.tuning = tuningAus(m.tuning);      // S2: Tuning-Stufen [Motor, Reifen, Bremsen] (wirkt nur in Räumen mit Tuning-Schalter)
+        c.tuning = tuningAus(m.tuning); c.look = lookAus(m.look);      // S2: Tuning-Stufen [Motor, Reifen, Bremsen] (wirkt nur in Räumen mit Tuning-Schalter); look = Aussehen (immer)
         c.bereit = false;
         ziel.spieler.push(c);
         c.raum = ziel;
@@ -545,6 +548,7 @@ function starten(opt) {
         if (m.auto !== undefined) { if (!idsFuer(raum).includes(m.auto)) return fehler(c.ws, 'ungueltig', raum.art === 'moto' ? 'Unbekanntes Motorrad' : 'Unbekanntes Auto'); c.auto = m.auto; }
         if (m.hilfe !== undefined) { if (!hilfen.includes(m.hilfe)) return fehler(c.ws, 'ungueltig', 'Unbekannte Fahrhilfe'); c.hilfe = m.hilfe; }
         if (m.tuning !== undefined) c.tuning = tuningAus(m.tuning);      // S2
+        if (m.look !== undefined) c.look = lookAus(m.look);
         lobbySenden(raum);
         return;
       }

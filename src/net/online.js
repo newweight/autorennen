@@ -597,7 +597,7 @@
     wertSetzen(zeile, k) {
       if (!this.verb || !this.lobby) return;
       if (MO() && this.istHost && MO().wertSetzen(this, zeile, k)) return;          // M4: Stuntrennen (bool) / Unfälle
-      if (zeile === 'fahrer' || zeile === 'auto' || zeile === 'hilfe') { this.verb.senden({ t: 'wahl', [zeile]: k }); return; }
+      if (zeile === 'fahrer' || zeile === 'auto' || zeile === 'hilfe') { { const w = { t: 'wahl', [zeile]: k }; if (zeile !== 'hilfe' && this.wahlZusatz) try { Object.assign(w, this.wahlZusatz(zeile, k)); } catch (e) { /* ohne Tuning */ } this.verb.senden(w); return; } }
       if (!this.istHost) return;
       const e = {};
       if (zeile === 'strecke') {
@@ -849,6 +849,7 @@
         f.netRs = 0; f.netWinkel = null;
         f.schatten = new R.Vehicle(auto.fahrwerte, { tempoKlasse: e.tempoKlasse });
         if (R.SpassTuning && t.tuning && e.tuning === true) { R.SpassTuning.anwenden(f.vehicle, R.SpassTuning.saeubern(t.tuning)); R.SpassTuning.anwenden(f.schatten, R.SpassTuning.saeubern(t.tuning)); if (f.mesh) R.SpassTuning.teileAnbauen(f.mesh, auto, R.SpassTuning.saeubern(t.tuning)); }   // S2: Tuning wie im Server (nur wenn der Raum es erlaubt)
+        if (t.look && f.mesh && R.Pimp && R.Pimp.onlineAnbauen) R.Pimp.onlineAnbauen(spiel, f, t.look, t.name, auto);      // 24.12.: Aussehen aus der Werkstatt – jeder sieht das getunte Auto
         if (i !== du && !e.kollisionen) this.geist(f.mesh);          // Stufe 1: Geister; Stufe 2 (kollisionen) deckend
         tl.push({ vehicle: f.vehicle, name: t.name, istSpieler: !!t.mensch });
       });

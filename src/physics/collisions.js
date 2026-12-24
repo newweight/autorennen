@@ -308,7 +308,8 @@
           if (opt.paarNur && !opt.paarNur(fahrzeugListe[i], fahrzeugListe[j])) continue;
           if (A.verkehrWagen && B.verkehrWagen) continue;      // 15.10. (v25): Verkehrswagen (Geisterfahrer/Krankenwagen/Abschleppwagen) stoßen nicht untereinander
           // Auto im Looping (track/looping.js) oder im Flug über eine Schanze (track/schanze.js): keine Auto-Auto-Stöße
-          if (A.imLooping || B.imLooping || A.imFlug || B.imFlug) continue;
+          // 24.12.2026: In der Magnet-Röhre (imMagnet) und an ihrer Einfahrt stoßen Fahrzeuge normal (sie rollen auf demselben Blech, die Drehung ist nur Anzeige) – vorher fuhr man dort durcheinander durch
+          if (A.imLooping || B.imLooping || (A.imFlug && !A.imMagnet) || (B.imFlug && !B.imMagnet)) continue;
           // W4-I: übereinander (Überführung, |Δy| ≥ hoeheTrennung, Standard 2 m) → keine Berührung
           if (Math.abs((A.y || 0) - (B.y || 0)) >= (C.hoeheTrennung !== undefined ? C.hoeheTrennung : 2)) continue;
           const dxg = B.x - A.x, dzg = B.z - A.z;

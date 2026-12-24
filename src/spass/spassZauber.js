@@ -266,7 +266,7 @@
   // ---------------------------------------------------------------- Zustände starten
   function magnetAus(fz, z, v) {
     if (!z.mag) return;
-    z.mag = null;
+    z.mag = null; v.imMagnet = false;
     if (!fz.aktiv) v.imFlug = false;
     melden(fz, 'magnetEnde');
   }
@@ -364,7 +364,7 @@
       for (let i = 0; i < za.magnet.length; i++) {
         const e = za.magnet[i], aA = sp.differenzS(sAlt, e.s0), aN = sp.differenzS(sNeu, e.s0);
         if (!((aA < 0 && aN >= 0 && aN < 20) || (aN > 0 && aN < e.rampe * 0.5))) continue;   // Linie überquert – oder (nach einem Hüpfer/Sprung) in der Einfahrt gelandet
-        if (v.vLaengs >= C().magnet.vMin || z.magItem > 0) { z.mag = e; z.magN++; z.magV = v.vLaengs; v.imFlug = true; melden(fz, 'magnet'); }
+        if (v.vLaengs >= C().magnet.vMin || z.magItem > 0) { z.mag = e; z.magN++; z.magV = v.vLaengs; v.imFlug = true; v.imMagnet = true; melden(fz, 'magnet'); }
         break;
       }
     }
