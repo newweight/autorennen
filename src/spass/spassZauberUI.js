@@ -481,7 +481,7 @@
       const meld = (t, ms) => { if (mensch) this._meldung(i, t, ms || 1400); };
       const ton = (n) => { if (mensch && A && A[n]) { try { A[n](); } catch (e) { /* Ton egal */ } } };
       switch (name) {
-        case 'magnet': meld('Magnet! 🧲 Kopfüber!', 1600); ton('zMagnet'); if (mensch) sticker('magnet'); break;
+        case 'magnet': meld('🧲 Kopfüber! Fahr weiter – am Ende geht es von selbst runter', 2600); ton('zMagnet'); if (mensch) sticker('magnet'); break;
         case 'gleitStart': meld(moto() ? 'Gleitschirm! 🪂' : 'Flügel aus! 🪂', 1300); ton('zGleit'); if (mensch) this.kameras.forEach((c) => { if (c.ziel === v) c.wackeln(0.6); }); break;
         case 'gleitLand': meld('Sicher gelandet! 🪂', 1300); ton('zLand'); if (k) k.burst(v.x, v.y + 2, v.z, 40); if (mensch) sticker('gleiten'); break;
         case 'gleitDaneben': meld('Fast! Nochmal versuchen 😊', 1800); break;
