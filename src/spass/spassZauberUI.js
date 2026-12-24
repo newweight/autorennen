@@ -181,7 +181,10 @@
       sm.position.set(p0.x, y0 + 5.4, p0.z); sm.rotation.y = kopfwinkel(p0) + Math.PI; sm.name = 'HalfpipeSchild'; gruppe.add(sm);
       // S6-Prüfung: zwei Pfosten, damit das Schild nicht in der Luft schwebt
       const pm = new THREE.MeshLambertMaterial({ color: 0x555a63 });
-      [-1, 1].forEach((sg) => { const pf = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.4, 0.25), pm); pf.position.set(p0.x + p0.nx * sg * 4.3, y0 + 2.7, p0.z + p0.nz * sg * 4.3); pf.name = 'HalfpipePfosten'; gruppe.add(pf); });
+      // 24.12.: Pfosten NEBEN der Fahrbahn (standen 4,3 m neben der Mitte, also mitten auf der Straße); das Schild hängt an einem Querbalken
+      const qp = (st.breite || 12) / 2 + (st.randBreite || 1) + 0.9;
+      [-1, 1].forEach((sg) => { const x = p0.x + p0.nx * sg * qp, z = p0.z + p0.nz * sg * qp, yg = st.hoeheAn(x, z), h = y0 + 6.7 - yg, pf = new THREE.Mesh(new THREE.BoxGeometry(0.28, h, 0.28), pm); pf.position.set(x, yg + h / 2, z); pf.name = 'HalfpipePfosten'; gruppe.add(pf); });
+      const qb = new THREE.Mesh(new THREE.BoxGeometry(qp * 2 + 0.28, 0.24, 0.24), pm); qb.position.set(p0.x + p0.tx * 0.2, y0 + 6.6, p0.z + p0.tz * 0.2); qb.rotation.y = kopfwinkel(p0); qb.name = 'HalfpipeBalken'; gruppe.add(qb);
     }
     // ---- Zauberkristalle
     gruppe.userData.extras = [];

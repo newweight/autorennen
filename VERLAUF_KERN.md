@@ -15,3 +15,6 @@
 
 ## 23.12.2026 – Referenz Strecken neu
 Grund: Pflanzen der Gabel-Mittelinsel liegen in einem eigenen Mesh (GabeldekoPflanzen), Kühe sind runde Modelle. Abweichung nur bauen.n/bauen.hash/deko.n; Physik-Referenz unverändert grün.
+
+## 24.12.2026 – Referenz neu (tests/golden)
+Nur `bauen` der Fantasie-Strecken weicht ab: Trichter-Schranken vor dem Looping sind neue Ecken im Mesh LoopingGeruest. physik.json unverändert.

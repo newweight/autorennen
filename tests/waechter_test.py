@@ -1,5 +1,6 @@
 # 24.12.2026 WÄCHTER – Regeln, die immer gelten müssen (Plan: PRUEFPLAN.md). Jeder von den Kindern gemeldete Fehler wird hier zur Regel.
 #   zaun       kein Fahrzeug kommt durch einen Zaun, den man sieht (jede Strecke, drei Winkel, vorwärts und rückwärts)       fest     kein Fahrzeug fährt durch ein anderes – auch nicht durch eines in Reparatur
+#   pfosten    kein Schild, kein Mast, kein Pfahl steht auf der Fahrbahn
 #   looping    nur links hinein: wer rechts anfährt, wird vom Trichter hinübergeschoben und ist nie neben dem Band in der Luft
 #   werkstatt  das in der Werkstatt gebaute Auto ist das Auto im Rennen (jeder Reiter, jeder Fahrer, jeder Modus)                 film     Zeitlupe zeigt die Ladung von damals und fährt im Looping mit
 # Aufruf: python3 tests/waechter_test.py [regel,regel|alle] [Bilderordner]
@@ -15,13 +16,13 @@ def seite(b, n, w=1000, h=600):
     q = b.new_page(viewport={'width': w, 'height': h}); q.set_default_timeout(500000); q.F = []; q.on('pageerror', lambda e: q.F.append(str(e)[:200])); q.on('console', lambda m: q.F.append(m.text[:200]) if m.type == 'error' else 0)
     q.goto('file://' + W + '/' + n + '.html'); q.wait_for_function("()=>window.Rennspiel&&Rennspiel.spiel"); q.wait_for_timeout(1200); q.evaluate("()=>{Rennspiel.Grafik.waehlen('normal');if(Rennspiel.Heute)Rennspiel.Heute.pause=true}"); q.evaluate(HILFE); return q
 TASTE = "const d=(t,c)=>window.dispatchEvent(new KeyboardEvent(t,{code:c,key:c,bubbles:true}));"
-ZAUN = "(ort)=>{const R=Rennspiel,S=R.spiel;if(window.MONSTER)R.Monster.wahl=ort;S.rennenStarten(Object.assign({},S.einstellungen,{modus:'solo',gegner:0,streckeId:ort,runden:99,wetter:'klar',spass:true,zauber:true,schaden:false}));T.bild(260);const st=S.strecke,sp=st.spline,f=S.fahrzeuge[0],v=f.vehicle,aus=[];" + TASTE + """
+ZAUN = "(ort)=>{const R=Rennspiel,S=R.spiel;if(window.MONSTER)R.Monster.wahl=ort;S._s4Modus=ort==='autoarena'?{art:'arena'}:null;S.rennenStarten(Object.assign({},S.einstellungen,{modus:'solo',gegner:0,streckeId:ort,stuntpark:ort==='stuntpark',runden:99,wetter:'klar',spass:true,zauber:true,schaden:false}));T.bild(260);const st=S.strecke,sp=st.spline,f=S.fahrzeuge[0],v=f.vehicle,aus=[];" + TASTE + """
  const Z=[];S.szene.traverse(o=>{if(o.name==='Zaunlatten'&&o.geometry){const a=o.geometry.attributes.position,m=o.matrixWorld,w=new THREE.Vector3();for(let i=0;i<a.count;i+=6){w.fromBufferAttribute(a,i).applyMatrix4(m);const x=w.x,z=w.z;w.fromBufferAttribute(a,i+1).applyMatrix4(m);Z.push([x,z,w.x,w.z])}}});
  const G=new Map();Z.forEach(s=>{const k=Math.floor((s[0]+s[2])/24)+','+Math.floor((s[1]+s[3])/24);(G.get(k)||G.set(k,[]).get(k)).push(s)});const D=(p,q,r,t,u,w)=>(r-p)*(w-q)-(t-q)*(u-p);
  const kreuzt=(ax,az,bx,bz)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const l=G.get((Math.floor(bx/12)+i)+','+(Math.floor(bz/12)+j));if(l)for(const s of l)if(D(ax,az,bx,bz,s[0],s[1])*D(ax,az,bx,bz,s[2],s[3])<0&&D(s[0],s[1],s[2],s[3],ax,az)*D(s[0],s[1],s[2],s[3],bx,bz)<0)return true}return false};let n=0;
  const kr=(st.kreuzungen||[]).length>0;for(let s=20;s<st.laenge-10;s+=kr?16:80)for(const sg of [-1,1])for(const [w,t,rw] of [[0.45,40,0],[1.35,24,0],[1.35,-7,1]]){const p=sp.punktBei(s);d('keyup','ArrowUp');d('keyup','ArrowDown');S.zuruecksetzen(0);T.bild(1);v.x=p.x;v.z=p.z;v.heading=R.headingAus(p.tx*Math.cos(w)+p.nx*sg*Math.sin(w),p.tz*Math.cos(w)+p.nz*sg*Math.sin(w));v.vLaengs=t;v.vQuer=0;if(S.rennen.verfolgungSetzen)S.rennen.verfolgungSetzen(0,p.x,p.z,s);d('keydown',rw?'ArrowDown':'ArrowUp');n++;T.bild(1);let ax=v.x,az=v.z;
   for(let i=0;i<200;i++){if(i===110&&!rw)d('keydown',sg>0?'ArrowRight':'ArrowLeft');T.bild(1);if(Math.hypot(v.x-ax,v.z-az)<5&&kreuzt(ax,az,v.x,v.z)){const q=sp.naechster(v.x,v.z);aus.push([Math.round(s),w,sg,'bei '+Math.round(q.s)+' q '+q.seitenabstand.toFixed(1)]);break}ax=v.x;az=v.z}d('keyup','ArrowRight');d('keyup','ArrowLeft')}
- d('keyup','ArrowUp');d('keyup','ArrowDown');return {latten:Z.length,n,zahl:aus.length,aus:aus.slice(0,6)}}"""
+ d('keyup','ArrowUp');d('keyup','ArrowDown');return {ist:st.id,latten:Z.length,n,zahl:aus.length,aus:aus.slice(0,6)}}"""
 FEST = "(art)=>{const R=Rennspiel,S=R.spiel;S.rennenStarten(Object.assign({},S.einstellungen,{modus:'zwei',gegner:3,streckeId:'wald',runden:9,wetter:'klar',spass:false,zauber:false}));T.bild(330);" + TASTE + """
  const sp=S.strecke.spline,A=S.fahrzeuge[0],Z=S.fahrzeuge[1],v=A.vehicle,V=Z.vehicle,p=sp.punktBei(300);V.x=p.x;V.z=p.z;V.heading=R.headingAus(p.tx,p.tz);V.vLaengs=6;if(art==='reparatur'){V.lkw.heil=0.05;R.LKW.Werkstatt.rufen(V.lkw)}
  const ueber=()=>{let t=-9;const box=(u)=>{const r=u.richtung(),q=u.rechts(),L=u.daten.laenge/2,B=u.daten.breite/2;return [[r,L],[q,B],u]};const a=box(v),b=box(V);let min=1e9;[[a[0][0],0],[a[1][0],0],[b[0][0],0],[b[1][0],0]].forEach(([n])=>{const pr=(k)=>Math.abs(k[0][0].x*n.x+k[0][0].z*n.z)*k[0][1]+Math.abs(k[1][0].x*n.x+k[1][0].z*n.z)*k[1][1];const ab=Math.abs((v.x-V.x)*n.x+(v.z-V.z)*n.z);min=Math.min(min,pr(a)+pr(b)-ab)});return min};
@@ -38,7 +39,20 @@ LOOK = """()=>{const R=Rennspiel,S=R.spiel,P=R.Pimp,aus=[];const id=R.carCatalog
 FILM = "([spiel])=>{const R=Rennspiel,S=R.spiel,Z=R.Zeitlupe;S.rennenStarten(Object.assign({},S.einstellungen,{modus:'solo',gegner:0,streckeId:spiel==='LKW'?'wiese':'fantasie',runden:9,wetter:'klar',spass:false,zauber:false,schaden:false,autoIds:[spiel==='LKW'?'lkw-holz':S.einstellungen.autoIds[0],S.einstellungen.autoIds[1]]}));S.autopilot(0,true);" + """
  const f=S.fahrzeuge[0];let t0=null;for(let i=0;i<60*70;i++){T.bild(1);if(spiel==='LKW'?i===900:(f.looping.aktiv&&f.looping.winkel>2.6)){t0=Z.stand().A.t;break}}if(t0===null)return 'kein Looping';T.bild(300);const A=Z.stand().A;if(spiel==='LKW'){f.vehicle.lkw.fr.n=0;f.mesh.userData.frachtZeigen(0);T.bild(5)}
  A.mom.length=0;A.mom.push({t:t0,nr:0,p:50,text:'Test',art:'sprung'});Z.starten(S);const V=Z.stand().V;V.t=t0;V.uhr=performance.now();T.bild(1,true);let fr=null;f.mesh.traverse(o=>{if(o.name==='fracht')fr=o.visible&&o.geometry.drawRange.count>0});const r=new THREE.Vector3(0,0,1).applyQuaternion(f.mesh.quaternion),k=V.k.position.clone().sub(f.mesh.position),up=new THREE.Vector3(0,1,0).applyQuaternion(f.mesh.quaternion);return {fracht:fr,hinten:+k.dot(r).toFixed(1),oben:+k.dot(up).toFixed(1),abstand:+k.length().toFixed(1)}}"""
-STRECKEN = {'Autorennen': ['wiese', 'wald', 'alpen', 'fantasie', 'dino', 'formel1', 'mond', 'unterwasser', 'regenbogenland'], 'LKW': ['wiese', 'wald', 'alpen', 'dino'], 'Motorrad': ['wald', 'alpen'], 'Monster': ['wiese', 'fantasie']}
+# Schnitt durch ALLE Körper der Szene in 1 m Höhe: Was dabei auf der Fahrbahn liegt und kein gewolltes Hindernis/Spielgerät ist, ist ein Fehler (z. B. ein Schilderpfosten).
+PFOSTEN = r"""(ort)=>{const R=Rennspiel,S=R.spiel;if(window.MONSTER)R.Monster.wahl=ort;S._s4Modus=ort==='autoarena'?{art:'arena'}:null;S.rennenStarten(Object.assign({},S.einstellungen,{modus:'solo',gegner:0,streckeId:ort,stuntpark:ort==='stuntpark',runden:9,wetter:'klar',spass:true,zauber:true,schaden:false}));T.bild(20);
+ const st=S.strecke,sp=st.spline,m=new Map();S.szene.updateMatrixWorld(true);const autos=new Set(S.fahrzeuge.map(f=>f.mesh));const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),M=new THREE.Matrix4(),I=new THREE.Matrix4();
+ const Q=new Map();const nah=(x,z)=>{const k=Math.round(x)+','+Math.round(z);if(!Q.has(k))Q.set(k,sp.naechster(x,z));return Q.get(k)};
+ S.szene.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position)return;for(let q=o;q;q=q.parent){if(autos.has(q)||q.visible===false||q.isCamera)return}
+  const g=o.geometry,p=g.attributes.position,ix=g.index,n=ix?ix.count:p.count,inst=o.isInstancedMesh?o.count:1;if(n*inst>3e6)return;const namen=[];for(let q=o;q&&namen.length<4;q=q.parent)if(q.name)namen.push(q.name);const nm=namen.join('<')||'?'+n;
+  if(!g.boundingSphere)g.computeBoundingSphere();
+  for(let j=0;j<inst;j++){M.copy(o.matrixWorld);if(o.isInstancedMesh){o.getMatrixAt(j,I);M.multiply(I)}
+   for(let i=0;i<n;i+=3){const v=[a,b,c].map((w,k)=>w.fromBufferAttribute(p,ix?ix.getX(i+k):i+k).applyMatrix4(M));
+    for(let k=0;k<3;k++){const u=v[k],w=v[(k+1)%3];if(Math.abs(u.x)>1500)continue;const h0=st.hoeheAn?nahH(u.x,u.z):0;const hu=u.y-h0-1,hw=w.y-h0-1;if(hu*hw>=0)continue;const t=hu/(hu-hw),x=u.x+(w.x-u.x)*t,z=u.z+(w.z-u.z)*t;const e=nah(x,z);const p0=sp.punktBei(e.s),qq=(x-p0.x)*p0.nx+(z-p0.z)*p0.nz,halb=(st.breiteBei?st.breiteBei(e.s):st.breite)/2;if(Math.abs(qq)<halb-0.05&&Math.hypot(x-p0.x,z-p0.z)<halb+2){const key=nm;const l=m.get(key)||m.set(key,new Map()).get(key);const c0=Math.round(e.s/2)*2+'/'+Math.round(qq);l.set(c0,(l.get(c0)||0)+1)}}}}});
+ function nahH(x,z){return st.hoeheAn(x,z)}
+ const E=/Magnet|Muenzen|Zauberkristall|Sonne|TorScheiben|ToreRinge|Wrack|Hindernisteile|Boden|Strasse|Boeschung|Ueberfuehrung|Bruecke|Gabeldeko|Looping|Schienen|Schlund|Lava|SchanzenKeile|MotoStunts|BusReihe|Kisten|MonsterBahn|Spass(Flaechen|Kugeln)|Wolkenpuffs|Halfpipe(Banken|Schild|Balken)|Tunnel/;let hp=0;S.szene.traverse(o=>{if(o.name==='HalfpipePfosten')hp++});
+ return {ist:st.id,halfpipe:hp,aus:[...m].filter(([k])=>!E.test(k)).map(([k,l])=>[k,l.size,[...l.keys()].slice(0,6).join(' ')])}}"""
+STRECKEN = {'Autorennen': ['wiese', 'wald', 'alpen', 'fantasie', 'dino', 'formel1', 'mond', 'unterwasser', 'regenbogenland', 'autoarena'], 'LKW': ['wiese', 'wald', 'alpen', 'dino'], 'Motorrad': ['wald', 'alpen', 'stuntpark'], 'Monster': ['wiese', 'fantasie']}
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files']); will = lambda r: R is None or r in R
     if will('looping'):
@@ -58,10 +72,15 @@ with sync_playwright() as p:
     if will('film'):
         for n in ('LKW', 'Autorennen'):
             q = seite(b, n); r = q.evaluate(FILM, [n]); q.wait_for_timeout(200); q.screenshot(path=B + f'/wa_film_{n}.png'); ok(isinstance(r, dict) and (r['fracht'] is True if n == 'LKW' else r['hinten'] > 5 and 1 < r['oben'] < 4), 'film: ' + ('Ladung liegt in der Wiederholung drauf' if n == 'LKW' else 'Kamera fährt im Looping mit'), r); ok(not q.F, 'film: keine Fehler', q.F[:3]); q.close()
+    if will('pfosten'):
+        for n, l in STRECKEN.items():
+            q = seite(b, n, 400, 260)
+            for o in l: r = q.evaluate(PFOSTEN, o); ok(not r['aus'] and r['ist'] == o, f'pfosten: {n} {o} – Schilder stehen neben der Fahrbahn', r)
+            q.close()
     if will('zaun'):
         for n, l in STRECKEN.items():
             q = seite(b, n, 500, 320)
-            for o in l: r = q.evaluate(ZAUN, o); ok(r['zahl'] == 0, f"zaun: {n} {o} – {r['n']} Versuche, {r['latten']} Zaunstücke", r['aus'])
+            for o in l: r = q.evaluate(ZAUN, o); ok(r['zahl'] == 0 and r['ist'] == o, f"zaun: {n} {o} – {r['n']} Versuche, {r['latten']} Zaunstücke", r['aus'])
             q.close()
     b.close()
 print('ALLES GUT' if not schlecht else f'{schlecht} FEHLER'); raise SystemExit(1 if schlecht else 0)

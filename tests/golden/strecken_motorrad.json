@@ -56,7 +56,7 @@
   "bauen": {
    "n": 18,
    "ecken": 529833,
-   "hash": "126a813a92a43bf6"
+   "hash": "626a62161e2f0774"
   },
   "deko": {
    "n": 10,
@@ -606,7 +606,7 @@
   "bauen": {
    "n": 23,
    "ecken": 260082,
-   "hash": "a9981092f36f1739"
+   "hash": "dcbe9d750022e7c8"
   }
  },
  "wald|alles": {
@@ -1150,8 +1150,8 @@
   },
   "bauen": {
    "n": 32,
-   "ecken": 226750,
-   "hash": "b4ea41dc8a341146"
+   "ecken": 249430,
+   "hash": "504e280c700c7be2"
   },
   "deko": {
    "n": 10,
@@ -1215,8 +1215,8 @@
   },
   "bauen": {
    "n": 37,
-   "ecken": 226966,
-   "hash": "a5d58ca912f591c7"
+   "ecken": 249646,
+   "hash": "5b31b420687812c7"
   }
  },
  "fantasie|alles": {
@@ -1275,8 +1275,8 @@
   },
   "bauen": {
    "n": 37,
-   "ecken": 226966,
-   "hash": "a5d58ca912f591c7"
+   "ecken": 249646,
+   "hash": "5b31b420687812c7"
   }
  },
  "fantasie|variante:xl": {
@@ -1335,8 +1335,8 @@
   },
   "bauen": {
    "n": 32,
-   "ecken": 325006,
-   "hash": "25f44fe32f1447cc"
+   "ecken": 347686,
+   "hash": "85654f9372b9cc46"
   }
  },
  "dino|klassisch": {

@@ -76,7 +76,7 @@ window.Rennspiel = window.Rennspiel || {};
   function wegweiser(strecke, w, art, abstand, hoehe) {
     const P = w.platz, K = ART[art], g = new THREE.Group();
     const s = P.s - P.laenge / 2 - P.zufahrt - abstand, qE = P.qE !== undefined ? P.qE : P.qA - 0.4;
-    const p = w.welt(s, qE + 1.8);
+    const p = w.welt(s, qE + 3.0);      // 24.12.: beide Pfosten frei neben dem Randstein (vorher qE + 1.8, der innere stand auf dem Randstein)
     g.position.set(p.x, strecke.hoeheAn(p.x, p.z), p.z);
     g.rotation.y = Math.atan2(-p.tx, -p.tz);
     // R5: Tafeln, die nahe der Startaufstellung stehen (s < 90 m hinter/vor Start/Ziel), werden erst nach dem „LOS!“ eingeblendet – sonst steht die große Tafel beim Losfahren

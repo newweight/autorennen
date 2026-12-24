@@ -157,7 +157,7 @@ window.Rennspiel = window.Rennspiel || {};
     deckkraft: 0.93, kachel: 6, fliess: 0.16,        // Deckkraft, Kachelgröße der Textur (m), Wellen-Geschwindigkeit
     gischtBreite: 0.7,         // m Schaumrand an beiden Seiten
     glitzerDichte: 0.12, glitzerGroesse: 0.85,       // Glitzer-Sterne je m², Größe (m)
-    schild: true, schildAbstand: 28, schildB: 6.5, schildH: 1.7, schildHoehe: 3.3,   // Schild „WASSER“/„SCHLAMM“ 28 m vor dem Feld, beidseitig
+    schild: true, schildAbstand: 28, schildB: 5.2, schildH: 1.36, schildHoehe: 3.3,   // Schild „WASSER“/„SCHLAMM“ 28 m vor dem Feld, beidseitig
   };
   /** Seamless-Textur: Wasserfläche (Verlauf, Wellenlinien, Glitzer) bzw. weißer Schaum (schaum = true). Nur im Browser. */
   function wasserTextur(schaum) {
@@ -283,7 +283,8 @@ window.Rennspiel = window.Rennspiel || {};
       feldSchilder.forEach((sc) => {
         const tm = tafeln[sc.art] || (tafeln[sc.art] = new THREE.MeshBasicMaterial({ map: schildTextur(sc.art), side: THREE.DoubleSide }));
         [-1, 1].forEach((sg) => {
-          const q = sg * (halb + 1.6), x = sc.x + sc.nx * q, z = sc.z + sc.nz * q, ry = kopf(sc.tx, sc.tz) + Math.PI, y0 = strecke.hoeheAn(x, z);
+          // 24.12.: ganz neben der Fahrbahn – vorher war nur die Tafelmitte daneben, der innere Pfosten stand 1 m weit auf der Straße (und war fest)
+          const q = sg * (halb + (strecke.randBreite || 1) + 0.5 + WC.schildB / 2), x = sc.x + sc.nx * q, z = sc.z + sc.nz * q, ry = kopf(sc.tx, sc.tz) + Math.PI, y0 = strecke.hoeheAn(x, z);
           const m = new THREE.Mesh(geoS, tm); m.position.set(x, y0 + WC.schildHoehe, z); m.rotation.y = ry; gruppe.add(m);
           [-1, 1].forEach((pk) => { const po = new THREE.Mesh(box, pfostenMat); po.scale.set(0.2, WC.schildHoehe, 0.2); po.position.set(x + sc.nx * pk * WC.schildB * 0.4, y0 + WC.schildHoehe / 2, z + sc.nz * pk * WC.schildB * 0.4); po.rotation.y = ry; gruppe.add(po); });
         });

@@ -66,7 +66,8 @@
     };
     wand(0, L, -hb, -hb); wand(0, L, hb, hb); wand(0, 0, -hb, hb); wand(L, L, -hb, hb);
     // Luftballons an den vier Ecken (Stange + Kugel)
-    [[0.2, -hb - 0.3], [0.2, hb + 0.3], [L - 0.2, -hb - 0.3], [L - 0.2, hb + 0.3]].forEach(([a, q], i) => {
+    const aus = Math.max(hb + 0.3, (st.breite || 12) / 2 + (st.randBreite || 1) + 0.5);      // 24.12.: Stangen neben der Fahrbahn, nicht darauf
+    [[0.2, -aus], [0.2, aus], [L - 0.2, -aus], [L - 0.2, aus]].forEach(([a, q], i) => {
       const f = P(a, q, 0), top = P(a, q, 3.2), d = 0.06;
       const ecken = [[d, d], [d, -d], [-d, -d], [-d, d]];
       for (let k = 0; k < 4; k++) {

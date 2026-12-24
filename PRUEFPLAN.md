@@ -1,0 +1,19 @@
+# Prüfplan der Spiele (24.12.2026)
+
+Grundsatz: Jeder gemeldete Fehler wird zu einer **Regel**, die für alle Strecken und Fahrzeuge gilt. Eine Regel gilt erst, wenn sie am alten, fehlerhaften Stand anschlägt.
+
+| Regel | Test | Stand |
+|---|---|---|
+| Kein Fahrzeug kommt durch einen sichtbaren Zaun | `waechter_test.py zaun` | da |
+| Kein Fahrzeug fährt durch ein anderes, auch nicht durch eines in Reparatur | `waechter_test.py fest` | da |
+| Kein Schild, Mast oder Pfahl steht auf der Fahrbahn | `waechter_test.py pfosten` | da |
+| Der Looping ist nur über die linke Einfahrt befahrbar | `waechter_test.py looping` | da |
+| Das Werkstatt-Auto ist das Auto im Rennen | `waechter_test.py werkstatt` | da |
+| Die Zeitlupe zeigt die Ladung von damals und fährt im Looping mit | `waechter_test.py film` | da |
+| Unfug wie Kinder ihn machen (quer, rückwärts, bremsen): niemand hängt, steckt oder steht kopfüber | `kinder_test.py` | da |
+| Jedes Tuning-Teil wirkt so, wie es dransteht | `tuning_wirkung_test.py` | da |
+| Anzeige mit Zustand ist in jeder Ansicht zu sehen | – | offen |
+| Gas und Bremse bewegen die Hände im Cockpit | – | offen |
+
+Ein Test muss prüfen, dass wirklich die gewünschte Strecke läuft (`strecke.id`). `kinder_test.py stuntpark` lief bis 24.12. still auf der Wiese.
+Vor jedem Einspielen: Node-Tests, betroffene Regeln, danach auf dem Mini viermal „200“.

@@ -103,7 +103,8 @@ R.config.fantasie.looping.nieFallen = false;      // ab hier das alte Verhalten 
   pruefe('15 m/s: fällt bei Winkel < 180°', wFall < Math.PI, (wFall * 180 / Math.PI).toFixed(0) + '°');
   const n = sp.naechster(a.v.x, a.v.z);
   pruefe('Zurückgesetzt vor die Einfahrt (s − zurueck), Tempo 0', Math.abs(sp.differenzS(n.s, L.s - R.config.fantasie.looping.zurueck)) < 0.3 &&
-    a.v.vLaengs === 0 && Math.abs(n.seitenabstand - 1.5) < 0.2, 's=' + n.s.toFixed(1) + ' q=' + n.seitenabstand.toFixed(2));
+    a.v.vLaengs === 0 && n.seitenabstand > -7.1 && n.seitenabstand < -1.2,      // 24.12.: der Trichter schiebt in die linke Einfahrt (vorher blieb er rechts bei 1,5)
+    's=' + n.s.toFixed(1) + ' q=' + n.seitenabstand.toFixed(2));
   pruefe('Während des Fallens keine Kollisionen (imLooping)', a.v.imLooping && a.lp.fallen);
   const nach = fahren(a, { gas: 1 }, 120, ['gelandet']);
   pruefe('Nach fallDauer gelandet, wieder fahrbar', nach[nach.length - 1].e === 'gelandet' && !a.v.imLooping && !a.lp.fallen,
