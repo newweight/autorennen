@@ -35,12 +35,33 @@
   const BLICK = { auto: -0.11, lkw: -0.15, monster: -0.13, formel: -0.075, moto: -0.25 }, groesse = P.groesseSetzen, update = P.update, naechster = P.naechsterModus;
   P.groesseSetzen = function (a, fov) { groesse.call(this, a, fov); this._fovNormal = this.kamera.fov; };
   const lesen = () => { try { return JSON.parse(localStorage.getItem('spiel.kamera.v1') || '{}') || {}; } catch (e) { return {}; } }, NAMEN = { verfolger: '🎥 Hinter dem Fahrzeug', cockpit: MOTO ? '🏍️ Auf dem Motorrad' : '🪑 Fahrersitz', weit: '🎥 Weiter weg', oben: '🚁 Von oben' }; I.namen = NAMEN;
-  P.naechsterModus = function () { naechster.call(this); const sp = R.spiel, i = sp && sp.kameras ? sp.kameras.indexOf(this) : -1; if (i < 0) return; try { const l = lesen(); (l[SPIEL] = l[SPIEL] || [])[i] = this.modus; localStorage.setItem('spiel.kamera.v1', JSON.stringify(l)); } catch (e) { /* egal */ } try { if (sp._meldung) sp._meldung(i, NAMEN[this.modus] || this.modus, 1100); } catch (e) { /* nur Hinweis */ } };
+  P.naechsterModus = function () { const tun = this._tunAlt !== undefined; if (tun) this.modusIndex = this._tunAlt; naechster.call(this); const sp = R.spiel, i = sp && sp.kameras ? sp.kameras.indexOf(this) : -1; if (i < 0) return; try { const l = lesen(); (l[SPIEL] = l[SPIEL] || [])[i] = this.modus; localStorage.setItem('spiel.kamera.v1', JSON.stringify(l)); } catch (e) { /* egal */ } try { if (sp._meldung) sp._meldung(i, (NAMEN[this.modus] || this.modus) + (tun && this.modus !== 'cockpit' ? ' – nach dem Tunnel' : ''), 1100); } catch (e) { /* nur Hinweis */ } if (tun) { this._tunAlt = this.modusIndex; this.modusIndex = KC.modi.indexOf('cockpit'); } };
   const fovSetzen = (k, w) => { if (Math.abs(k.kamera.fov - w) > 0.02) { k.kamera.fov = w; k.kamera.updateProjectionMatrix(); } };
+  /**
+   * 25.12.2026 (Wunsch): Im Tunnel sieht man von außen nicht alles (Berg, Decke, Wände) – die Ansicht springt von selbst ins Fahrzeug und danach zurück auf die gewählte.
+   * Gilt für hinten, weiter weg und oben, in allen vier Spielen, je Spieler. Ein echter Ansichtswechsel, damit Spiegel, Hände und Anzeigen passen; gemerkt (localStorage) wird er nicht.
+   * hinein: sobald das Fahrzeug einfährt (von oben 10 m früher) · hinaus: erst wenn auch die Kamera dahinter im Freien wäre · Tunnel mit weniger als 90 m Abstand zählen als einer.
+   * Baumtunnel (Wald): nur bei der Ansicht von oben, dort verdecken die Kronen das Fahrzeug.
+   */
+  function imTunnelBereich(st, s, vor, nach, oben) {
+    const L = st.laenge, in1 = (a, b) => { const x = ((s - (a - vor)) % L + L) % L; return x <= (b - a) + vor + nach; };
+    return (st.tunnel || []).some((t) => in1(t.s0, t.s1)) || ((st.katalog && st.katalog.glasTunnel) || []).some((t) => in1(t.s0, t.s1)) || !!(oben && st.daten && st.daten.baumtunnel && in1(st.daten.baumtunnel.von, st.daten.baumtunnel.bis));
+  }
+  I.imTunnelBereich = imTunnelBereich;
+  function tunnelAnsicht(k, sp, i) {
+    if (k._tunPause) return;
+    try {
+      if (i < 0 || !k.ziel || !KC.innen || I.fehler) { zurueck(k); return; } const st = sp.strecke, f = fzVon(sp, k), an = k._tunAlt !== undefined; if (!st || !f || !f.nah || sp.zustand === 'menue') { zurueck(k); return; }
+      if (!an && (k.modus === 'cockpit' || k._spassAlt !== undefined || k._spassSwAlt !== undefined)) return;
+      const m = an ? KC.modi[k._tunAlt] : k.modus, oben = m === 'oben', c = KC[m] || KC.verfolger, hinten = oben ? 12 : (c.abstandSchnell || 12) + 2, drin = imTunnelBereich(st, f.nah.s, an ? 90 : oben ? 10 : 1, an ? hinten : 0, oben);
+      if (drin && !an) { k._tunAlt = k.modusIndex; k.modusIndex = KC.modi.indexOf('cockpit'); k._erstesMal = true; } else if (!drin && an) zurueck(k);
+    } catch (e) { /* Kamera darf nie ausfallen */ }
+  }
+  function zurueck(k) { if (k._tunAlt === undefined) return; k.modusIndex = k._tunAlt; k._tunAlt = undefined; k._erstesMal = true; }
   P.update = function (dt) {
     const sp = R.spiel, i = sp && sp.kameras ? sp.kameras.indexOf(this) : -1; if (this._fovNormal === undefined) this._fovNormal = this.kamera.fov;
     if (!this._gemerkt && i >= 0 && this.ziel) { this._gemerkt = true; const n = (lesen()[SPIEL] || [])[i], j = KC.modi.indexOf(n); if (j >= 0) { this.modusIndex = j; this._motoStart = true; this._erstesMal = true; } }
-    if (this.modus === 'oben' && this.ziel) { const f = fzVon(sp, this), st = sp && sp.strecke, tun = !!(f && f.nah && st && st.imTunnel && st.imTunnel(f.nah.s, 10)); if (tun) { const m = this.modusIndex; if (!this._obenTunnel) { this._obenTunnel = true; this._erstesMal = true; } this.modusIndex = KC.modi.indexOf('verfolger'); try { update.call(this, dt); } finally { this.modusIndex = m; } return; } if (this._obenTunnel) { this._obenTunnel = false; this._erstesMal = true; } fovSetzen(this, this._fovNormal); return vonOben(this, dt); }
+    tunnelAnsicht(this, sp, i); if (this.modus === 'oben' && this.ziel) { fovSetzen(this, this._fovNormal); return vonOben(this, dt); }
     const r = update.call(this, dt); if (this.modus !== 'cockpit') { if (this._innenFov) { this._innenFov = false; fovSetzen(this, this._fovNormal); } return r; } if (!I.aktiv(sp, i)) return r;
     try { vonInnen(this, dt || 0, sp, i); } catch (e) { fehler(e); } return r;
   };

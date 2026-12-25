@@ -21,3 +21,5 @@ Nur `bauen` der Fantasie-Strecken weicht ab: Trichter-Schranken vor dem Looping 
 
 ## 24.12.2026 – Referenz neu (Unterwasser)
 Glastunnel hat jetzt eine feste Bande bei 12,2 m, der Zaun steht dort innen. Nur unterwasser|klassisch (bauen.hash).
+
+- 25.12.2026: Tunnel (auch Glastunnel): jede Außenansicht springt ins Fahrzeug, danach zurück auf die gewählte (render/innenraum.js `tunnelAnsicht`), alle vier Spiele, je Spieler; Prüfregel `waechter_test.py tunnel`.

@@ -102,6 +102,7 @@
     // Cockpit-Ansicht → Verfolger (sonst fehlt das eigene Fahrzeug im Bild)
     try {
       const idx = R.config.kamera.modi.indexOf('verfolger');
+      k._tunPause = true;       // solange fotografiert wird, wechselt die Tunnel-Automatik (render/innenraum.js) nichts
       if (idx >= 0 && k.modusIndex !== idx) { st.camAlt = k.modusIndex; k.modusIndex = idx; k._erstesMal = true; k.update(0.001); }
     } catch (e) { /* Kamera darf nie ausfallen */ }
     if (st.offline) { spiel.pausiert = true; }
@@ -117,6 +118,7 @@
     document.documentElement.classList.remove('s4-foto');
     if (st.el) st.el.remove();
     const spiel = st.spiel, k = spiel.kameras && spiel.kameras[0];
+    if (k) k._tunPause = false;
     try { if (k && st.camAlt !== null) { k.modusIndex = st.camAlt; k._erstesMal = true; } } catch (e) { /* egal */ }
     if (st.offline && spiel.zustand === 'rennen') { spiel.pausiert = false; spiel.uhr.rest = 0; }
     if (spiel.input && spiel.input.gedrueckt) spiel.input.gedrueckt.clear();

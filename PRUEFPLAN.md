@@ -9,6 +9,7 @@ Grundsatz: Jeder gemeldete Fehler wird zu einer **Regel**, die für alle Strecke
 | Kein Schild, Mast oder Pfahl steht auf der Fahrbahn | `waechter_test.py pfosten` | da |
 | Über jeder Schlucht öffnet der Schirm, auch mitten im Sprung | `waechter_test.py schirm` | da |
 | Der Glastunnel unter Wasser ist fest | `waechter_test.py glas` | da |
+| Im Tunnel springt die Ansicht ins Fahrzeug und danach zurück | `waechter_test.py tunnel` | da |
 | Der Looping ist nur über die linke Einfahrt befahrbar | `waechter_test.py looping` | da |
 | Das Werkstatt-Auto ist das Auto im Rennen | `waechter_test.py werkstatt` | da |
 | Die Zeitlupe zeigt die Ladung von damals und fährt im Looping mit | `waechter_test.py film` | da |

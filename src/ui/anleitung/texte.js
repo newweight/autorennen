@@ -10,10 +10,10 @@
   const SCHALT1 = [['KeyX', 'Period'], 'X', 'Gang hoch', 'Nur bei „Selber schalten“. Im grünen Bereich schalten = kurzer Schub'], SCHALT2 = [['KeyY', 'KeyZ', 'Comma'], 'Y', 'Gang runter', 'Nur bei „Selber schalten“'];
   const R1 = [['KeyR'], 'R', 'Zurück auf die Straße', 'Wenn du feststeckst'], R2 = [['KeyT'], 'T', 'Zurück auf die Straße', 'Wenn du feststeckst'];
   const SICHT = {
-    verfolger: ['Von hinten', 'So wie bisher: Die Kamera fährt hinter dir her. Gut zum Lernen, du siehst dich und die Straße.'],
+    verfolger: ['Von hinten', 'So wie bisher: Die Kamera fährt hinter dir her. Gut zum Lernen, du siehst dich und die Straße. Im Tunnel springt das Bild von selbst ins Fahrzeug und danach wieder zurück.'],
     cockpit: ['Im Cockpit', 'Du sitzt wirklich drin: Lenkrad, Tacho, Spiegel. Jedes Modell sieht innen anders aus.'],
-    weit: ['Weit weg', 'Die Kamera ist höher und weiter hinten. Du siehst Kurven und Hindernisse früher.'],
-    oben: ['Von oben', 'Du schaust von oben auf die Straße, wie bei einem Spielzeugauto auf dem Teppich.'] };
+    weit: ['Weit weg', 'Die Kamera ist höher und weiter hinten. Du siehst Kurven und Hindernisse früher. Im Tunnel sitzt du von selbst drin, danach geht es so weiter.'],
+    oben: ['Von oben', 'Du schaust von oben auf die Straße, wie bei einem Spielzeugauto auf dem Teppich. Im Tunnel sitzt du von selbst drin, danach geht es so weiter.'] };
   const GEMEINSAM = {
     schaltung: ['🕹️', 'Schaltung', 'Wer schaltet die Gänge?', [['Automatik', 'Das Fahrzeug schaltet von selbst. Am einfachsten.'], ['Selber schalten', 'Du schaltest mit X hoch und mit Y runter. Im grünen Bereich hochschalten gibt kurz Schub.']]],
     runden: ['🔁', 'Runden', 'So oft fahrt ihr im Kreis. Für Kleine reichen 1 bis 2.', null],
