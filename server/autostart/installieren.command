@@ -1,4 +1,5 @@
 #!/bin/bash
+if [ "$(scutil --get LocalHostName 2>/dev/null | tr A-Z a-z)" = "mac-mini-von-sebastian" ]; then echo "❌ Die Spiele sind seit 25.12.2026 auf dem M2 Max. Auf dem Mini wird hier nichts mehr eingerichtet."; read -r -p "Enter …" _; exit 1; fi
 # Autorennen-Server SICHER einrichten (Version 2, Doppelklick; fragt einmal nach deinem Mac-Passwort).
 # - eigener, versteckter Standard-Benutzer „autorennen“ (kein Admin, keine Daten) – der Server läuft NUR unter ihm
 # - Start beim Hochfahren, auch ohne Anmeldung (LaunchDaemon), Neustart nach Absturz, verhindert Ruhezustand
@@ -112,7 +113,7 @@ else
   STEUARG=""; echo "⚠️  Helfer-Skript nicht gefunden/fehlerhaft ($HSRC) – Internet-Schalter im Spiel bleibt aus (Doppelklick-Dateien gehen weiter)."
 fi
 NAME=$(sudo "$TS" status --json 2>/dev/null | /usr/bin/python3 -c 'import sys,json;print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))' 2>/dev/null)
-ADRESSE="https://${NAME:-mac-mini-von-sebastian.tail39c1c2.ts.net}:10000/"
+ADRESSE="https://${NAME:-m2-max-beta1.tail39c1c2.ts.net}:10000/"
 sudo tee /Library/LaunchDaemons/$LABEL.plist >/dev/null <<EOP
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

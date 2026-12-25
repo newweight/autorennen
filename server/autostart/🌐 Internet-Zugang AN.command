@@ -1,4 +1,5 @@
 #!/bin/bash
+if [ "$(scutil --get LocalHostName 2>/dev/null | tr A-Z a-z)" = "mac-mini-von-sebastian" ]; then echo "❌ Die Spiele sind seit 25.12.2026 auf dem M2 Max. Auf dem Mini wird hier nichts mehr eingerichtet."; read -r -p "Enter …" _; exit 1; fi
 # Spiel für Freunde OHNE Tailscale aus dem Internet erreichbar machen. Geht nach 4 Stunden von selbst wieder aus.
 # Gleicher Weg wie der Schalter im Spiel: der root-Helfer (internet-schalter.sh) macht es – mit demselben Auto-Aus nach 4 h.
 # Tailscale-CLI: zuerst Homebrew-tailscaled (Systemdienst, läuft vor der Anmeldung), sonst alte App
@@ -15,7 +16,7 @@ else   # alte Installation ohne Helfer: kein sicheres Auto-Aus möglich (Tailsca
   echo "❌ Der Internet-Schalter ist noch nicht installiert. Bitte erst „installieren.command“ ausführen (Ordner server/autostart)."
   read -r -p "Enter …" _; exit 1
 fi
-echo "🌐 Internet-Zugang AN für 4 Stunden: https://${NAME:-mac-mini-von-sebastian.tail39c1c2.ts.net}:10000/"
-echo "   Radwelt für Freunde: https://${NAME:-mac-mini-von-sebastian.tail39c1c2.ts.net}:10000/rad/Radwelt.html  (Raum-Code vom Gastgeber eingeben)"
+echo "🌐 Internet-Zugang AN für 4 Stunden: https://${NAME:-m2-max-beta1.tail39c1c2.ts.net}:10000/"
+echo "   Radwelt für Freunde: https://${NAME:-m2-max-beta1.tail39c1c2.ts.net}:10000/rad/Radwelt.html  (Raum-Code vom Gastgeber eingeben)"
 echo "   Früher aus: im Spiel (🌐 Online) oder „🔒 Internet-Zugang AUS.command“"
 read -r -p "Enter zum Schließen … " _

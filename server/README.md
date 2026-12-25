@@ -1,5 +1,7 @@
 # Mehrspieler-Server (Mac mini)
 
+> **Seit 25.12.2026 laufen die Spiele auf dem M2 Max** (siehe `PLAN_UMZUG.md`). Einspielen über `werkzeuge/umzug/max_update_einrichten.sh` + Werkbank-Vorlage. Internet-Zugang für Freunde ohne Tailscale ist dort aus. Was unten „Mac mini“ heißt, beschreibt den früheren Aufbau.
+
 Der Server liefert das komplette Spiel per HTTP aus **und** rechnet die Online-Rennen (WebSocket `/ws`).
 Gäste brauchen nur einen Browser (auch Handy/Tablet) – kein Tailscale, keine Installation.
 
@@ -10,7 +12,7 @@ Gäste brauchen nur einen Browser (auch Handy/Tablet) – kein Tailscale, keine 
 | **`Mehrspieler starten.command`** | Server auf Port **8444**, öffnet `http://localhost:8444`. Zeigt den Funnel-Befehl und die öffentliche Adresse an (Funnel startet **nicht** automatisch → nur Heimnetz/dieser Mac). |
 | **`Mehrspieler im Internet starten.command`** | wie oben **plus** Tailscale Funnel (`funnel --https=10000 http://127.0.0.1:8444`). Beim Beenden wird der Funnel wieder ausgeschaltet. |
 
-Öffentliche Adresse: **https://mac-mini-von-sebastian.tail39c1c2.ts.net:10000/**
+Öffentliche Adresse: **https://m2-max-beta1.tail39c1c2.ts.net:10000/**
 (die Skripte lesen den Namen aus `tailscale status`; Port 443 (NWES) und 8443 (anderes Projekt, seit 14.10.) sind auf dem Mac mini belegt → Tailscale-Port immer **10000**, Server intern **8444**).
 
 Im Spiel: Menü → **🌐 Online** → *Raum erstellen* → Code, Link und QR-Code an die Gäste geben.
@@ -33,7 +35,7 @@ aus `node-v24.21.0-darwin-arm64.tar.gz`). Einzige Bibliothek: `ws` (liegt in `se
 
 ```bash
 cd ~/Desktop/Spiele/Autorennen            # bzw. der Ordner der Version
-./server/bin/node-macos-arm64 server/server.js --port 8444 --oeffentlich https://mac-mini-von-sebastian.tail39c1c2.ts.net:10000/
+./server/bin/node-macos-arm64 server/server.js --port 8444 --oeffentlich https://m2-max-beta1.tail39c1c2.ts.net:10000/
 # zweites Terminal-Fenster:
 /Applications/Tailscale.app/Contents/MacOS/Tailscale funnel --https=10000 http://127.0.0.1:8444
 ```

@@ -1,4 +1,5 @@
 #!/bin/bash
+if [ "$(scutil --get LocalHostName 2>/dev/null | tr A-Z a-z)" = "mac-mini-von-sebastian" ]; then echo "❌ Die Spiele sind seit 25.12.2026 auf dem M2 Max. Auf dem Mini wird hier nichts mehr eingerichtet."; read -r -p "Enter …" _; exit 1; fi
 # ============================================================
 # Jonas Hot Steering Wheel – Mehrspieler-Server starten (Doppelklick im Finder)
 #
@@ -12,7 +13,7 @@ xattr -cr . 2>/dev/null   # macOS-Download-Markierung entfernen (Node hing sonst
 # Läuft der Autostart-Server (installieren.command)? Dann nicht doppelt starten.
 if launchctl print system/de.newweight.autorennen >/dev/null 2>&1 || curl -s -o /dev/null --max-time 2 http://127.0.0.1:8444/; then
   echo "ℹ️  Der Autorennen-Server läuft schon automatisch (Autostart)."
-  echo "   Spielen: https://mac-mini-von-sebastian.tail39c1c2.ts.net:10000/  (oder hier: http://localhost:8444/)"
+  echo "   Spielen: https://m2-max-beta1.tail39c1c2.ts.net:10000/  (oder hier: http://localhost:8444/)"
   open "http://localhost:8444/" 2>/dev/null
   read -r -p "Enter zum Schließen … " _; exit 0
 fi
@@ -21,7 +22,7 @@ PORT=8444
 HTTPS_PORT=10000   # Tailscale-Port (8443 gehört seit 14.10. einem anderen Projekt)
 # Tailscale-CLI: zuerst Homebrew-tailscaled (Systemdienst, läuft vor der Anmeldung), sonst alte App
 TS=""; for _k in /opt/homebrew/bin/tailscale /usr/local/bin/tailscale /Applications/Tailscale.app/Contents/MacOS/Tailscale; do [ -x "$_k" ] && { TS="$_k"; break; }; done; [ -n "$TS" ] || TS="/opt/homebrew/bin/tailscale"
-ADRESSE="https://mac-mini-von-sebastian.tail39c1c2.ts.net:$HTTPS_PORT/"
+ADRESSE="https://m2-max-beta1.tail39c1c2.ts.net:$HTTPS_PORT/"
 
 # --- Node: aus dem PATH (ab Version 18), sonst die mitgelieferte Datei ---
 NODE=""
